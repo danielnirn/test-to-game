@@ -45,7 +45,9 @@ const AuthContext = createContext<AuthState | null>(null);
 async function signInWithGoogle(): Promise<void> {
   if (!supabase) return;
   if (Platform.OS === 'web') {
-    await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
+    // Return to the app's own root, which is under a sub-path when hosted on GitHub Pages.
+    const redirectTo = window.location.origin + (process.env.EXPO_BASE_URL ?? '');
+    await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
     return;
   }
   const redirectTo = Linking.createURL('auth-callback');
