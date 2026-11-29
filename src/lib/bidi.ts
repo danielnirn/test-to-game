@@ -3,5 +3,7 @@
  * "8 + 5 = ?" in Unicode LTR isolates, so right-to-left text does not show it reversed.
  */
 export function ltrMath(text: string): string {
-  return text.replace(/\d[\d\s+\-=×÷<>.]*\d(?:\s*=\s*\?)?|\d\s*=\s*\?/g, (m) => `⁦${m}⁩`);
+  // An expression is operands (numbers, or "?" for the unknown) joined by operators; a lone
+  // multi-digit number is isolated too. A sentence's own question mark is never an operand.
+  return text.replace(/(?:\d+(?:\.\d+)?|\?)(?:\s*[+\-=×÷<>]\s*(?:\d+(?:\.\d+)?|\?))+|\d{2,}/g, (m) => `\u2066${m}\u2069`);
 }

@@ -50,7 +50,7 @@ var root=document.getElementById('app'),card=0,qi=0,score=0,locked=false;
 function say(t,l){if(t&&window.speak)window.speak(t,l||D.lang||'he-IL');}
 function beep(ok){try{var C=window.AudioContext||window.webkitAudioContext;var a=beep.c||(beep.c=new C());var o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=ok?880:200;g.gain.value=.15;o.start();o.stop(a.currentTime+(ok?.18:.35));}catch(e){}}
 // Math reads left-to-right even inside Hebrew text: isolate every expression as LTR.
-function ltrMath(t){return String(t).replace(/\\d[\\d\\s+\\-=×÷<>.]*\\d(?:\\s*=\\s*\\?)?|\\d\\s*=\\s*\\?/g,function(m){return '\\u2066'+m+'\\u2069';});}
+function ltrMath(t){return String(t).replace(/(?:\\d+(?:\\.\\d+)?|\\?)(?:\\s*[+\\-=×÷<>]\\s*(?:\\d+(?:\\.\\d+)?|\\?))+|\\d{2,}/g,function(m){return '\\u2066'+m+'\\u2069';});}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=ltrMath(text);return e;}
 function btn(text,cls,fn){var b=el('button',cls,text);b.onclick=fn;return b;}
 function clear(){root.innerHTML='';root.appendChild(el('h1',null,D.emoji+' '+D.title));}

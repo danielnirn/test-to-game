@@ -6,6 +6,10 @@ describe('ltrMath', () => {
     expect(ltrMath('קודם משלימים: 8 + 2 = 10')).toBe('קודם משלימים: ⁦8 + 2 = 10⁩');
   });
 
+  it('treats a question mark between operators as the unknown', () => {
+    expect(ltrMath('השלימו: 2 × ? = 10')).toBe('השלימו: \u20662 × ? = 10\u2069');
+  });
+
   it('leaves plain text and single digits alone', () => {
     expect(ltrMath('היו 3 תפוחים')).toBe('היו 3 תפוחים');
     expect(ltrMath('שלום')).toBe('שלום');
