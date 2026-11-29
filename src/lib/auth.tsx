@@ -20,21 +20,7 @@ interface AuthState {
   demoMode: boolean;
   /** Google sign-in, or entering demo mode when Supabase is not configured. */
   signIn(): Promise<void>;
-  signInWithEmail(email: string, password: string): Promise<void>;
-  /** Creates an account. Resolves to 'confirm' when the parent must confirm their email first. */
-  signUpWithEmail(email: string, password: string): Promise<'signed-in' | 'confirm'>;
   signOut(): Promise<void>;
-}
-
-/** Hebrew message for the sign-in errors parents are likely to hit. */
-function authMessage(message: string): string {
-  if (/invalid login credentials/i.test(message)) return 'האימייל או הסיסמה שגויים';
-  if (/email not confirmed/i.test(message)) return 'צריך לאשר את האימייל לפני הכניסה. בדקו את תיבת הדואר';
-  if (/already registered/i.test(message)) return 'כבר יש חשבון עם האימייל הזה';
-  if (/password should be at least/i.test(message)) return 'הסיסמה קצרה מדי (לפחות 6 תווים)';
-  if (/valid email|invalid format/i.test(message)) return 'כתובת האימייל לא תקינה';
-  if (/rate limit/i.test(message)) return 'יותר מדי ניסיונות, נסו שוב בעוד כמה דקות';
-  return 'ההתחברות נכשלה, נסו שוב';
 }
 
 const DEMO_KEY = 'ttg.demoUser';
@@ -91,19 +77,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(DEMO_USER);
   }, []);
 
-  const signInWithEmail = useCallback(async (email: string, password: string) => {
-    if (!supabase) return;
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    if (error) throw new Error(authMessage(error.message));
-  }, []);
-
-  const signUpWithEmail = useCallback(async (email: string, password: string) => {
-    if (!supabase) return 'signed-in' as const;
-    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
-    if (error) throw new Error(authMessage(error.message));
-    return data.session ? ('signed-in' as const) : ('confirm' as const);
-  }, []);
-
   const signOut = useCallback(async () => {
     if (supabase) {
       await supabase.auth.signOut();
@@ -114,8 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, demoMode: !supabase, signIn, signInWithEmail, signUpWithEmail, signOut }),
-    [user, loading, signIn, signInWithEmail, signUpWithEmail, signOut],
+    () => ({ user, loading, demoMode: !supabase, signIn, signOut }),
+    [user, loading, signIn, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

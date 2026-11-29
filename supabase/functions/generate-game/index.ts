@@ -4,6 +4,9 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const TEST_LIMIT = 10;
+// Budget guard across all parents, per day (Israel time). Override with function secrets.
+const DAILY_GAME_LIMIT = Number(Deno.env.get("DAILY_GAME_LIMIT")) || 100;
+const DAILY_CHAT_LIMIT = Number(Deno.env.get("DAILY_CHAT_LIMIT")) || 500;
 const MAX_MESSAGES = 20;
 const MAX_IMAGES_PER_MESSAGE = 4;
 const SUBJECTS = ["language", "math", "english", "reading", "other"];
@@ -141,6 +144,19 @@ Deno.serve(async (req) => {
 
   if (!Deno.env.get("ANTHROPIC_API_KEY")) {
     return json({ error: "מפתח ה-AI עדיין לא הוגדר בשרת" }, 503);
+  }
+
+  // Every call to the model counts against today's shared budget, whether or not it succeeds.
+  const { data: withinBudget, error: budgetError } = await admin.rpc("take_daily", {
+    p_kind: confirm ? "games" : "chats",
+    p_limit: confirm ? DAILY_GAME_LIMIT : DAILY_CHAT_LIMIT,
+  });
+  if (budgetError) {
+    console.error("daily budget check failed", budgetError.message);
+    return json({ error: "השירות לא זמין כרגע, נסו שוב מאוחר יותר" }, 503);
+  }
+  if (!withinBudget) {
+    return json({ code: "daily", error: "הגענו למכסה היומית של האפליקציה. נסו שוב מחר." }, 429);
   }
 
   let text = "";
