@@ -2,7 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { colors, rtl, TestCard } from '../../components/ui';
+import { colors, font, rtl, TestCard } from '../../components/ui';
 import { BUILTIN_TESTS } from '../../lib/builtinGames';
 import { listLibraryWithBuiltins } from '../../lib/store';
 import { Subject, SUBJECT_LABELS, Test } from '../../lib/types';
@@ -47,10 +47,10 @@ export default function Library() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  chips: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, padding: 14 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  chips: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, padding: 14, width: '100%', maxWidth: 600, alignSelf: 'center' },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 15, fontWeight: '600', color: colors.text },
-  content: { paddingHorizontal: 14, paddingBottom: 40 },
-  empty: { color: colors.muted, fontSize: 15, marginTop: 20 },
+  chipText: { fontSize: 14, fontFamily: font.medium, color: colors.text },
+  content: { paddingHorizontal: 14, paddingBottom: 40, width: '100%', maxWidth: 600, alignSelf: 'center' },
+  empty: { color: colors.muted, fontSize: 15, fontFamily: font.regular, marginTop: 20 },
 });

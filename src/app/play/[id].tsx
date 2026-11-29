@@ -4,7 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GamePlayer } from '../../components/GamePlayer';
-import { Button, colors, rtl } from '../../components/ui';
+import { Button, colors, font, rtl } from '../../components/ui';
 import { loadTest } from '../../lib/store';
 import { Test } from '../../lib/types';
 
@@ -42,7 +42,7 @@ export default function Play() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.card },
   header: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.border },
-  title: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.text },
+  title: { flex: 1, fontSize: 17, fontFamily: font.bold, color: colors.text },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  failed: { fontSize: 16, color: colors.muted },
+  failed: { fontSize: 16, fontFamily: font.regular, color: colors.muted },
 });

@@ -2,7 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
-import { Button, colors, rtl, TestCard } from '../../components/ui';
+import { APP_NAME, Button, colors, font, rtl, TestCard } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { store } from '../../lib/store';
 import { Test } from '../../lib/types';
@@ -37,7 +37,7 @@ export default function Mine() {
 
   function share(test: Test) {
     Share.share({
-      message: `הכנתי משחקון לימודי: "${test.title}".\nכדי לשחק בו, פתחו את האפליקציה "לומדים במשחק" והזינו במסך "המבחנים שלי" את קוד השיתוף: ${test.shareCode}`,
+      message: `הכנתי משחקון לימודי: "${test.title}".\nכדי לשחק בו, פתחו את האפליקציה "${APP_NAME}" והזינו במסך "המבחנים שלי" את קוד השיתוף: ${test.shareCode}`,
     }).catch(() => setMessage(`קוד השיתוף: ${test.shareCode}`));
   }
 
@@ -73,7 +73,7 @@ export default function Mine() {
       {message && <Text style={[styles.message, rtl]}>{message}</Text>}
 
       <Text style={[styles.section, rtl]}>מבחנים שיצרתי</Text>
-      {mine.length === 0 && <Text style={[styles.empty, rtl]}>עדיין לא יצרתם משחקונים. עברו ללשונית &quot;יצירת משחקון&quot;.</Text>}
+      {mine.length === 0 && <Text style={[styles.empty, rtl]}>עדיין לא יצרתם משחקונים. עברו ללשונית &quot;מבחן חדש&quot;.</Text>}
       {mine.map((t) => (
         <TestCard key={t.id} test={t} onPlay={() => router.push(`/play/${t.id}`)}>
           <View style={styles.actions}>
@@ -82,6 +82,7 @@ export default function Mine() {
             <View style={styles.publicRow}>
               <Text style={[styles.publicLabel, rtl]}>במאגר הכללי</Text>
               <Switch
+                trackColor={{ true: colors.green, false: colors.border }}
                 value={t.isPublic}
                 onValueChange={(v) => run(() => store.setPublic(t.id, v), 'העדכון נכשל')}
               />
@@ -102,16 +103,16 @@ export default function Mine() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 14, paddingBottom: 40 },
+  content: { padding: 14, paddingBottom: 40, width: '100%', maxWidth: 600, alignSelf: 'center' },
   userRow: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' },
-  userName: { fontSize: 16, fontWeight: '600', color: colors.text },
-  section: { fontSize: 18, fontWeight: '800', color: colors.text, marginTop: 20, marginBottom: 10 },
+  userName: { fontSize: 16, fontFamily: font.medium, color: colors.text },
+  section: { fontSize: 18, fontFamily: font.bold, color: colors.text, marginTop: 22, marginBottom: 10 },
   codeRow: { flexDirection: 'row', gap: 8 },
-  codeInput: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12, height: 44, fontSize: 16, backgroundColor: colors.card, color: colors.text },
-  message: { color: colors.danger, marginTop: 8, fontSize: 14 },
-  empty: { color: colors.muted, fontSize: 15 },
-  actions: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, marginTop: 12, flexWrap: 'wrap' },
+  codeInput: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: 16, height: 46, fontSize: 16, fontFamily: font.regular, backgroundColor: colors.card, color: colors.text },
+  message: { color: colors.danger, marginTop: 8, fontSize: 14, fontFamily: font.regular },
+  empty: { color: colors.muted, fontSize: 15, fontFamily: font.regular },
+  actions: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderColor: colors.border, flexWrap: 'wrap' },
   publicRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, marginRight: 'auto' },
-  publicLabel: { fontSize: 14, color: colors.muted },
-  shareCode: { fontSize: 13, color: colors.muted, marginTop: 8 },
+  publicLabel: { fontSize: 14, fontFamily: font.regular, color: colors.muted },
+  shareCode: { fontSize: 13, fontFamily: font.regular, color: colors.muted, marginTop: 10 },
 });

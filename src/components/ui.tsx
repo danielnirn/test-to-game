@@ -1,36 +1,82 @@
 import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 
-import { SUBJECT_LABELS, Test } from '../lib/types';
+import { Subject, SUBJECT_LABELS, Test } from '../lib/types';
 
+export const APP_NAME = 'הצילו מבחן!';
+
+/** Soft, pastel palette: calm sky background, gentle green for "go", warm orange as accent. */
 export const colors = {
-  bg: '#f4f7fb',
-  card: '#ffffff',
-  primary: '#2563eb',
-  primarySoft: '#dbeafe',
-  text: '#111827',
-  muted: '#6b7280',
-  border: '#e5e7eb',
-  danger: '#dc2626',
-  success: '#16a34a',
+  bg: '#F4F9FF',
+  bgTop: '#DDEEFF',
+  bgWarm: '#FFF7EC',
+  card: '#FFFFFF',
+  primary: '#5B9DEB',
+  primarySoft: '#E7F1FD',
+  green: '#5BBF8A',
+  greenSoft: '#E3F6EB',
+  orange: '#F4A353',
+  orangeSoft: '#FFF0DE',
+  purpleSoft: '#EEEAFC',
+  yellowSoft: '#FFF6D6',
+  text: '#27405A',
+  muted: '#7C8DA4',
+  border: '#E0EBF6',
+  danger: '#D96A6A',
+  dangerSoft: '#FCEBEB',
+};
+
+export const font = {
+  regular: 'Rubik_400Regular',
+  medium: 'Rubik_500Medium',
+  bold: 'Rubik_700Bold',
+  extraBold: 'Rubik_800ExtraBold',
 };
 
 /** All text in the app is Hebrew: right-aligned, right-to-left. */
 export const rtl: TextStyle = { textAlign: 'right', writingDirection: 'rtl' };
+
+export const shadow: ViewStyle = {
+  shadowColor: '#5B7FA6',
+  shadowOpacity: 0.12,
+  shadowRadius: 12,
+  shadowOffset: { width: 0, height: 4 },
+  elevation: 2,
+};
+
+const SUBJECT_STYLE: Record<Subject, { tint: string; emoji: string }> = {
+  math: { tint: colors.primarySoft, emoji: '🧮' },
+  language: { tint: colors.orangeSoft, emoji: '✏️' },
+  english: { tint: colors.purpleSoft, emoji: '🔤' },
+  reading: { tint: colors.greenSoft, emoji: '📖' },
+  other: { tint: colors.yellowSoft, emoji: '⭐' },
+};
+
+type Variant = 'primary' | 'go' | 'soft' | 'danger';
+
+const VARIANTS: Record<Variant, { bg: string; fg: string }> = {
+  primary: { bg: colors.primary, fg: '#fff' },
+  go: { bg: colors.green, fg: '#fff' },
+  soft: { bg: colors.primarySoft, fg: colors.primary },
+  danger: { bg: colors.dangerSoft, fg: colors.danger },
+};
 
 export function Button({
   title,
   onPress,
   variant = 'primary',
   disabled,
+  big,
   style,
 }: {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'soft' | 'danger';
+  variant?: Variant;
   disabled?: boolean;
+  big?: boolean;
   style?: ViewStyle;
 }) {
+  const v = VARIANTS[variant];
   return (
     <Pressable
       accessibilityRole="button"
@@ -38,22 +84,45 @@ export function Button({
       disabled={disabled}
       style={({ pressed }) => [
         styles.button,
-        variant === 'soft' && styles.buttonSoft,
-        variant === 'danger' && styles.buttonDanger,
+        big && styles.buttonBig,
+        { backgroundColor: v.bg },
+        (variant === 'primary' || variant === 'go') && shadow,
         (pressed || disabled) && { opacity: 0.6 },
         style,
       ]}>
-      <Text style={[styles.buttonText, variant !== 'primary' && { color: variant === 'danger' ? colors.danger : colors.primary }]}>
-        {title}
-      </Text>
+      <Text style={[styles.buttonText, big && { fontSize: 18 }, { color: v.fg }]}>{title}</Text>
     </Pressable>
   );
 }
 
-export function TestCard({ test, onPlay, children }: { test: Test; onPlay: () => void; children?: ReactNode }) {
+/** The app's book mascot, shown next to the assistant's messages. */
+export function Mascot({ size = 40 }: { size?: number }) {
   return (
-    <View style={styles.card}>
+    <View style={[styles.mascot, { width: size, height: size, borderRadius: size / 2 }]}>
+      <Text style={{ fontSize: size * 0.55 }}>📘</Text>
+    </View>
+  );
+}
+
+/** Two-tone wordmark for the app name. */
+export function Logo({ size = 54 }: { size?: number }) {
+  return (
+    <View style={{ alignItems: 'center' }}>
+      <Text style={{ fontSize: size * 0.8 }}>🎓</Text>
+      <Text style={[styles.logo, { fontSize: size, lineHeight: size * 1.15, color: colors.primary }]}>הצילו</Text>
+      <Text style={[styles.logo, { fontSize: size, lineHeight: size * 1.15, color: colors.orange }]}>מבחן!</Text>
+    </View>
+  );
+}
+
+export function TestCard({ test, onPlay, children }: { test: Test; onPlay: () => void; children?: ReactNode }) {
+  const s = SUBJECT_STYLE[test.subject] ?? SUBJECT_STYLE.other;
+  return (
+    <View style={[styles.card, shadow]}>
       <View style={styles.cardHeader}>
+        <View style={[styles.cardIcon, { backgroundColor: s.tint }]}>
+          <Text style={{ fontSize: 26 }}>{s.emoji}</Text>
+        </View>
         <View style={{ flex: 1 }}>
           <Text style={[styles.cardTitle, rtl]}>{test.title}</Text>
           <Text style={[styles.cardMeta, rtl]}>
@@ -61,7 +130,7 @@ export function TestCard({ test, onPlay, children }: { test: Test; onPlay: () =>
             {test.grade ? ` · כיתה ${test.grade}` : ''}
           </Text>
         </View>
-        <Button title="▶ שחקו" onPress={onPlay} />
+        <Button title="לשחק!" variant="go" onPress={onPlay} />
       </View>
       {children}
     </View>
@@ -70,25 +139,19 @@ export function TestCard({ test, onPlay, children }: { test: Test; onPlay: () =>
 
 const styles = StyleSheet.create({
   button: {
-    backgroundColor: colors.primary,
-    borderRadius: 12,
+    borderRadius: 999,
     paddingVertical: 10,
-    paddingHorizontal: 14,
+    paddingHorizontal: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonSoft: { backgroundColor: colors.primarySoft },
-  buttonDanger: { backgroundColor: '#fee2e2' },
-  buttonText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  card: {
-    backgroundColor: colors.card,
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
+  buttonBig: { paddingVertical: 15, alignSelf: 'stretch' },
+  buttonText: { fontSize: 15, fontFamily: font.bold },
+  mascot: { backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border },
+  logo: { fontFamily: font.extraBold, textAlign: 'center' },
+  card: { backgroundColor: colors.card, borderRadius: 22, padding: 14, marginBottom: 14 },
   cardHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
-  cardTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
-  cardMeta: { fontSize: 13, color: colors.muted, marginTop: 2 },
+  cardIcon: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  cardTitle: { fontSize: 17, fontFamily: font.bold, color: colors.text },
+  cardMeta: { fontSize: 13, fontFamily: font.regular, color: colors.muted, marginTop: 3 },
 });
