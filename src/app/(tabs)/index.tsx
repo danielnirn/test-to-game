@@ -1,0 +1,217 @@
+import * as ImagePicker from 'expo-image-picker';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  ScrollViewInstance,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+
+import { Button, colors, rtl } from '../../components/ui';
+import { store } from '../../lib/store';
+import { ChatImage, ChatMessage, Quota, QuotaError, Test } from '../../lib/types';
+
+interface Bubble extends ChatMessage {
+  /** Set on the assistant bubble that announces a finished game. */
+  test?: Test;
+  published?: boolean;
+}
+
+const WELCOME =
+  'שלום! ספרו לי על המבחן: מקצוע, כיתה ומה החומר. אפשר גם לצלם את דף ההנחיות או דף עבודה, ואני אכין משחקון עם קטע למידה ומבחן אינטראקטיבי.';
+
+export default function Create() {
+  const router = useRouter();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const [bubbles, setBubbles] = useState<Bubble[]>([]);
+  const [text, setText] = useState('');
+  const [images, setImages] = useState<ChatImage[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [quota, setQuota] = useState<Quota | null>(null);
+
+  const refreshQuota = useCallback(() => {
+    store.quota().then(setQuota).catch(() => setQuota(null));
+  }, []);
+  useFocusEffect(refreshQuota);
+
+  const remaining = quota ? Math.max(0, quota.limit - quota.used) : null;
+  const outOfQuota = remaining === 0;
+
+  async function pick(fromCamera: boolean) {
+    setError(null);
+    if (fromCamera) {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) return setError('אין הרשאה למצלמה');
+    }
+    const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], base64: true, quality: 0.5 };
+    const result = fromCamera
+      ? await ImagePicker.launchCameraAsync(options)
+      : await ImagePicker.launchImageLibraryAsync(options);
+    if (result.canceled) return;
+    const picked = result.assets
+      .filter((a) => a.base64)
+      .map<ChatImage>((a) => ({
+        base64: a.base64!,
+        mediaType: a.mimeType === 'image/png' ? 'image/png' : a.mimeType === 'image/webp' ? 'image/webp' : 'image/jpeg',
+      }));
+    setImages((prev) => [...prev, ...picked].slice(0, 4));
+  }
+
+  async function send() {
+    if (busy || (!text.trim() && images.length === 0)) return;
+    const mine: Bubble = { role: 'user', text: text.trim(), images: images.length ? images : undefined };
+    const next = [...bubbles, mine];
+    setBubbles(next);
+    setText('');
+    setImages([]);
+    setBusy(true);
+    setError(null);
+    try {
+      const history: ChatMessage[] = next.map(({ role, text: t, images: i }) => ({ role, text: t, images: i }));
+      const result = await store.generate(history);
+      if (result.test) {
+        setBubbles([...next, { role: 'assistant', text: `המשחקון "${result.test.title}" מוכן! 🎉`, test: result.test }]);
+      } else {
+        setBubbles([...next, { role: 'assistant', text: result.reply ?? 'לא הצלחתי להבין, נסו לנסח שוב.' }]);
+      }
+    } catch (e) {
+      setError(e instanceof QuotaError ? e.message : e instanceof Error ? e.message : 'משהו השתבש, נסו שוב');
+    } finally {
+      setBusy(false);
+      refreshQuota();
+    }
+  }
+
+  async function publish(index: number) {
+    const b = bubbles[index];
+    if (!b.test) return;
+    try {
+      await store.setPublic(b.test.id, true);
+      setBubbles((prev) => prev.map((x, i) => (i === index ? { ...x, published: true } : x)));
+    } catch {
+      setError('ההוספה למאגר נכשלה');
+    }
+  }
+
+  return (
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+      <View style={styles.topBar}>
+        <Text style={[styles.quota, rtl]}>
+          {remaining === null ? '' : `נשארו ${remaining} מתוך ${quota!.limit} משחקונים`}
+        </Text>
+        {bubbles.length > 0 && <Button title="שיחה חדשה" variant="soft" onPress={() => setBubbles([])} />}
+      </View>
+
+      <ScrollView
+        ref={scroll}
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.messages}
+        onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}>
+        <View style={[styles.bubble, styles.assistant]}>
+          <Text style={[styles.bubbleText, rtl]}>{WELCOME}</Text>
+        </View>
+        {bubbles.map((b, i) => (
+          <View key={i} style={[styles.bubble, b.role === 'user' ? styles.user : styles.assistant]}>
+            {b.images && (
+              <View style={styles.thumbRow}>
+                {b.images.map((img, j) => (
+                  <Image key={j} source={{ uri: `data:${img.mediaType};base64,${img.base64}` }} style={styles.thumb} />
+                ))}
+              </View>
+            )}
+            {!!b.text && <Text style={[styles.bubbleText, rtl, b.role === 'user' && { color: '#fff' }]}>{b.text}</Text>}
+            {b.test && (
+              <View style={styles.readyRow}>
+                <Button title="▶ שחקו עכשיו" onPress={() => router.push(`/play/${b.test!.id}`)} />
+                <Button
+                  title={b.published ? '✓ נוסף למאגר הכללי' : 'הוסיפו למאגר הכללי'}
+                  variant="soft"
+                  disabled={b.published}
+                  onPress={() => publish(i)}
+                />
+              </View>
+            )}
+          </View>
+        ))}
+        {busy && (
+          <View style={[styles.bubble, styles.assistant, styles.busy]}>
+            <ActivityIndicator color={colors.primary} />
+            <Text style={[styles.bubbleText, rtl]}>מכין את המשחקון... זה יכול לקחת דקה או שתיים</Text>
+          </View>
+        )}
+        {error && <Text style={[styles.error, rtl]}>{error}</Text>}
+      </ScrollView>
+
+      {images.length > 0 && (
+        <View style={[styles.thumbRow, { paddingHorizontal: 12 }]}>
+          {images.map((img, j) => (
+            <Pressable key={j} onPress={() => setImages((prev) => prev.filter((_, k) => k !== j))}>
+              <Image source={{ uri: `data:${img.mediaType};base64,${img.base64}` }} style={styles.thumb} />
+              <Text style={styles.remove}>✕</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+
+      {outOfQuota ? (
+        <Text style={[styles.limit, rtl]}>הגעתם למכסה של {quota!.limit} משחקונים. אפשר להמשיך לשחק במשחקונים שיצרתם ובמאגר המוכן.</Text>
+      ) : (
+        <View style={styles.inputRow}>
+          <Pressable accessibilityLabel="שליחה" onPress={send} disabled={busy} style={[styles.send, busy && { opacity: 0.5 }]}>
+            <Text style={styles.sendText}>שלח</Text>
+          </Pressable>
+          <TextInput
+            style={[styles.input, rtl]}
+            value={text}
+            onChangeText={setText}
+            placeholder="מה יהיה במבחן?"
+            placeholderTextColor={colors.muted}
+            multiline
+            editable={!busy}
+          />
+          <Pressable accessibilityLabel="בחירת תמונה" onPress={() => pick(false)} disabled={busy} style={styles.iconBtn}>
+            <Text style={styles.icon}>🖼️</Text>
+          </Pressable>
+          {Platform.OS !== 'web' && (
+            <Pressable accessibilityLabel="צילום" onPress={() => pick(true)} disabled={busy} style={styles.iconBtn}>
+              <Text style={styles.icon}>📷</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  topBar: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingTop: 10, minHeight: 44 },
+  quota: { color: colors.muted, fontSize: 14, fontWeight: '600' },
+  messages: { padding: 14, gap: 10 },
+  bubble: { maxWidth: '88%', borderRadius: 16, padding: 12, gap: 8 },
+  assistant: { alignSelf: 'flex-end', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  user: { alignSelf: 'flex-start', backgroundColor: colors.primary },
+  busy: { flexDirection: 'row-reverse', alignItems: 'center' },
+  bubbleText: { fontSize: 16, lineHeight: 23, color: colors.text },
+  readyRow: { gap: 8 },
+  thumbRow: { flexDirection: 'row-reverse', gap: 8, flexWrap: 'wrap', paddingBottom: 6 },
+  thumb: { width: 64, height: 64, borderRadius: 10, backgroundColor: colors.border },
+  remove: { position: 'absolute', top: 2, left: 4, color: '#fff', fontWeight: '800', textShadowColor: '#000', textShadowRadius: 3 },
+  error: { color: colors.danger, fontSize: 14, paddingHorizontal: 4 },
+  limit: { padding: 16, color: colors.muted, fontSize: 15, textAlign: 'center' },
+  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 10, borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  input: { flex: 1, minHeight: 44, maxHeight: 120, borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, color: colors.text, backgroundColor: colors.bg },
+  iconBtn: { height: 44, justifyContent: 'center', paddingHorizontal: 2 },
+  icon: { fontSize: 26 },
+  send: { height: 44, paddingHorizontal: 16, borderRadius: 14, backgroundColor: colors.primary, justifyContent: 'center' },
+  sendText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+});

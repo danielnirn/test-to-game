@@ -1,0 +1,124 @@
+import { FunctionsHttpError, SupabaseClient } from '@supabase/supabase-js';
+
+import { ChatMessage, DataStore, GenerateResult, QuotaError, Subject, Test, TEST_LIMIT } from './types';
+
+const LIST_COLUMNS = 'id, owner_id, title, subject, grade, is_public, share_code, created_at';
+
+interface TestRow {
+  id: string;
+  owner_id: string;
+  title: string;
+  subject: string;
+  grade: string | null;
+  html?: string;
+  is_public: boolean;
+  share_code: string;
+  created_at: string;
+}
+
+function toTest(row: TestRow): Test {
+  return {
+    id: row.id,
+    ownerId: row.owner_id,
+    title: row.title,
+    subject: row.subject as Subject,
+    grade: row.grade,
+    html: row.html,
+    isPublic: row.is_public,
+    shareCode: row.share_code,
+    createdAt: row.created_at,
+  };
+}
+
+export function createSupabaseStore(client: SupabaseClient): DataStore {
+  async function userId(): Promise<string> {
+    const { data } = await client.auth.getSession();
+    const id = data.session?.user.id;
+    if (!id) throw new Error('יש להתחבר מחדש');
+    return id;
+  }
+
+  return {
+    async listMine() {
+      const { data, error } = await client
+        .from('tests')
+        .select(LIST_COLUMNS)
+        .eq('owner_id', await userId())
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data as TestRow[]).map(toTest);
+    },
+
+    async listSharedWithMe() {
+      const { data, error } = await client
+        .from('test_shares')
+        .select(`tests(${LIST_COLUMNS})`)
+        .eq('user_id', await userId());
+      if (error) throw error;
+      return (data as unknown as { tests: TestRow | null }[])
+        .filter((r) => r.tests)
+        .map((r) => toTest(r.tests!));
+    },
+
+    async listLibrary() {
+      const { data, error } = await client
+        .from('tests')
+        .select(LIST_COLUMNS)
+        .eq('is_public', true)
+        .order('created_at', { ascending: false })
+        .limit(200);
+      if (error) throw error;
+      return (data as TestRow[]).map(toTest);
+    },
+
+    async getTest(id) {
+      const { data, error } = await client.from('tests').select('*').eq('id', id).maybeSingle();
+      if (error) throw error;
+      return data ? toTest(data as TestRow) : null;
+    },
+
+    async generate(messages: ChatMessage[]): Promise<GenerateResult> {
+      const { data, error } = await client.functions.invoke('generate-game', { body: { messages } });
+      if (error) {
+        if (error instanceof FunctionsHttpError) {
+          const body = await error.context.json().catch(() => null);
+          if (error.context.status === 403 && body?.code === 'quota') throw new QuotaError();
+          throw new Error(body?.error ?? 'יצירת המשחקון נכשלה, נסו שוב');
+        }
+        throw new Error('יצירת המשחקון נכשלה, נסו שוב');
+      }
+      return { reply: data.reply, test: data.test ? toTest(data.test as TestRow) : undefined };
+    },
+
+    async setPublic(id, isPublic) {
+      const { error } = await client.from('tests').update({ is_public: isPublic }).eq('id', id);
+      if (error) throw error;
+    },
+
+    async redeemShare(code) {
+      const { data, error } = await client.rpc('redeem_share', { p_code: code.trim().toUpperCase() });
+      if (error || !data) throw new Error('לא נמצא מבחן עם הקוד הזה');
+      const test = await this.getTest(data as string);
+      if (!test) throw new Error('לא נמצא מבחן עם הקוד הזה');
+      return test;
+    },
+
+    async deleteTest(id) {
+      const uid = await userId();
+      // Removes my own test, or just my access to a test someone shared with me.
+      await client.from('test_shares').delete().eq('test_id', id).eq('user_id', uid);
+      const { error } = await client.from('tests').delete().eq('id', id).eq('owner_id', uid);
+      if (error) throw error;
+    },
+
+    async quota() {
+      const { data, error } = await client
+        .from('profiles')
+        .select('tests_created')
+        .eq('id', await userId())
+        .maybeSingle();
+      if (error) throw error;
+      return { used: data?.tests_created ?? 0, limit: TEST_LIMIT };
+    },
+  };
+}

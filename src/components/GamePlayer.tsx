@@ -1,0 +1,38 @@
+import * as Speech from 'expo-speech';
+import { useEffect } from 'react';
+import { StyleSheet } from 'react-native';
+import { WebView } from 'react-native-webview';
+
+import { withSpeakBridge } from './speakBridge';
+
+/** Runs a game's HTML in an isolated WebView. The game cannot navigate away or reach the app. */
+export function GamePlayer({ html }: { html: string }) {
+  useEffect(() => () => void Speech.stop(), []);
+
+  return (
+    <WebView
+      style={styles.web}
+      originWhitelist={['*']}
+      source={{ html: withSpeakBridge(html) }}
+      javaScriptEnabled
+      domStorageEnabled={false}
+      mediaPlaybackRequiresUserAction={false}
+      allowsInlineMediaPlayback
+      setSupportMultipleWindows={false}
+      onShouldStartLoadWithRequest={(req) => req.url === 'about:blank' || req.url.startsWith('data:')}
+      onMessage={(e) => {
+        try {
+          const msg = JSON.parse(e.nativeEvent.data);
+          if (msg.type === 'speak' && typeof msg.text === 'string') {
+            Speech.stop();
+            Speech.speak(msg.text.slice(0, 1000), { language: typeof msg.lang === 'string' ? msg.lang : 'he-IL' });
+          }
+        } catch {
+          // Ignore messages that are not ours.
+        }
+      }}
+    />
+  );
+}
+
+const styles = StyleSheet.create({ web: { flex: 1, backgroundColor: '#fff' } });

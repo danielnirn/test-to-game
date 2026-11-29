@@ -1,0 +1,94 @@
+import { buildDemoGame } from './builtinGames';
+import { ChatMessage, DataStore, GenerateResult, QuotaError, Quota, Test, TEST_LIMIT } from './types';
+
+/** Minimal key-value storage (AsyncStorage-compatible). */
+export interface KV {
+  getItem(key: string): Promise<string | null>;
+  setItem(key: string, value: string): Promise<void>;
+}
+
+const TESTS_KEY = 'ttg.tests';
+const SHARED_KEY = 'ttg.shared';
+const CREATED_KEY = 'ttg.created';
+const LOCAL_USER = 'local';
+
+function withoutHtml(t: Test): Test {
+  const { html: _html, ...rest } = t;
+  return rest;
+}
+
+/**
+ * Demo store that keeps everything on the device. Used when Supabase is not configured.
+ * "Generating" a game returns a sample game instead of calling the AI.
+ */
+export function createLocalStore(kv: KV): DataStore {
+  async function read<T>(key: string, fallback: T): Promise<T> {
+    const raw = await kv.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  }
+  const readTests = () => read<Test[]>(TESTS_KEY, []);
+  const readShared = () => read<string[]>(SHARED_KEY, []);
+
+  async function quota(): Promise<Quota> {
+    return { used: await read<number>(CREATED_KEY, 0), limit: TEST_LIMIT };
+  }
+
+  return {
+    quota,
+
+    async listMine() {
+      return (await readTests()).map(withoutHtml);
+    },
+
+    async listSharedWithMe() {
+      const ids = await readShared();
+      return (await readTests()).filter((t) => ids.includes(t.id)).map(withoutHtml);
+    },
+
+    async listLibrary() {
+      return (await readTests()).filter((t) => t.isPublic).map(withoutHtml);
+    },
+
+    async getTest(id) {
+      return (await readTests()).find((t) => t.id === id) ?? null;
+    },
+
+    async generate(messages: ChatMessage[]): Promise<GenerateResult> {
+      const { used, limit } = await quota();
+      if (used >= limit) throw new QuotaError();
+      const topic = messages.find((m) => m.role === 'user' && m.text.trim())?.text.trim() || 'משחקון';
+      const game = buildDemoGame(topic);
+      const test: Test = {
+        id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        ownerId: LOCAL_USER,
+        title: game.title,
+        subject: game.subject,
+        html: game.html,
+        isPublic: false,
+        shareCode: Math.random().toString(36).slice(2, 8).toUpperCase(),
+        createdAt: new Date().toISOString(),
+      };
+      await kv.setItem(TESTS_KEY, JSON.stringify([test, ...(await readTests())]));
+      await kv.setItem(CREATED_KEY, JSON.stringify(used + 1));
+      return { test: withoutHtml(test) };
+    },
+
+    async setPublic(id, isPublic) {
+      const tests = (await readTests()).map((t) => (t.id === id ? { ...t, isPublic } : t));
+      await kv.setItem(TESTS_KEY, JSON.stringify(tests));
+    },
+
+    async redeemShare(code) {
+      const test = (await readTests()).find((t) => t.shareCode === code.trim().toUpperCase());
+      if (!test) throw new Error('לא נמצא מבחן עם הקוד הזה');
+      const ids = await readShared();
+      if (!ids.includes(test.id)) await kv.setItem(SHARED_KEY, JSON.stringify([...ids, test.id]));
+      return withoutHtml(test);
+    },
+
+    async deleteTest(id) {
+      await kv.setItem(TESTS_KEY, JSON.stringify((await readTests()).filter((t) => t.id !== id)));
+      await kv.setItem(SHARED_KEY, JSON.stringify((await readShared()).filter((x) => x !== id)));
+    },
+  };
+}

@@ -1,0 +1,164 @@
+// Supabase Edge Function: turns a parent's chat (text + photos) into a learning mini-game.
+// Secrets: ANTHROPIC_API_KEY (set with `supabase secrets set`). SUPABASE_* are provided by the platform.
+import Anthropic from "npm:@anthropic-ai/sdk";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const TEST_LIMIT = 10;
+const MAX_MESSAGES = 20;
+const MAX_IMAGES_PER_MESSAGE = 4;
+const SUBJECTS = ["language", "math", "english", "reading", "other"];
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+const SYSTEM = `You help parents of elementary-school children prepare their child for a school test. The parent chats with you in Hebrew: they describe what will be on the test, photograph the teacher's study instructions or a worksheet, or tell you what the child struggles with (for example reading comprehension after a parent-teacher meeting). Your job is to produce a small learning game the child plays on a phone inside the parent's app.
+
+If you do not yet know enough to build a useful game (the material, or roughly which grade the child is in), reply with one short, friendly question in Hebrew and nothing else. Ask at most one question at a time, and prefer making a sensible assumption over asking when the photos or text already make the material clear.
+
+When you have enough, reply with the game and nothing else, in exactly this form:
+
+<game title="short Hebrew title" subject="one of: language, math, english, reading, other" grade="grade in Hebrew letters, e.g. ג, or empty">
+<!DOCTYPE html>
+...the complete HTML document...
+</game>
+
+What the game is:
+- One self-contained HTML document with inline CSS and JavaScript. It runs in a sandboxed WebView with no network access, so it cannot load anything external: no CDN scripts, web fonts, or image URLs. Draw visuals with emoji, inline SVG, and CSS.
+- It starts with a short learning section that teaches or reviews the material in small steps a child can follow, and then moves to an interactive quiz on that same material. Vary the question styles where it suits the material (multiple choice, matching, ordering, fill in the missing word or number, listen and choose), give immediate encouraging feedback on each answer, let the child retry a wrong answer, and finish with a score screen that offers to play again or go back to the learning section.
+- Base the content on what the parent provided: the actual words, exercises, and topics from their text and photos, at the child's grade level. Make sure every answer marked as correct really is correct, since a child will learn from it.
+- The interface is in Hebrew, right-to-left (lang="he" dir="rtl"), unless the subject itself is another language, in which case instructions stay in Hebrew and the practiced content is in that language.
+- Math expressions and numbers with operators read left-to-right even inside Hebrew text, so wrap each one in an element with dir="ltr" (for example <bdi dir="ltr">3 + 2 = 5</bdi>); otherwise the right-to-left page shows them reversed.
+- It is played by a young child on a phone held upright: large text, big tap targets, no hover interactions, no typing unless the material needs it, and everything fits a narrow screen without horizontal scrolling.
+- Sound: the app provides window.speak(text, lang) for read-aloud, where lang is a BCP-47 code such as "he-IL" or "en-US". Use it for a listen button on learning cards and questions, especially for young children and for foreign-language words. Check that it exists before calling it. For effects such as correct and wrong answers, synthesize short tones with the Web Audio API, started from a tap.
+- Keep it playful and colorful, with a friendly tone that suits the child's age.
+- Keep the document compact, around 400 lines or fewer, so it is generated quickly.`;
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+}
+
+interface InMessage {
+  role: "user" | "assistant";
+  text: string;
+  images?: { base64: string; mediaType: string }[];
+}
+
+function toClaudeMessages(messages: InMessage[]): Anthropic.Beta.BetaMessageParam[] {
+  return messages.map((m) => {
+    if (m.role === "assistant") return { role: "assistant", content: m.text };
+    const content: Anthropic.Beta.BetaContentBlockParam[] = [];
+    for (const img of (m.images ?? []).slice(0, MAX_IMAGES_PER_MESSAGE)) {
+      if (!IMAGE_TYPES.includes(img.mediaType)) continue;
+      content.push({
+        type: "image",
+        source: { type: "base64", media_type: img.mediaType as "image/jpeg" | "image/png" | "image/webp", data: img.base64 },
+      });
+    }
+    content.push({ type: "text", text: m.text || "(ראו תמונות מצורפות)" });
+    return { role: "user", content };
+  });
+}
+
+function parseGame(text: string): { title: string; subject: string; grade: string | null; html: string } | null {
+  const match = text.match(/<game\s+([^>]*)>([\s\S]*?)<\/game>/);
+  if (!match) return null;
+  const attr = (name: string) => match[1].match(new RegExp(`${name}="([^"]*)"`))?.[1]?.trim() ?? "";
+  const html = match[2].trim();
+  if (!html.toLowerCase().includes("<html")) return null;
+  const subject = attr("subject");
+  return {
+    title: attr("title").slice(0, 80) || "משחקון",
+    subject: SUBJECTS.includes(subject) ? subject : "other",
+    grade: attr("grade").slice(0, 10) || null,
+    html,
+  };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const asUser = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: authHeader } },
+  });
+  const { data: auth } = await asUser.auth.getUser();
+  const user = auth?.user;
+  if (!user) return json({ error: "יש להתחבר מחדש" }, 401);
+
+  const body = await req.json().catch(() => null);
+  const messages: InMessage[] | undefined = body?.messages;
+  if (
+    !Array.isArray(messages) || messages.length === 0 || messages.length > MAX_MESSAGES ||
+    messages.some((m) => (m.role !== "user" && m.role !== "assistant") || typeof m.text !== "string") ||
+    messages[messages.length - 1].role !== "user"
+  ) {
+    return json({ error: "בקשה לא תקינה" }, 400);
+  }
+
+  const admin = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const { data: profile } = await admin.from("profiles").select("tests_created").eq("id", user.id).maybeSingle();
+  if ((profile?.tests_created ?? 0) >= TEST_LIMIT) {
+    return json({ code: "quota", error: `הגעתם למכסה של ${TEST_LIMIT} מבחנים` }, 403);
+  }
+
+  if (!Deno.env.get("ANTHROPIC_API_KEY")) {
+    return json({ error: "מפתח ה-AI עדיין לא הוגדר בשרת" }, 503);
+  }
+
+  let text = "";
+  try {
+    const anthropic = new Anthropic();
+    const response = await anthropic.beta.messages.create({
+      model: "claude-opus-5-5",
+      max_tokens: 16000,
+      thinking: { type: "adaptive" },
+      output_config: { effort: "medium" },
+      // If the model declines a request, the API re-runs it on a fallback model in the same call.
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      system: SYSTEM,
+      messages: toClaudeMessages(messages),
+    });
+    if (response.stop_reason === "refusal") {
+      return json({ reply: "לא אוכל לעזור בבקשה הזו. נסו לתאר את חומר המבחן בצורה אחרת." });
+    }
+    if (response.stop_reason === "max_tokens") {
+      return json({ error: "המשחקון יצא ארוך מדי. נסו לצמצם את החומר ולנסות שוב." }, 502);
+    }
+    for (const block of response.content) {
+      if (block.type === "text") text += block.text;
+    }
+  } catch (err) {
+    if (err instanceof Anthropic.RateLimitError) return json({ error: "יש עומס כרגע, נסו שוב בעוד דקה" }, 429);
+    if (err instanceof Anthropic.APIError) {
+      console.error("Claude API error", err.status, err.message);
+      return json({ error: "יצירת המשחקון נכשלה, נסו שוב" }, 502);
+    }
+    throw err;
+  }
+
+  const game = parseGame(text);
+  if (!game) {
+    // No game in the answer: it is a follow-up question for the parent.
+    return json({ reply: text.replace(/<\/?game[^>]*>/g, "").trim().slice(0, 2000) });
+  }
+
+  const { data: took } = await admin.rpc("take_quota", { p_user: user.id, p_limit: TEST_LIMIT });
+  if (!took) return json({ code: "quota", error: `הגעתם למכסה של ${TEST_LIMIT} מבחנים` }, 403);
+
+  const { data: test, error } = await admin
+    .from("tests")
+    .insert({ owner_id: user.id, title: game.title, subject: game.subject, grade: game.grade, html: game.html })
+    .select("id, owner_id, title, subject, grade, is_public, share_code, created_at")
+    .single();
+  if (error) {
+    console.error("insert failed", error.message);
+    return json({ error: "שמירת המשחקון נכשלה, נסו שוב" }, 500);
+  }
+  return json({ test });
+});

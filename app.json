@@ -1,15 +1,18 @@
 {
   "expo": {
-    "name": "test-to-game",
+    "name": "לומדים במשחק",
     "slug": "test-to-game",
+    "scheme": "testtogame",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.testtogame.app"
     },
     "android": {
+      "package": "com.testtogame.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -19,7 +22,19 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
-    }
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "האפליקציה צריכה גישה לתמונות כדי לצרף דף עבודה או הנחיות למבחן.",
+          "cameraPermission": "האפליקציה צריכה גישה למצלמה כדי לצלם דף עבודה או הנחיות למבחן."
+        }
+      ]
+    ]
   }
 }
