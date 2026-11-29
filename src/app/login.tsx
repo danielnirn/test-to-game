@@ -1,90 +1,126 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, colors, font, Logo, rtl, shadow } from '../components/ui';
+import { Background, Button, cardStyle, colors, font, images, rtl } from '../components/ui';
 import { useAuth } from '../lib/auth';
 
-const STEPS = [
-  { emoji: '📸', label: 'מצלמים או מספרים' },
-  { emoji: '✨', label: 'נוצר משחקון' },
-  { emoji: '🎮', label: 'לומדים בכיף' },
-];
-
 export default function Login() {
-  const { signIn, demoMode } = useAuth();
-  const [error, setError] = useState<string | null>(null);
+  const { signIn, signInWithEmail, signUpWithEmail, demoMode } = useAuth();
+  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [message, setMessage] = useState<{ text: string; ok?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function onSignIn() {
+  async function run(action: () => Promise<unknown>) {
     setBusy(true);
-    setError(null);
+    setMessage(null);
     try {
-      await signIn();
+      await action();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'ההתחברות נכשלה');
+      setMessage({ text: e instanceof Error ? e.message : 'ההתחברות נכשלה' });
     } finally {
       setBusy(false);
     }
   }
 
-  return (
-    <LinearGradient colors={[colors.bgTop, colors.bg, colors.bgWarm]} style={styles.screen}>
-      <SafeAreaView style={styles.safe}>
-        <View style={styles.hero}>
-          <Text style={[styles.sparkle, { top: 8, left: 36 }]}>✨</Text>
-          <Text style={[styles.sparkle, { top: 70, right: 30, fontSize: 18 }]}>⭐</Text>
-          <Text style={[styles.sparkle, { bottom: 64, left: 40, fontSize: 22 }]}>✏️</Text>
-          <Text style={[styles.sparkle, { bottom: 72, right: 44, fontSize: 22 }]}>📖</Text>
-          <Logo size={58} />
-          <Text style={styles.tagline}>הופכים את החומר למבחן למשחק</Text>
-          <View style={styles.steps}>
-            {STEPS.map((s) => (
-              <View key={s.label} style={styles.step}>
-                <Text style={styles.stepEmoji}>{s.emoji}</Text>
-                <Text style={styles.stepLabel}>{s.label}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
+  function submit() {
+    if (!email.trim() || !password) return setMessage({ text: 'מלאו אימייל וסיסמה' });
+    run(async () => {
+      if (mode === 'login') return signInWithEmail(email, password);
+      const result = await signUpWithEmail(email, password);
+      if (result === 'confirm') {
+        setMode('login');
+        setMessage({ text: 'שלחנו אליכם אימייל לאישור. אחרי האישור אפשר להתחבר.', ok: true });
+      }
+    });
+  }
 
-        <View style={[styles.sheet, shadow]}>
-          <Text style={styles.hello}>
-            <Text style={{ color: colors.orange }}>שלום! </Text>
-            מוכנים לשחק וללמוד?
-          </Text>
-          <Button
-            title={demoMode ? 'כניסה במצב דמו' : 'התחברות עם Google'}
-            variant="go"
-            big
-            onPress={onSignIn}
-            disabled={busy}
-          />
-          {demoMode && (
-            <Text style={[styles.note, rtl]}>
-              מצב דמו: השרת עדיין לא מוגדר, ולכן הנתונים נשמרים במכשיר בלבד ויצירת משחקון מחזירה משחקון לדוגמה.
-            </Text>
-          )}
-          {error && <Text style={[styles.error, rtl]}>{error}</Text>}
-        </View>
+  return (
+    <Background>
+      <SafeAreaView style={{ flex: 1 }}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+            <View style={styles.hero}>
+              <Image source={images.logo} style={styles.logo} resizeMode="contain" accessibilityLabel="הצילו, מבחן!" />
+              <Image source={images.family} style={styles.family} resizeMode="contain" />
+            </View>
+
+            <View style={[cardStyle, styles.sheet]}>
+              <Text style={styles.hello}>
+                <Text style={{ color: colors.orange }}>שלום! </Text>
+                מוכנים לשחק וללמוד?
+              </Text>
+
+              {demoMode ? (
+                <>
+                  <Button title="כניסה במצב דמו" variant="go" big onPress={() => run(signIn)} disabled={busy} />
+                  <Text style={styles.note}>
+                    מצב דמו: השרת עדיין לא מוגדר, ולכן הנתונים נשמרים במכשיר בלבד ויצירת משחקון מחזירה משחקון לדוגמה.
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <View style={styles.field}>
+                    <TextInput
+                      style={[styles.input, rtl]}
+                      value={email}
+                      onChangeText={setEmail}
+                      placeholder="אימייל"
+                      placeholderTextColor={colors.muted}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete="email"
+                    />
+                    <Text style={styles.fieldIcon}>✉️</Text>
+                  </View>
+                  <View style={styles.field}>
+                    <TextInput
+                      style={[styles.input, rtl]}
+                      value={password}
+                      onChangeText={setPassword}
+                      placeholder="סיסמה"
+                      placeholderTextColor={colors.muted}
+                      secureTextEntry
+                      autoCapitalize="none"
+                      autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                      onSubmitEditing={submit}
+                    />
+                    <Text style={styles.fieldIcon}>🔒</Text>
+                  </View>
+                  <Button title={mode === 'login' ? 'להתחברות' : 'להרשמה'} variant="go" big onPress={submit} disabled={busy} />
+                  <Button title="התחברות עם Google" variant="soft" big onPress={() => run(signIn)} disabled={busy} />
+                  <Pressable onPress={() => { setMode(mode === 'login' ? 'signup' : 'login'); setMessage(null); }}>
+                    <Text style={styles.switch}>
+                      {mode === 'login' ? 'עוד לא רשומים? ' : 'כבר רשומים? '}
+                      <Text style={styles.link}>{mode === 'login' ? 'הרשמו כאן' : 'התחברו כאן'}</Text>
+                    </Text>
+                  </Pressable>
+                </>
+              )}
+              {message && <Text style={[styles.message, message.ok && { color: colors.green }]}>{message.text}</Text>}
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
-    </LinearGradient>
+    </Background>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  safe: { flex: 1, maxWidth: 520, width: '100%', alignSelf: 'center' },
-  hero: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 10 },
-  sparkle: { position: 'absolute', fontSize: 26, opacity: 0.8 },
-  tagline: { fontSize: 17, fontFamily: font.medium, color: colors.muted, textAlign: 'center', marginTop: 4 },
-  steps: { flexDirection: 'row-reverse', gap: 10, marginTop: 22 },
-  step: { flex: 1, backgroundColor: 'rgba(255,255,255,0.75)', borderRadius: 18, paddingVertical: 14, paddingHorizontal: 6, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: colors.border },
-  stepEmoji: { fontSize: 28 },
-  stepLabel: { fontSize: 13, fontFamily: font.medium, color: colors.text, textAlign: 'center' },
-  sheet: { backgroundColor: colors.card, borderTopLeftRadius: 30, borderTopRightRadius: 30, borderRadius: 30, margin: 14, padding: 22, gap: 14 },
-  hello: { fontSize: 19, fontFamily: font.bold, color: colors.text, textAlign: 'center' },
+  scroll: { flexGrow: 1, maxWidth: 520, width: '100%', alignSelf: 'center', paddingBottom: 16 },
+  hero: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 8, minHeight: 300 },
+  logo: { width: 230, height: 190 },
+  family: { width: 250, height: 200, marginTop: -6 },
+  sheet: { marginHorizontal: 14, padding: 20, gap: 12 },
+  hello: { fontSize: 19, fontFamily: font.bold, color: colors.text, textAlign: 'center', marginBottom: 2 },
+  field: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC', borderRadius: 9999, borderWidth: 1.5, borderColor: colors.border, paddingHorizontal: 16, height: 50 },
+  input: { flex: 1, height: 48, fontSize: 16, fontFamily: font.regular, color: colors.text },
+  fieldIcon: { fontSize: 18, marginLeft: 8 },
+  switch: { fontSize: 15, fontFamily: font.regular, color: colors.text, textAlign: 'center', marginTop: 2 },
+  link: { fontFamily: font.bold, color: colors.blue, textDecorationLine: 'underline' },
   note: { fontSize: 13, fontFamily: font.regular, color: colors.muted, textAlign: 'center' },
-  error: { color: colors.danger, fontSize: 14, fontFamily: font.regular, textAlign: 'center' },
+  message: { color: colors.danger, fontSize: 14, fontFamily: font.medium, textAlign: 'center' },
 });

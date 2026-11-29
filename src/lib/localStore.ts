@@ -1,4 +1,4 @@
-import { buildDemoGame } from './builtinGames';
+import { buildDemoGame, buildDemoPreview } from './builtinGames';
 import { ChatMessage, DataStore, GenerateResult, QuotaError, Quota, Test, TEST_LIMIT } from './types';
 
 /** Minimal key-value storage (AsyncStorage-compatible). */
@@ -53,10 +53,13 @@ export function createLocalStore(kv: KV): DataStore {
       return (await readTests()).find((t) => t.id === id) ?? null;
     },
 
-    async generate(messages: ChatMessage[]): Promise<GenerateResult> {
+    async generate(messages: ChatMessage[], confirm = false): Promise<GenerateResult> {
       const { used, limit } = await quota();
       if (used >= limit) throw new QuotaError();
       const topic = messages.find((m) => m.role === 'user' && m.text.trim())?.text.trim() || 'משחקון';
+      if (!confirm) {
+        return { reply: 'מעולה! הנה השאלות שהכנתי. רוצים להוסיף או לשנות משהו?', preview: buildDemoPreview(topic) };
+      }
       const game = buildDemoGame(topic);
       const test: Test = {
         id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,

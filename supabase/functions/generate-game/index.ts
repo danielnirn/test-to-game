@@ -11,9 +11,19 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 const SYSTEM = `You help parents of elementary-school children prepare their child for a school test. The parent chats with you in Hebrew: they describe what will be on the test, photograph the teacher's study instructions or a worksheet, or tell you what the child struggles with (for example reading comprehension after a parent-teacher meeting). Your job is to produce a small learning game the child plays on a phone inside the parent's app.
 
-If you do not yet know enough to build a useful game (the material, or roughly which grade the child is in), reply with one short, friendly question in Hebrew and nothing else. Ask at most one question at a time, and prefer making a sensible assumption over asking when the photos or text already make the material clear.
+The conversation has three kinds of reply. Each reply is exactly one of them.
 
-When you have enough, reply with the game and nothing else, in exactly this form:
+1. A question. If you do not yet know enough to plan a useful quiz (the material, or roughly which grade the child is in), reply with one short, friendly question in Hebrew and nothing else. Ask at most one question at a time, and prefer making a sensible assumption over asking when the photos or text already make the material clear.
+
+2. A preview. Once you know enough, propose the quiz questions so the parent can check them before the game is built. Reply with one short friendly sentence in Hebrew, then the preview in exactly this form:
+
+<preview title="short Hebrew title">
+[{"q": "question text", "options": ["option", "option", "option"]}, ...]
+</preview>
+
+The content of the preview is a JSON array of 5 to 10 questions, each with its answer options (without marking which is correct). If the parent asks for changes, reply with an updated preview in the same form.
+
+3. The game. Build it only after the parent approves the preview; the app sends the message "מאשרים! צרו את המשחק." when they press the confirm button. Then reply with the game and nothing else, in exactly this form, using the questions the parent approved:
 
 <game title="short Hebrew title" subject="one of: language, math, english, reading, other" grade="grade in Hebrew letters, e.g. ג, or empty">
 <!DOCTYPE html>
@@ -28,6 +38,7 @@ What the game is:
 - Math expressions and numbers with operators read left-to-right even inside Hebrew text, so wrap each one in an element with dir="ltr" (for example <bdi dir="ltr">3 + 2 = 5</bdi>); otherwise the right-to-left page shows them reversed.
 - It is played by a young child on a phone held upright: large text, big tap targets, no hover interactions, no typing unless the material needs it, and everything fits a narrow screen without horizontal scrolling.
 - Sound: the app provides window.speak(text, lang) for read-aloud, where lang is a BCP-47 code such as "he-IL" or "en-US". Use it for a listen button on learning cards and questions, especially for young children and for foreign-language words. Check that it exists before calling it. For effects such as correct and wrong answers, synthesize short tones with the Web Audio API, started from a tap.
+- When the quiz ends, call window.reportScore(correctAnswers, totalQuestions) once, after checking that it exists, so the parent can see the result in the app.
 - Keep it playful and colorful, with a friendly tone that suits the child's age.
 - Keep the document compact, around 400 lines or fewer, so it is generated quickly.`;
 
@@ -62,6 +73,26 @@ function toClaudeMessages(messages: InMessage[]): Anthropic.Beta.BetaMessagePara
   });
 }
 
+function parsePreview(text: string): { reply: string; preview: { title: string; questions: { q: string; options: string[] }[] } } | null {
+  const match = text.match(/<preview\s+title="([^"]*)"\s*>([\s\S]*?)<\/preview>/);
+  if (!match) return null;
+  try {
+    const raw = JSON.parse(match[2].trim());
+    if (!Array.isArray(raw)) return null;
+    const questions = raw
+      .filter((x) => typeof x?.q === "string" && Array.isArray(x.options))
+      .slice(0, 12)
+      .map((x) => ({ q: String(x.q).slice(0, 300), options: x.options.slice(0, 6).map((o: unknown) => String(o).slice(0, 120)) }));
+    if (questions.length === 0) return null;
+    return {
+      reply: text.slice(0, match.index).trim().slice(0, 500),
+      preview: { title: match[1].trim().slice(0, 80) || "משחקון", questions },
+    };
+  } catch {
+    return null;
+  }
+}
+
 function parseGame(text: string): { title: string; subject: string; grade: string | null; html: string } | null {
   const match = text.match(/<game\s+([^>]*)>([\s\S]*?)<\/game>/);
   if (!match) return null;
@@ -92,6 +123,8 @@ Deno.serve(async (req) => {
 
   const body = await req.json().catch(() => null);
   const messages: InMessage[] | undefined = body?.messages;
+  // True when the parent pressed the confirm button: this turn builds the full game.
+  const confirm = body?.confirm === true;
   if (
     !Array.isArray(messages) || messages.length === 0 || messages.length > MAX_MESSAGES ||
     messages.some((m) => (m.role !== "user" && m.role !== "assistant") || typeof m.text !== "string") ||
@@ -115,9 +148,10 @@ Deno.serve(async (req) => {
     const anthropic = new Anthropic();
     const response = await anthropic.beta.messages.create({
       model: "claude-opus-5-5",
-      max_tokens: 16000,
+      // A question or a preview is short; the full game needs room.
+      max_tokens: confirm ? 16000 : 4000,
       thinking: { type: "adaptive" },
-      output_config: { effort: "medium" },
+      output_config: { effort: confirm ? "medium" : "low" },
       // If the model declines a request, the API re-runs it on a fallback model in the same call.
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
@@ -144,8 +178,10 @@ Deno.serve(async (req) => {
 
   const game = parseGame(text);
   if (!game) {
-    // No game in the answer: it is a follow-up question for the parent.
-    return json({ reply: text.replace(/<\/?game[^>]*>/g, "").trim().slice(0, 2000) });
+    const preview = parsePreview(text);
+    if (preview) return json(preview);
+    // Neither a game nor a preview: it is a follow-up question for the parent.
+    return json({ reply: text.replace(/<\/?(game|preview)[^>]*>/g, "").trim().slice(0, 2000) });
   }
 
   const { data: took } = await admin.rpc("take_quota", { p_user: user.id, p_limit: TEST_LIMIT });

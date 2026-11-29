@@ -1,10 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GamePlayer } from '../../components/GamePlayer';
 import { Button, colors, font, rtl } from '../../components/ui';
+import { saveScore, Score } from '../../lib/scores';
 import { loadTest } from '../../lib/store';
 import { Test } from '../../lib/types';
 
@@ -20,6 +21,8 @@ export default function Play() {
       .catch(() => setFailed(true));
   }, [id]);
 
+  const onScore = useCallback((score: Score) => void saveScore(id, score), [id]);
+
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.header}>
@@ -29,10 +32,10 @@ export default function Play() {
         <Button title="סגירה ✕" variant="soft" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       </View>
       {test?.html ? (
-        <GamePlayer html={test.html} />
+        <GamePlayer html={test.html} onScore={onScore} />
       ) : (
         <View style={styles.center}>
-          {failed ? <Text style={[styles.failed, rtl]}>המשחקון לא נמצא.</Text> : <ActivityIndicator size="large" color={colors.primary} />}
+          {failed ? <Text style={[styles.failed, rtl]}>המשחקון לא נמצא.</Text> : <ActivityIndicator size="large" color={colors.blue} />}
         </View>
       )}
     </SafeAreaView>

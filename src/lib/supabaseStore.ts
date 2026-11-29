@@ -77,8 +77,8 @@ export function createSupabaseStore(client: SupabaseClient): DataStore {
       return data ? toTest(data as TestRow) : null;
     },
 
-    async generate(messages: ChatMessage[]): Promise<GenerateResult> {
-      const { data, error } = await client.functions.invoke('generate-game', { body: { messages } });
+    async generate(messages: ChatMessage[], confirm = false): Promise<GenerateResult> {
+      const { data, error } = await client.functions.invoke('generate-game', { body: { messages, confirm } });
       if (error) {
         if (error instanceof FunctionsHttpError) {
           const body = await error.context.json().catch(() => null);
@@ -87,7 +87,7 @@ export function createSupabaseStore(client: SupabaseClient): DataStore {
         }
         throw new Error('יצירת המשחקון נכשלה, נסו שוב');
       }
-      return { reply: data.reply, test: data.test ? toTest(data.test as TestRow) : undefined };
+      return { reply: data.reply, preview: data.preview, test: data.test ? toTest(data.test as TestRow) : undefined };
     },
 
     async setPublic(id, isPublic) {

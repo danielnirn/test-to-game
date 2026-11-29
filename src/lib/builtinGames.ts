@@ -1,5 +1,5 @@
 import { buildGameHtml, GameContent } from './gameTemplate';
-import { Subject, Test } from './types';
+import { GamePreview, Subject, Test } from './types';
 
 interface Builtin {
   id: string;
@@ -128,4 +128,12 @@ export function getBuiltinTest(id: string): Test | null {
 export function buildDemoGame(topic: string): { title: string; subject: Subject; html: string } {
   const content: GameContent = { ...BUILTINS[0].content, title: `דוגמה: ${topic}`.slice(0, 40) };
   return { title: content.title, subject: 'other', html: buildGameHtml(content) };
+}
+
+/** Preview of the sample game, shown by the local demo mode before the parent confirms. */
+export function buildDemoPreview(topic: string): GamePreview {
+  return {
+    title: `דוגמה: ${topic}`.slice(0, 40),
+    questions: BUILTINS[0].content.questions.map(({ q, options }) => ({ q, options })),
+  };
 }

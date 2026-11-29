@@ -1,0 +1,17 @@
+import { ltrMath } from '../src/lib/bidi';
+
+describe('ltrMath', () => {
+  it('isolates math expressions so they are not reversed in Hebrew text', () => {
+    expect(ltrMath('8 + 5 = ?')).toBe('⁦8 + 5 = ?⁩');
+    expect(ltrMath('קודם משלימים: 8 + 2 = 10')).toBe('קודם משלימים: ⁦8 + 2 = 10⁩');
+  });
+
+  it('leaves plain text and single digits alone', () => {
+    expect(ltrMath('היו 3 תפוחים')).toBe('היו 3 תפוחים');
+    expect(ltrMath('שלום')).toBe('שלום');
+  });
+
+  it('does not pull a sentence question mark into the expression', () => {
+    expect(ltrMath('איזה מספר משלים את 6 ל-10?')).toBe('איזה מספר משלים את 6 ל-\u206610\u2069?');
+  });
+});

@@ -34,9 +34,20 @@ export interface ChatMessage {
   images?: ChatImage[];
 }
 
+/** The quiz the assistant proposes, shown to the parent for approval before the game is built. */
+export interface GamePreview {
+  title: string;
+  questions: { q: string; options: string[] }[];
+}
+
+/** What the parent sends when they press the confirm button under a preview. */
+export const CONFIRM_TEXT = 'מאשרים! צרו את המשחק.';
+
 export interface GenerateResult {
-  /** A follow-up question from the assistant, when it needs more details. */
+  /** A message from the assistant: a follow-up question, or a line introducing the preview. */
   reply?: string;
+  /** The proposed questions, waiting for the parent's approval. */
+  preview?: GamePreview;
   /** The created game, when one was generated. */
   test?: Test;
 }
@@ -58,7 +69,11 @@ export interface DataStore {
   listSharedWithMe(): Promise<Test[]>;
   listLibrary(): Promise<Test[]>;
   getTest(id: string): Promise<Test | null>;
-  generate(messages: ChatMessage[]): Promise<GenerateResult>;
+  /**
+   * Continues the chat. Until the parent confirms, this returns a question or a preview;
+   * with `confirm` it builds the game (and uses one unit of quota).
+   */
+  generate(messages: ChatMessage[], confirm?: boolean): Promise<GenerateResult>;
   setPublic(id: string, isPublic: boolean): Promise<void>;
   redeemShare(code: string): Promise<Test>;
   deleteTest(id: string): Promise<void>;
