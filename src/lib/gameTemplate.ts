@@ -16,6 +16,8 @@ export interface GameContent {
     emoji?: string;
     options: string[];
     answer: number;
+    /** The skill this question tests, for the parent's report. Defaults to the game title. */
+    topic?: string;
     say?: string;
     sayLang?: string;
   }[];
@@ -81,6 +83,7 @@ function showQ(){
   q.options.forEach(function(o,idx){
     var b=btn(o,'opt',function(){
       if(locked)return;
+      if(window.reportAnswer)window.reportAnswer(q.q,idx===q.answer,q.topic||D.title);
       if(idx===q.answer){locked=true;b.className='opt ok';beep(true);if(!q.tried)score++;msg.textContent='כל הכבוד! 🎉';
         setTimeout(function(){qi++;if(qi<D.questions.length)showQ();else showEnd();},900);
       }else{q.tried=true;b.className='opt bad';beep(false);msg.textContent='כמעט... נסו שוב 💪';}

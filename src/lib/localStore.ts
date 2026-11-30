@@ -1,4 +1,5 @@
 import { buildDemoGame, buildDemoPreview } from './builtinGames';
+import { Attempt } from './report';
 import { ChatMessage, DataStore, GenerateResult, QuotaError, Quota, Test, TEST_LIMIT } from './types';
 
 /** Minimal key-value storage (AsyncStorage-compatible). */
@@ -10,6 +11,7 @@ export interface KV {
 const TESTS_KEY = 'ttg.tests';
 const SHARED_KEY = 'ttg.shared';
 const CREATED_KEY = 'ttg.created';
+const ATTEMPTS_KEY = 'ttg.attempts';
 const LOCAL_USER = 'local';
 
 function withoutHtml(t: Test): Test {
@@ -87,6 +89,28 @@ export function createLocalStore(kv: KV): DataStore {
       const ids = await readShared();
       if (!ids.includes(test.id)) await kv.setItem(SHARED_KEY, JSON.stringify([...ids, test.id]));
       return withoutHtml(test);
+    },
+
+    async getTestByCode(code) {
+      return (await readTests()).find((t) => t.shareCode === code.trim().toUpperCase()) ?? null;
+    },
+
+    async submitAttempt(code, playerName, score, answers) {
+      const test = await this.getTestByCode(code);
+      if (!test) throw new Error('לא נמצא מבחן עם הקוד הזה');
+      const attempt: Attempt = {
+        id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        playerName: playerName.trim() || 'ילד/ה',
+        ...score,
+        answers,
+        createdAt: new Date().toISOString(),
+      };
+      const all = await read<Record<string, Attempt[]>>(ATTEMPTS_KEY, {});
+      await kv.setItem(ATTEMPTS_KEY, JSON.stringify({ ...all, [test.id]: [attempt, ...(all[test.id] ?? [])].slice(0, 200) }));
+    },
+
+    async listAttempts(testId) {
+      return (await read<Record<string, Attempt[]>>(ATTEMPTS_KEY, {}))[testId] ?? [];
     },
 
     async deleteTest(id) {

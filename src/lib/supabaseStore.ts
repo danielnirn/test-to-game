@@ -1,5 +1,6 @@
 import { FunctionsHttpError, SupabaseClient } from '@supabase/supabase-js';
 
+import { Attempt, parseAnswers } from './report';
 import { ChatMessage, DataStore, GenerateResult, QuotaError, Subject, Test, TEST_LIMIT } from './types';
 
 const LIST_COLUMNS = 'id, owner_id, title, subject, grade, is_public, share_code, created_at';
@@ -109,6 +110,43 @@ export function createSupabaseStore(client: SupabaseClient): DataStore {
       await client.from('test_shares').delete().eq('test_id', id).eq('user_id', uid);
       const { error } = await client.from('tests').delete().eq('id', id).eq('owner_id', uid);
       if (error) throw error;
+    },
+
+    async getTestByCode(code) {
+      const { data, error } = await client.rpc('game_by_code', { p_code: code });
+      if (error) throw error;
+      const row = (data as TestRow[] | null)?.[0];
+      return row ? toTest(row) : null;
+    },
+
+    async submitAttempt(code, playerName, score, answers) {
+      const { data, error } = await client.rpc('submit_attempt', {
+        p_code: code,
+        p_name: playerName,
+        p_score: score.score,
+        p_total: score.total,
+        p_answers: answers,
+      });
+      if (error || !data) throw new Error('שמירת התוצאה נכשלה');
+    },
+
+    async listAttempts(testId) {
+      const { data, error } = await client
+        .from('attempts')
+        .select('id, player_name, score, total, answers, created_at')
+        .eq('test_id', testId)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data ?? []).map(
+        (r): Attempt => ({
+          id: r.id,
+          playerName: r.player_name,
+          score: r.score,
+          total: r.total,
+          answers: parseAnswers(r.answers),
+          createdAt: r.created_at,
+        }),
+      );
     },
 
     async quota() {

@@ -4,6 +4,7 @@ import { ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 're
 
 import { APP_NAME, Background, Button, cardStyle, colors, font, images, rtl, ScreenHeader, TestCard } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { kidLink } from '../../lib/kidLink';
 import { getScores, Scores } from '../../lib/scores';
 import { shareOffline } from '../../lib/shareOffline';
 import { loadTest, store } from '../../lib/store';
@@ -45,6 +46,12 @@ export default function Mine() {
     }).catch(() => setMessage(`קוד השיתוף: ${test.shareCode}`));
   }
 
+  /** A link the child opens in a browser to play; the results come back to the parent's report. */
+  function sendToKid(test: Test) {
+    const link = kidLink(test.shareCode);
+    Share.share({ message: `משחק בשבילך: "${test.title}" 🎮\n${link}` }).catch(() => setMessage(`הקישור לילד: ${link}`));
+  }
+
   /** Sends the game itself as an HTML file that plays offline, with no app needed. */
   async function sendFile(test: Test) {
     const full = await loadTest(test.id);
@@ -64,6 +71,8 @@ export default function Mine() {
         {mine.map((t) => (
           <TestCard key={t.id} test={t} score={scores[t.id]} onPlay={() => router.push(`/play/${t.id}`)}>
             <View style={styles.actions}>
+              <Button title="👧 שליחה לילד" variant="primary" onPress={() => sendToKid(t)} />
+              <Button title="📊 דוח" variant="soft" onPress={() => router.push(`/report/${t.id}`)} />
               <Button title="📤 קוד שיתוף" variant="soft" onPress={() => share(t)} />
               <Button title="📎 שליחת קובץ" variant="soft" onPress={() => run(() => sendFile(t), 'שליחת הקובץ נכשלה')} />
               <Button title="מחיקה" variant="danger" onPress={() => run(() => store.deleteTest(t.id), 'המחיקה נכשלה')} />

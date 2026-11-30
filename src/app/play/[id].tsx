@@ -5,13 +5,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GamePlayer } from '../../components/GamePlayer';
 import { Button, colors, font, rtl } from '../../components/ui';
+import { useAuth } from '../../lib/auth';
+import { Answer } from '../../lib/report';
 import { saveScore, Score } from '../../lib/scores';
-import { loadTest } from '../../lib/store';
+import { loadTest, store } from '../../lib/store';
 import { Test } from '../../lib/types';
 
 export default function Play() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { user } = useAuth();
   const [test, setTest] = useState<Test | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -21,7 +24,16 @@ export default function Play() {
       .catch(() => setFailed(true));
   }, [id]);
 
-  const onScore = useCallback((score: Score) => void saveScore(id, score), [id]);
+  const onScore = useCallback(
+    (score: Score, answers: Answer[]) => {
+      void saveScore(id, score);
+      // Games I created also feed my report when played on my own device.
+      if (test && user && test.ownerId === user.id) {
+        store.submitAttempt(test.shareCode, 'במכשיר שלי', score, answers).catch(() => {});
+      }
+    },
+    [id, test, user],
+  );
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>

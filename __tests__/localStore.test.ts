@@ -62,4 +62,22 @@ describe('local store', () => {
     expect((await store.listSharedWithMe()).map((t) => t.id)).toEqual([test!.id]);
     await expect(store.redeemShare('NOPE00')).rejects.toThrow();
   });
+
+  it('opens a game by its code and keeps finished games for the report, newest first', async () => {
+    const store = createLocalStore(memoryKV());
+    const { test } = await store.generate(ask, true);
+    const code = test!.shareCode.toLowerCase();
+
+    expect((await store.getTestByCode(code))?.html).toContain('<!DOCTYPE html>');
+    expect(await store.getTestByCode('NOPE00')).toBeNull();
+
+    const answers = [{ q: '2 + 2 = ?', topic: 'חיבור', correct: true, tries: 1 }];
+    await store.submitAttempt(code, 'נועה', { score: 1, total: 2 }, answers);
+    await store.submitAttempt(code, ' ', { score: 2, total: 2 }, []);
+
+    const attempts = await store.listAttempts(test!.id);
+    expect(attempts.map((a) => [a.playerName, a.score])).toEqual([['ילד/ה', 2], ['נועה', 1]]);
+    expect(attempts[1].answers).toEqual(answers);
+    await expect(store.submitAttempt('NOPE00', 'x', { score: 1, total: 1 }, [])).rejects.toThrow();
+  });
 });

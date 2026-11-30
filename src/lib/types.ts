@@ -1,3 +1,6 @@
+import { Answer, Attempt } from './report';
+import { Score } from './scores';
+
 export type Subject = 'language' | 'math' | 'english' | 'reading' | 'other';
 
 export const SUBJECT_LABELS: Record<Subject, string> = {
@@ -78,4 +81,10 @@ export interface DataStore {
   redeemShare(code: string): Promise<Test>;
   deleteTest(id: string): Promise<void>;
   quota(): Promise<Quota>;
+  /** The game behind a share code. Works without signing in (the child's play link). */
+  getTestByCode(code: string): Promise<Test | null>;
+  /** Saves one finished game for the parent's report. Works without signing in. */
+  submitAttempt(code: string, playerName: string, score: Score, answers: Answer[]): Promise<void>;
+  /** Finished games of a test I created, newest first. */
+  listAttempts(testId: string): Promise<Attempt[]>;
 }

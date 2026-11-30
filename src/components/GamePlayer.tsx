@@ -3,11 +3,12 @@ import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { WebView } from 'react-native-webview';
 
+import { Answer, parseAnswers } from '../lib/report';
 import { parseScore, Score } from '../lib/scores';
 import { withSpeakBridge } from './speakBridge';
 
 /** Runs a game's HTML in an isolated WebView. The game cannot navigate away or reach the app. */
-export function GamePlayer({ html, onScore }: { html: string; onScore?: (score: Score) => void }) {
+export function GamePlayer({ html, onScore }: { html: string; onScore?: (score: Score, answers: Answer[]) => void }) {
   useEffect(() => () => void Speech.stop(), []);
 
   return (
@@ -29,7 +30,7 @@ export function GamePlayer({ html, onScore }: { html: string; onScore?: (score: 
             Speech.speak(msg.text.slice(0, 1000), { language: typeof msg.lang === 'string' ? msg.lang : 'he-IL' });
           } else if (msg.type === 'score') {
             const score = parseScore(msg.score, msg.total);
-            if (score) onScore?.(score);
+            if (score) onScore?.(score, parseAnswers(msg.answers));
           }
         } catch {
           // Ignore messages that are not ours.

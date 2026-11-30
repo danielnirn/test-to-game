@@ -16,12 +16,14 @@ function Gate() {
   const segments = useSegments();
   const router = useRouter();
   const onLogin = segments[0] === 'login';
+  // A child opens a game from a link, without an account.
+  const isPublic = segments[0] === 'k';
 
   useEffect(() => {
     if (loading) return;
-    if (!user && !onLogin) router.replace('/login');
+    if (!user && !onLogin && !isPublic) router.replace('/login');
     if (user && onLogin) router.replace('/');
-  }, [user, loading, onLogin, router]);
+  }, [user, loading, onLogin, isPublic, router]);
 
   if (loading || !fontsLoaded) {
     return (
@@ -35,6 +37,8 @@ function Gate() {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="login" />
       <Stack.Screen name="play/[id]" />
+      <Stack.Screen name="k/[code]" />
+      <Stack.Screen name="report/[id]" />
     </Stack>
   );
 }

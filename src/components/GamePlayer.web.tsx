@@ -1,17 +1,18 @@
 import { useEffect, useRef } from 'react';
 
+import { Answer, parseAnswers } from '../lib/report';
 import { parseScore, Score } from '../lib/scores';
 import { withSpeakBridge } from './speakBridge';
 
 /** Web version: a sandboxed iframe (scripts only, no access to the app's page or storage). */
-export function GamePlayer({ html, onScore }: { html: string; onScore?: (score: Score) => void }) {
+export function GamePlayer({ html, onScore }: { html: string; onScore?: (score: Score, answers: Answer[]) => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
     function onMessage(e: MessageEvent) {
       if (e.source !== frame.current?.contentWindow || e.data?.type !== 'score') return;
       const score = parseScore(e.data.score, e.data.total);
-      if (score) onScore?.(score);
+      if (score) onScore?.(score, parseAnswers(e.data.answers));
     }
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
