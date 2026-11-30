@@ -28,7 +28,7 @@ interface Bubble extends ChatMessage {
   published?: boolean;
 }
 
-const WELCOME = 'היי! על מה המבחן הבא? אפשר פשוט לכתוב לי, או לצלם את דף ההנחיות.';
+const WELCOME = 'היי! מה נתרגל היום? זה יכול להיות חומר למבחן, או סתם נושא שרוצים לחזק אצל הילד. אפשר לכתוב לי, או לצלם דף עבודה.';
 
 const LETTERS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו'];
 

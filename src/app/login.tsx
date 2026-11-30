@@ -36,6 +36,7 @@ export default function Login() {
               <Text style={{ color: colors.orange }}>שלום! </Text>
               מוכנים לשחק וללמוד?
             </Text>
+            <Text style={styles.pitch}>הופכים חומר למבחן, או כל נושא שרוצים לחזק אצל הילד, למשחק לימודי.</Text>
             <Button
               title={demoMode ? 'כניסה במצב דמו' : 'התחברות עם Google'}
               variant="go"
@@ -63,6 +64,7 @@ const styles = StyleSheet.create({
   family: { width: 280, height: 224, marginTop: -6 },
   sheet: { marginHorizontal: 14, padding: 22, gap: 14 },
   hello: { fontSize: 19, fontFamily: font.bold, color: colors.text, textAlign: 'center' },
+  pitch: { fontSize: 15, lineHeight: 22, fontFamily: font.regular, color: colors.text, textAlign: 'center' },
   note: { fontSize: 13, fontFamily: font.regular, color: colors.muted, textAlign: 'center' },
   error: { color: colors.danger, fontSize: 14, fontFamily: font.medium, textAlign: 'center' },
 });

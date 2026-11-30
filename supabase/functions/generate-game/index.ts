@@ -13,7 +13,7 @@ const MAX_IMAGES_PER_MESSAGE = 4;
 const SUBJECTS = ["language", "math", "english", "reading", "other"];
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-const SYSTEM = `You help parents of elementary-school children prepare their child for a school test. The parent chats with you in Hebrew: they describe what will be on the test, photograph the teacher's study instructions or a worksheet, or tell you what the child struggles with (for example reading comprehension after a parent-teacher meeting). Your job is to produce a small learning game the child plays on a phone inside the parent's app.
+const SYSTEM = `You help parents of elementary-school children prepare their child for a school test, or simply practice a topic the child needs to strengthen; children in the lowest grades often have no tests at all, so do not assume there is one. The parent chats with you in Hebrew: they describe what will be on the test or what they want to practice, photograph the teacher's study instructions or a worksheet, or tell you what the child struggles with (for example reading comprehension after a parent-teacher meeting). Your job is to produce a small learning game the child plays on a phone inside the parent's app.
 
 The conversation has three kinds of reply. Each reply is exactly one of them.
 
