@@ -242,12 +242,13 @@ export default function Create() {
               </Pressable>
               <View style={styles.inputPill}>
                 <TextInput
-                  style={[styles.input, rtl]}
+                  style={[styles.input, rtl, NO_OUTLINE]}
                   value={text}
                   onChangeText={setText}
                   placeholder={canConfirm ? 'רוצים לשנות משהו? כתבו כאן...' : 'הקלידו כאן...'}
                   placeholderTextColor={colors.muted}
                   multiline
+                  rows={1}
                   editable={!busy}
                 />
               </View>
@@ -267,6 +268,8 @@ export default function Create() {
   );
 }
 
+// The browser's focus ring; the pill already frames the input.
+const NO_OUTLINE = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
 const WIDE = { width: '100%', maxWidth: 600, alignSelf: 'center' } as const;
 
 const styles = StyleSheet.create({
@@ -296,7 +299,7 @@ const styles = StyleSheet.create({
   bottom: { paddingHorizontal: 14, paddingTop: 8, paddingBottom: 10, gap: 10, ...WIDE },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   inputPill: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', backgroundColor: colors.card, borderRadius: 26, borderWidth: 1.5, borderColor: colors.border, paddingHorizontal: 10, minHeight: 50 },
-  input: { flex: 1, minHeight: 48, maxHeight: 120, paddingHorizontal: 6, paddingVertical: 13, fontSize: 16, fontFamily: font.regular, color: colors.text },
+  input: { flex: 1, minHeight: 47, maxHeight: 120, paddingHorizontal: 6, paddingVertical: 12, fontSize: 16, lineHeight: 23, fontFamily: font.regular, color: colors.text },
   iconBtn: { width: 50, height: 50, borderRadius: 25, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   icon: { fontSize: 21, lineHeight: 26 },
   send: { width: 50, height: 50, borderRadius: 25, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
