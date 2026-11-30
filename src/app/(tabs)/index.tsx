@@ -250,15 +250,15 @@ export default function Create() {
                   multiline
                   editable={!busy}
                 />
-                <Pressable accessibilityLabel="צירוף תמונה" onPress={() => pick(false)} disabled={!!busy} style={styles.iconBtn}>
-                  <Text style={styles.icon}>📎</Text>
-                </Pressable>
-                {Platform.OS !== 'web' && (
-                  <Pressable accessibilityLabel="צילום" onPress={() => pick(true)} disabled={!!busy} style={styles.iconBtn}>
-                    <Text style={styles.icon}>📷</Text>
-                  </Pressable>
-                )}
               </View>
+              {Platform.OS !== 'web' && (
+                <Pressable accessibilityLabel="צילום" onPress={() => pick(true)} disabled={!!busy} style={styles.iconBtn}>
+                  <Text style={styles.icon}>📷</Text>
+                </Pressable>
+              )}
+              <Pressable accessibilityLabel="צירוף תמונה" onPress={() => pick(false)} disabled={!!busy} style={styles.iconBtn}>
+                <Text style={styles.icon}>📎</Text>
+              </Pressable>
             </View>
           </View>
         )}
@@ -294,11 +294,11 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, fontSize: 14, fontFamily: font.medium, paddingHorizontal: 4 },
   limit: { padding: 18, color: colors.muted, fontSize: 15, fontFamily: font.regular, textAlign: 'center' },
   bottom: { paddingHorizontal: 14, paddingTop: 8, paddingBottom: 10, gap: 10, ...WIDE },
-  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
+  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   inputPill: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', backgroundColor: colors.card, borderRadius: 26, borderWidth: 1.5, borderColor: colors.border, paddingHorizontal: 10, minHeight: 50 },
   input: { flex: 1, minHeight: 48, maxHeight: 120, paddingHorizontal: 6, paddingVertical: 13, fontSize: 16, fontFamily: font.regular, color: colors.text },
-  iconBtn: { height: 48, justifyContent: 'center', paddingHorizontal: 4 },
-  icon: { fontSize: 21 },
+  iconBtn: { width: 50, height: 50, borderRadius: 25, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  icon: { fontSize: 21, lineHeight: 26 },
   send: { width: 50, height: 50, borderRadius: 25, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
   sendText: { color: '#fff', fontSize: 20, transform: [{ scaleX: -1 }] },
 });
