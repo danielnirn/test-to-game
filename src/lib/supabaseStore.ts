@@ -152,11 +152,11 @@ export function createSupabaseStore(client: SupabaseClient): DataStore {
     async quota() {
       const { data, error } = await client
         .from('profiles')
-        .select('tests_created')
+        .select('*')
         .eq('id', await userId())
         .maybeSingle();
       if (error) throw error;
-      return { used: data?.tests_created ?? 0, limit: TEST_LIMIT };
+      return { used: data?.tests_created ?? 0, limit: data?.test_limit ?? TEST_LIMIT };
     },
   };
 }

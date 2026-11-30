@@ -39,6 +39,7 @@ function Gate() {
       <Stack.Screen name="play/[id]" />
       <Stack.Screen name="k/[code]" />
       <Stack.Screen name="report/[id]" />
+      <Stack.Screen name="shop" />
     </Stack>
   );
 }

@@ -3,7 +3,8 @@
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const TEST_LIMIT = 10;
+// Free games for a parent whose profile carries no limit of its own.
+const TEST_LIMIT = 3;
 // Budget guard across all parents, per day (Israel time). Override with function secrets.
 const DAILY_GAME_LIMIT = Number(Deno.env.get("DAILY_GAME_LIMIT")) || 100;
 const DAILY_CHAT_LIMIT = Number(Deno.env.get("DAILY_CHAT_LIMIT")) || 500;
@@ -138,9 +139,10 @@ Deno.serve(async (req) => {
   }
 
   const admin = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { data: profile } = await admin.from("profiles").select("tests_created").eq("id", user.id).maybeSingle();
-  if ((profile?.tests_created ?? 0) >= TEST_LIMIT) {
-    return json({ code: "quota", error: `הגעתם למכסה של ${TEST_LIMIT} מבחנים` }, 403);
+  const { data: profile } = await admin.from("profiles").select("tests_created, test_limit").eq("id", user.id).maybeSingle();
+  const testLimit = profile?.test_limit ?? TEST_LIMIT;
+  if ((profile?.tests_created ?? 0) >= testLimit) {
+    return json({ code: "quota", error: "הגעתם למכסת המבחנים שלכם" }, 403);
   }
 
   if (!Deno.env.get("ANTHROPIC_API_KEY")) {
@@ -201,8 +203,8 @@ Deno.serve(async (req) => {
     return json({ reply: text.replace(/<\/?(game|preview)[^>]*>/g, "").trim().slice(0, 2000) });
   }
 
-  const { data: took } = await admin.rpc("take_quota", { p_user: user.id, p_limit: TEST_LIMIT });
-  if (!took) return json({ code: "quota", error: `הגעתם למכסה של ${TEST_LIMIT} מבחנים` }, 403);
+  const { data: took } = await admin.rpc("take_quota", { p_user: user.id, p_limit: testLimit });
+  if (!took) return json({ code: "quota", error: "הגעתם למכסת המבחנים שלכם" }, 403);
 
   const { data: test, error } = await admin
     .from("tests")

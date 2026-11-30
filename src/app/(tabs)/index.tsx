@@ -125,9 +125,9 @@ export default function Create() {
       <ScreenHeader title="יוצרים מבחן חדש" icon={images.mascot} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={60}>
         <View style={styles.topBar}>
-          <View style={styles.quotaPill}>
+          <Pressable accessibilityLabel="עוד מבחנים" onPress={() => router.push('/shop')} style={styles.quotaPill}>
             <Text style={styles.quota}>{remaining === null ? '' : `⭐ נשארו ${remaining} מתוך ${quota!.limit}`}</Text>
-          </View>
+          </Pressable>
           {bubbles.length > 0 && <Button title="שיחה חדשה" variant="soft" onPress={() => setBubbles([])} />}
         </View>
 
@@ -225,7 +225,10 @@ export default function Create() {
         )}
 
         {outOfQuota ? (
-          <Text style={styles.limit}>הגעתם למכסה של {quota!.limit} משחקונים. אפשר להמשיך לשחק במשחקונים שיצרתם ובמאגר המוכן.</Text>
+          <View style={styles.bottom}>
+            <Text style={styles.limit}>הגעתם למכסה של {quota!.limit} משחקונים. אפשר להמשיך לשחק במשחקונים שיצרתם ובמאגר המוכן.</Text>
+            <Button title="רוצה עוד מבחנים ✨" variant="create" big onPress={() => router.push('/shop')} />
+          </View>
         ) : (
           <View style={styles.bottom}>
             {canConfirm && (
@@ -295,7 +298,7 @@ const styles = StyleSheet.create({
   thumb: { width: 64, height: 64, borderRadius: 14, backgroundColor: colors.border },
   remove: { position: 'absolute', top: 2, left: 5, color: '#fff', fontFamily: font.bold, textShadowColor: '#000', textShadowRadius: 3 },
   error: { color: colors.danger, fontSize: 14, fontFamily: font.medium, paddingHorizontal: 4 },
-  limit: { padding: 18, color: colors.muted, fontSize: 15, fontFamily: font.regular, textAlign: 'center' },
+  limit: { padding: 8, color: colors.muted, fontSize: 15, fontFamily: font.regular, textAlign: 'center' },
   bottom: { paddingHorizontal: 14, paddingTop: 8, paddingBottom: 10, gap: 10, ...WIDE },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   inputPill: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', backgroundColor: colors.card, borderRadius: 26, borderWidth: 1.5, borderColor: colors.border, paddingHorizontal: 10, minHeight: 50 },

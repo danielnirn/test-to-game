@@ -11,7 +11,8 @@ export const SUBJECT_LABELS: Record<Subject, string> = {
   other: 'אחר',
 };
 
-export const TEST_LIMIT = 10;
+/** Free games a new parent gets. A parent's own limit can be higher (earlier sign-ups, purchases). */
+export const TEST_LIMIT = 3;
 
 export interface Test {
   id: string;
@@ -62,7 +63,7 @@ export interface Quota {
 
 export class QuotaError extends Error {
   constructor() {
-    super(`הגעתם למכסה של ${TEST_LIMIT} מבחנים`);
+    super('הגעתם למכסת המבחנים שלכם');
     this.name = 'QuotaError';
   }
 }
