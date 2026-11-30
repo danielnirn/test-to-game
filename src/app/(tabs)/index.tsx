@@ -205,7 +205,7 @@ export default function Create() {
               <View style={[styles.bubble, styles.assistant, styles.busy, shadow]}>
                 <ActivityIndicator color="#fff" />
                 <Text style={[styles.bubbleText, rtl, { flexShrink: 1 }]}>
-                  {busy === 'game' ? 'בונה את המשחק... זה יכול לקחת דקה או שתיים' : 'חושב על השאלות...'}
+                  {busy === 'game' ? 'בונה את המשחק במיוחד בשבילכם... זה לוקח דקה או שתיים, קצת סבלנות 🙏' : 'חושב על השאלות...'}
                 </Text>
               </View>
             </View>

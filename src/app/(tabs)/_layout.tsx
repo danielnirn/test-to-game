@@ -3,6 +3,7 @@ import { Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, font } from '../../components/ui';
+import { Welcome } from '../../components/Welcome';
 
 const icon = (emoji: string) =>
   function TabIcon({ focused }: { focused: boolean }) {
@@ -13,6 +14,8 @@ export default function TabsLayout() {
   // Room for the phone's home indicator, so the labels are never cut.
   const { bottom } = useSafeAreaInsets();
   return (
+    <>
+    <Welcome />
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -25,5 +28,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="mine" options={{ title: 'המבחנים שלי', tabBarIcon: icon('⭐') }} />
       <Tabs.Screen name="index" options={{ title: 'מבחן חדש', tabBarIcon: icon('✨') }} />
     </Tabs>
+    </>
   );
 }
