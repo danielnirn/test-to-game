@@ -70,6 +70,9 @@ export default function Mine() {
         )}
         {mine.map((t) => (
           <TestCard key={t.id} test={t} score={scores[t.id]} onPlay={() => router.push(`/play/${t.id}`)}>
+            <Text style={[styles.hint, rtl]}>
+              הילד יכול לשחק כאן בטלפון שלכם (&quot;לשחק!&quot;) או בטלפון שלו (&quot;שליחה לילד&quot;). בשני המקרים התוצאות נכנסות לדוח.
+            </Text>
             <View style={styles.actions}>
               <Button title="👧 שליחה לילד" variant="primary" onPress={() => sendToKid(t)} />
               <Button title="📊 דוח" variant="soft" onPress={() => router.push(`/report/${t.id}`)} />
@@ -140,6 +143,7 @@ const styles = StyleSheet.create({
   section: { fontSize: 18, fontFamily: font.bold, color: colors.text, marginTop: 6, marginBottom: 10 },
   actions: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   publicRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, marginTop: 10 },
+  hint: { fontSize: 13, lineHeight: 19, fontFamily: font.regular, color: colors.muted, marginBottom: 10 },
   small: { fontSize: 13, fontFamily: font.regular, color: colors.muted },
   codeCard: { padding: 16, gap: 10, marginTop: 4 },
   codeTitle: { fontSize: 15, fontFamily: font.bold, color: colors.text },
