@@ -1,7 +1,7 @@
 import { FunctionsHttpError, SupabaseClient } from '@supabase/supabase-js';
 
 import { Attempt, parseAnswers } from './report';
-import { ChatMessage, DataStore, GenerateResult, QuotaError, Subject, Test, TEST_LIMIT } from './types';
+import { ChatMessage, DataStore, GameOptions, GenerateResult, QuotaError, Subject, Test, TEST_LIMIT } from './types';
 
 const LIST_COLUMNS = 'id, owner_id, title, subject, grade, is_public, share_code, created_at';
 
@@ -78,8 +78,8 @@ export function createSupabaseStore(client: SupabaseClient): DataStore {
       return data ? toTest(data as TestRow) : null;
     },
 
-    async generate(messages: ChatMessage[], confirm = false): Promise<GenerateResult> {
-      const { data, error } = await client.functions.invoke('generate-game', { body: { messages, confirm } });
+    async generate(messages: ChatMessage[], confirm = false, options?: GameOptions): Promise<GenerateResult> {
+      const { data, error } = await client.functions.invoke('generate-game', { body: { messages, confirm, options } });
       if (error) {
         if (error instanceof FunctionsHttpError) {
           const body = await error.context.json().catch(() => null);

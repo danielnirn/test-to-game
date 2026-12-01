@@ -25,7 +25,7 @@ The conversation has three kinds of reply. Each reply is exactly one of them.
 [{"q": "question text", "options": ["option", "option", "option"]}, ...]
 </preview>
 
-The content of the preview is a JSON array of 5 to 10 questions, each with its answer options (without marking which is correct). If the parent asks for changes, reply with an updated preview in the same form.
+The content of the preview is a JSON array of 8 to 12 questions, each with its answer options (without marking which is correct). If the parent asks for changes, reply with an updated preview in the same form.
 
 3. The game. Build it only after the parent approves the preview; the app sends the message "מאשרים! צרו את המשחק." when they press the confirm button. Then reply with the game and nothing else, in exactly this form, using the questions the parent approved:
 
@@ -44,8 +44,37 @@ What the game is:
 - Sound: the app provides window.speak(text, lang) for read-aloud, where lang is a BCP-47 code such as "he-IL" or "en-US". Use it for a listen button on learning cards and questions, especially for young children and for foreign-language words. Check that it exists before calling it. For effects such as correct and wrong answers, synthesize short tones with the Web Audio API, started from a tap.
 - Each time the child answers a question, call window.reportAnswer(questionText, isCorrect, topic), after checking that it exists. questionText is the question as the child sees it, isCorrect is whether this attempt was right, and topic is a short Hebrew name (two to four words) for the skill the question tests, such as "כפל ב-7" or "שם תואר". Use exactly the same topic string for questions that test the same skill, and three to six topics for the whole quiz: the parent gets a report grouped by topic that shows where the child needs more practice.
 - When the quiz ends, call window.reportScore(correctAnswers, totalQuestions) once, after checking that it exists, so the parent can see the result in the app.
+- Make it rich enough to hold a child for about ten minutes. The learning section has several short cards, each with a worked example. In the quiz, every answer is followed by one sentence that explains why the correct answer is correct, each question has a hint button, and a progress bar with collected stars shows how far the child has come. After the last question, a bonus round replays the questions the child missed on the first try; bonus answers do not change the reported score. The score screen shows the score and the stars, and names what is worth practicing again.
 - Keep it playful and colorful, with a friendly tone that suits the child's age.
-- Keep the document compact, around 400 lines or fewer, so it is generated quickly.`;
+- Write compact, data-driven code (the questions in one array, no repeated markup) and keep the document under about 550 lines, so it is generated quickly.`;
+
+// What the parent picked under the preview. Unknown values are ignored.
+const STYLES: Record<string, string> = {
+  quiz:
+    'Game style: a classic multiple-choice quiz ("שאלון אמריקאי"). Every question is multiple choice with one correct answer, shown one at a time in a clean, calm layout. No mini-games or other mechanics.',
+  adventure:
+    "Game style: an interactive adventure. The quiz is a journey along a path of stages, with a character that moves forward on every correct answer. Mix the mechanics where they suit the material (multiple choice, tap to match pairs, put in order, fill in the missing piece, catch the right moving item), and celebrate the end of each stage with a short animation.",
+};
+const THEMES: Record<string, string> = {
+  space: "outer space: rockets, planets, astronauts and friendly aliens",
+  football: "football: a pitch, goals, a team and a cup to win",
+  kingdom: "a fairy-tale kingdom: castles, princesses, knights and a friendly dragon",
+  unicorns: "unicorns and rainbows, in soft pastel colors",
+  dinosaurs: "dinosaurs in a jungle",
+  animals: "cute animals: pets and animals of the forest",
+};
+
+function choiceInstructions(options: unknown): string {
+  const o = (options ?? {}) as { style?: unknown; theme?: unknown };
+  const lines: string[] = [];
+  if (typeof o.style === "string" && STYLES[o.style]) lines.push(STYLES[o.style]);
+  if (typeof o.theme === "string" && THEMES[o.theme]) {
+    lines.push(
+      `Visual theme: ${THEMES[o.theme]}. Use it for the colors, the emoji, the character, the stage names and the wording of the feedback; the questions themselves stay as the parent approved them.`,
+    );
+  }
+  return lines.length ? `\n\nThe parent chose how this game should look:\n- ${lines.join("\n- ")}` : "";
+}
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -168,13 +197,13 @@ Deno.serve(async (req) => {
     const response = await anthropic.beta.messages.create({
       model: "claude-opus-5-5",
       // A question or a preview is short; the full game needs room.
-      max_tokens: confirm ? 16000 : 4000,
+      max_tokens: confirm ? 20000 : 4000,
       thinking: { type: "adaptive" },
       output_config: { effort: confirm ? "medium" : "low" },
       // If the model declines a request, the API re-runs it on a fallback model in the same call.
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      system: SYSTEM,
+      system: confirm ? SYSTEM + choiceInstructions(body?.options) : SYSTEM,
       messages: toClaudeMessages(messages),
     });
     if (response.stop_reason === "refusal") {

@@ -18,7 +18,7 @@ import {
 import { Background, Button, cardStyle, colors, font, images, Mascot, rtl, ScreenHeader, shadow } from '../../components/ui';
 import { ltrMath } from '../../lib/bidi';
 import { store } from '../../lib/store';
-import { ChatImage, ChatMessage, CONFIRM_TEXT, GamePreview, Quota, QuotaError, Test } from '../../lib/types';
+import { ChatImage, ChatMessage, CONFIRM_TEXT, GAME_STYLES, GAME_THEMES, GamePreview, Quota, QuotaError, Test } from '../../lib/types';
 
 interface Bubble extends ChatMessage {
   /** Proposed questions, waiting for the parent's approval. */
@@ -47,6 +47,8 @@ export default function Create() {
   const [busy, setBusy] = useState<'chat' | 'game' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [quota, setQuota] = useState<Quota | null>(null);
+  const [style, setStyle] = useState(GAME_STYLES[0].id);
+  const [theme, setTheme] = useState(GAME_THEMES[0].id);
 
   const refreshQuota = useCallback(() => {
     store.quota().then(setQuota).catch(() => setQuota(null));
@@ -85,7 +87,7 @@ export default function Create() {
     setError(null);
     try {
       const history: ChatMessage[] = next.map(({ role, text: t, images: i }) => ({ role, text: t, images: i }));
-      const result = await store.generate(history, confirm);
+      const result = await store.generate(history, confirm, confirm ? { style, theme } : undefined);
       if (result.test) {
         setBubbles([...next, { role: 'assistant', text: `המשחקון "${result.test.title}" מוכן! 🎉`, test: result.test }]);
       } else if (result.preview) {
@@ -183,6 +185,22 @@ export default function Create() {
                     ))}
                   </View>
                 )}
+                {b.preview && canConfirm && i === bubbles.length - 1 && (
+                  <View style={[cardStyle, styles.choices]}>
+                    <Text style={[styles.choiceTitle, rtl]}>איזה משחק זה יהיה?</Text>
+                    <View style={styles.chipRow}>
+                      {GAME_STYLES.map((o) => (
+                        <Chip key={o.id} label={o.label} selected={style === o.id} onPress={() => setStyle(o.id)} />
+                      ))}
+                    </View>
+                    <Text style={[styles.choiceTitle, rtl]}>ובאיזה עיצוב?</Text>
+                    <View style={styles.chipRow}>
+                      {GAME_THEMES.map((o) => (
+                        <Chip key={o.id} label={o.label} selected={theme === o.id} onPress={() => setTheme(o.id)} />
+                      ))}
+                    </View>
+                  </View>
+                )}
                 {b.test && (
                   <View style={[cardStyle, styles.ready]}>
                     <Button title="▶ שחקו עכשיו" variant="go" big onPress={() => router.push(`/play/${b.test!.id}`)} />
@@ -271,6 +289,14 @@ export default function Create() {
   );
 }
 
+function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[styles.chip, selected && styles.chipOn]}>
+      <Text style={[styles.chipText, selected && styles.chipTextOn]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 // The browser's focus ring; the pill already frames the input.
 const NO_OUTLINE = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
 const WIDE = { width: '100%', maxWidth: 600, alignSelf: 'center' } as const;
@@ -293,6 +319,13 @@ const styles = StyleSheet.create({
   questionText: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: colors.text },
   option: { fontFamily: font.regular, fontSize: 14, lineHeight: 21, color: colors.muted },
   ready: { padding: 14, gap: 10 },
+  choices: { padding: 14, gap: 10 },
+  choiceTitle: { fontFamily: font.bold, fontSize: 15, color: colors.text },
+  chipRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  chip: { borderRadius: 9999, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card, paddingVertical: 8, paddingHorizontal: 14 },
+  chipOn: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
+  chipText: { fontFamily: font.medium, fontSize: 14, color: colors.text },
+  chipTextOn: { fontFamily: font.bold, color: colors.blue },
   thumbRow: { flexDirection: 'row-reverse', gap: 8, flexWrap: 'wrap' },
   pending: { paddingHorizontal: 16, paddingBottom: 6, ...WIDE },
   thumb: { width: 64, height: 64, borderRadius: 14, backgroundColor: colors.border },

@@ -47,6 +47,27 @@ export interface GamePreview {
 /** What the parent sends when they press the confirm button under a preview. */
 export const CONFIRM_TEXT = 'מאשרים! צרו את המשחק.';
 
+/** How the parent wants the game to look; picked under the preview. */
+export interface GameOptions {
+  style: string;
+  theme: string;
+}
+
+export const GAME_STYLES = [
+  { id: 'adventure', label: '🎮 משחק הרפתקה' },
+  { id: 'quiz', label: '📝 שאלון אמריקאי' },
+];
+
+export const GAME_THEMES = [
+  { id: 'surprise', label: '🎨 הפתעה' },
+  { id: 'space', label: '🚀 חלל' },
+  { id: 'football', label: '⚽ כדורגל' },
+  { id: 'kingdom', label: '👑 ממלכה' },
+  { id: 'unicorns', label: '🦄 חדי קרן' },
+  { id: 'dinosaurs', label: '🦖 דינוזאורים' },
+  { id: 'animals', label: '🐶 חיות' },
+];
+
 export interface GenerateResult {
   /** A message from the assistant: a follow-up question, or a line introducing the preview. */
   reply?: string;
@@ -77,7 +98,7 @@ export interface DataStore {
    * Continues the chat. Until the parent confirms, this returns a question or a preview;
    * with `confirm` it builds the game (and uses one unit of quota).
    */
-  generate(messages: ChatMessage[], confirm?: boolean): Promise<GenerateResult>;
+  generate(messages: ChatMessage[], confirm?: boolean, options?: GameOptions): Promise<GenerateResult>;
   setPublic(id: string, isPublic: boolean): Promise<void>;
   redeemShare(code: string): Promise<Test>;
   deleteTest(id: string): Promise<void>;
