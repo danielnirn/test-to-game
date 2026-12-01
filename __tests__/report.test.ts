@@ -45,7 +45,7 @@ describe('parent report', () => {
 
   it('built-in games report every answer', () => {
     const html = buildGameHtml({ title: 'כפל', emoji: '✖️', learn: [], questions: [{ q: '2 × 2 = ?', options: ['4', '5'], answer: 0, topic: 'כפל ב-2' }] });
-    expect(html).toContain('window.reportAnswer(q.q,idx===q.answer,q.topic||D.title)');
+    expect(html).toContain('window.reportAnswer(q.q,ok,q.topic||D.title)');
     expect(html).toContain('כפל ב-2');
   });
 });

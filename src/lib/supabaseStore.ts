@@ -1,5 +1,6 @@
 import { FunctionsHttpError, SupabaseClient } from '@supabase/supabase-js';
 
+import { storedGameHtml } from './gameTemplate';
 import { Attempt, parseAnswers } from './report';
 import { ChatMessage, DataStore, GameOptions, GenerateResult, QuotaError, Subject, Test, TEST_LIMIT } from './types';
 
@@ -24,7 +25,7 @@ function toTest(row: TestRow): Test {
     title: row.title,
     subject: row.subject as Subject,
     grade: row.grade,
-    html: row.html,
+    html: storedGameHtml(row.html),
     isPublic: row.is_public,
     shareCode: row.share_code,
     createdAt: row.created_at,

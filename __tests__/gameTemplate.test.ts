@@ -1,0 +1,38 @@
+import { buildGameHtml, GameContent, storedGameHtml } from '../src/lib/gameTemplate';
+
+const content: GameContent = {
+  title: 'לוח הכפל',
+  emoji: '✖️',
+  style: 'quiz',
+  theme: 'space',
+  learn: [{ title: 'כפל', text: 'כפל הוא חיבור חוזר.', example: '2 × 3 = 2 + 2 + 2' }],
+  questions: [{ q: '2 × 3 = ?', options: ['5', '6'], answer: 1, explain: 'כי 2 + 2 + 2 = 6', hint: 'חברו 2 שלוש פעמים', topic: 'כפל ב-2' }],
+};
+
+/** The inline script of a built game. */
+function scriptOf(html: string): string {
+  return html.match(/<script>([\s\S]*)<\/script>/)![1];
+}
+
+describe('game template', () => {
+  it('carries the chosen style and theme, the explanations and the hints into the game', () => {
+    const html = buildGameHtml(content);
+    for (const part of ['"style":"quiz"', '"theme":"space"', 'כי 2 + 2 + 2 = 6', 'חברו 2 שלוש פעמים', '2 × 3 = 2 + 2 + 2']) {
+      expect(html).toContain(part);
+    }
+  });
+
+  it('produces a script that parses, and content that cannot break out of it', () => {
+    const html = buildGameHtml({ ...content, title: '</script><b>' });
+    expect(() => new Function(scriptOf(html))).not.toThrow();
+    expect(html.match(/<\/script>/g)).toHaveLength(1);
+  });
+
+  it('renders a game the server stored as content, and leaves older full-HTML games as they are', () => {
+    expect(storedGameHtml(JSON.stringify(content))).toBe(buildGameHtml(content));
+    expect(storedGameHtml('<!DOCTYPE html><html></html>')).toBe('<!DOCTYPE html><html></html>');
+    expect(storedGameHtml(undefined)).toBeUndefined();
+    expect(storedGameHtml('{"title":"x"}')).toBeUndefined();
+    expect(storedGameHtml('{broken')).toBeUndefined();
+  });
+});

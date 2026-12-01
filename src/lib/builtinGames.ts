@@ -1,5 +1,5 @@
 import { buildGameHtml, GameContent } from './gameTemplate';
-import { GamePreview, Subject, Test } from './types';
+import { GameOptions, GamePreview, Subject, Test } from './types';
 
 interface Builtin {
   id: string;
@@ -23,12 +23,12 @@ const BUILTINS: Builtin[] = [
         { emoji: '🧠', title: 'חיבור דרך העשר', text: '8 + 5 = ?\nקודם משלימים ל-10: 8 + 2 = 10\nנשארו עוד 3: 10 + 3 = 13' },
       ],
       questions: [
-        { emoji: '🍎', q: '4 + 3 = ?', options: ['6', '7', '8'], answer: 1 },
-        { emoji: '🎈', q: '9 - 4 = ?', options: ['5', '4', '6'], answer: 0 },
-        { q: 'איזה מספר משלים את 6 ל-10?', options: ['3', '5', '4'], answer: 2 },
-        { q: '8 + 5 = ?', options: ['12', '13', '14'], answer: 1 },
-        { q: '15 - 7 = ?', options: ['8', '9', '7'], answer: 0 },
-        { emoji: '🍬', q: 'לדנה היו 12 סוכריות. היא נתנה 5 לחבר. כמה נשארו?', options: ['6', '8', '7'], answer: 2 },
+        { emoji: '🍎', q: '4 + 3 = ?', options: ['6', '7', '8'], answer: 1, topic: 'חיבור', explain: 'מתחילים מ-4 וסופרים עוד 3: 5, 6, 7.', hint: 'התחילו מ-4 וספרו עוד 3 קדימה.' },
+        { emoji: '🎈', q: '9 - 4 = ?', options: ['5', '4', '6'], answer: 0, topic: 'חיסור', explain: 'מתחילים מ-9 וסופרים 4 אחורה: 8, 7, 6, 5.', hint: 'התחילו מ-9 וספרו 4 אחורה.' },
+        { q: 'איזה מספר משלים את 6 ל-10?', options: ['3', '5', '4'], answer: 2, topic: 'משלימים לעשר', explain: '6 + 4 = 10, ולכן 4 משלים את 6 לעשר.', hint: 'כמה אצבעות חסרות ל-6 כדי להגיע ל-10?' },
+        { q: '8 + 5 = ?', options: ['12', '13', '14'], answer: 1, topic: 'חיבור דרך העשר', explain: '8 + 2 = 10, ונשארו עוד 3: 10 + 3 = 13.', hint: 'קודם השלימו את 8 ל-10.' },
+        { q: '15 - 7 = ?', options: ['8', '9', '7'], answer: 0, topic: 'חיסור', explain: '15 - 5 = 10, ועוד 2 פחות: 10 - 2 = 8.', hint: 'קודם רדו ל-10, ואז הורידו את מה שנשאר.' },
+        { emoji: '🍬', q: 'לדנה היו 12 סוכריות. היא נתנה 5 לחבר. כמה נשארו?', options: ['6', '8', '7'], answer: 2, topic: 'חיסור', explain: 'נתנה, כלומר מחסרים: 12 - 5 = 7.', hint: 'כשנותנים, נשאר פחות. איזה תרגיל מתאים?' },
       ],
     },
   },
@@ -125,8 +125,8 @@ export function getBuiltinTest(id: string): Test | null {
 }
 
 /** Sample game returned by the local demo mode instead of a real AI generation. */
-export function buildDemoGame(topic: string): { title: string; subject: Subject; html: string } {
-  const content: GameContent = { ...BUILTINS[0].content, title: `דוגמה: ${topic}`.slice(0, 40) };
+export function buildDemoGame(topic: string, options?: GameOptions): { title: string; subject: Subject; html: string } {
+  const content: GameContent = { ...BUILTINS[0].content, ...options, title: `דוגמה: ${topic}`.slice(0, 40) };
   return { title: content.title, subject: 'other', html: buildGameHtml(content) };
 }
 

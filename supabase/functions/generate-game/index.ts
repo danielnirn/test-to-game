@@ -1,4 +1,5 @@
-// Supabase Edge Function: turns a parent's chat (text + photos) into a learning mini-game.
+// Supabase Edge Function: turns a parent's chat (text + photos) into the content of a learning mini-game.
+// The game's screens live in the app (src/lib/gameTemplate.ts); the model writes only the content.
 // Secrets: ANTHROPIC_API_KEY (set with `supabase secrets set`). SUPABASE_* are provided by the platform.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -13,7 +14,7 @@ const MAX_IMAGES_PER_MESSAGE = 4;
 const SUBJECTS = ["language", "math", "english", "reading", "other"];
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-const SYSTEM = `You help parents of elementary-school children prepare their child for a school test, or simply practice a topic the child needs to strengthen; children in the lowest grades often have no tests at all, so do not assume there is one. The parent chats with you in Hebrew: they describe what will be on the test or what they want to practice, photograph the teacher's study instructions or a worksheet, or tell you what the child struggles with (for example reading comprehension after a parent-teacher meeting). Your job is to produce a small learning game the child plays on a phone inside the parent's app.
+const SYSTEM = `You help parents of elementary-school children prepare their child for a school test, or simply practice a topic the child needs to strengthen; children in the lowest grades often have no tests at all, so do not assume there is one. The parent chats with you in Hebrew: they describe what will be on the test or what they want to practice, photograph the teacher's study instructions or a worksheet, or tell you what the child struggles with (for example reading comprehension after a parent-teacher meeting). Your job is to prepare a small learning game the child plays on a phone inside the parent's app.
 
 The conversation has three kinds of reply. Each reply is exactly one of them.
 
@@ -27,54 +28,30 @@ The conversation has three kinds of reply. Each reply is exactly one of them.
 
 The content of the preview is a JSON array of 8 to 12 questions, each with its answer options (without marking which is correct). If the parent asks for changes, reply with an updated preview in the same form.
 
-3. The game. Build it only after the parent approves the preview; the app sends the message "מאשרים! צרו את המשחק." when they press the confirm button. Then reply with the game and nothing else, in exactly this form, using the questions the parent approved:
+3. The game. Build it only after the parent approves the preview; the app sends the message "מאשרים! צרו את המשחק." when they press the confirm button. The app has ready-made game templates that handle the screens, graphics, sounds and scoring, so you write only the content. Reply with the game and nothing else, in exactly this form:
 
-<game title="short Hebrew title" subject="one of: language, math, english, reading, other" grade="grade in Hebrew letters, e.g. ג, or empty">
-<!DOCTYPE html>
-...the complete HTML document...
+<game title="short Hebrew title" emoji="one emoji that fits the topic" subject="one of: language, math, english, reading, other" grade="grade in Hebrew letters, e.g. ג, or empty">
+{"learn": [...], "questions": [...]}
 </game>
 
-What the game is:
-- One self-contained HTML document with inline CSS and JavaScript. It runs in a sandboxed WebView with no network access, so it cannot load anything external: no CDN scripts, web fonts, or image URLs. Draw visuals with emoji, inline SVG, and CSS.
-- It starts with a short learning section that teaches or reviews the material in small steps a child can follow, and then moves to an interactive quiz on that same material. Vary the question styles where it suits the material (multiple choice, matching, ordering, fill in the missing word or number, listen and choose), give immediate encouraging feedback on each answer, let the child retry a wrong answer, and finish with a score screen that offers to play again or go back to the learning section.
-- Base the content on what the parent provided: the actual words, exercises, and topics from their text and photos, at the child's grade level. Make sure every answer marked as correct really is correct, since a child will learn from it.
-- The interface is in Hebrew, right-to-left (lang="he" dir="rtl"), unless the subject itself is another language, in which case instructions stay in Hebrew and the practiced content is in that language.
-- Math expressions and numbers with operators read left-to-right even inside Hebrew text, so wrap each one in an element with dir="ltr" (for example <bdi dir="ltr">3 + 2 = 5</bdi>); otherwise the right-to-left page shows them reversed.
-- It is played by a young child on a phone held upright: large text, big tap targets, no hover interactions, no typing unless the material needs it, and everything fits a narrow screen without horizontal scrolling.
-- Sound: the app provides window.speak(text, lang) for read-aloud, where lang is a BCP-47 code such as "he-IL" or "en-US". Use it for a listen button on learning cards and questions, especially for young children and for foreign-language words. Check that it exists before calling it. For effects such as correct and wrong answers, synthesize short tones with the Web Audio API, started from a tap.
-- Each time the child answers a question, call window.reportAnswer(questionText, isCorrect, topic), after checking that it exists. questionText is the question as the child sees it, isCorrect is whether this attempt was right, and topic is a short Hebrew name (two to four words) for the skill the question tests, such as "כפל ב-7" or "שם תואר". Use exactly the same topic string for questions that test the same skill, and three to six topics for the whole quiz: the parent gets a report grouped by topic that shows where the child needs more practice.
-- When the quiz ends, call window.reportScore(correctAnswers, totalQuestions) once, after checking that it exists, so the parent can see the result in the app.
-- Make it rich enough to hold a child for about ten minutes. The learning section has several short cards, each with a worked example. In the quiz, every answer is followed by one sentence that explains why the correct answer is correct, each question has a hint button, and a progress bar with collected stars shows how far the child has come. After the last question, a bonus round replays the questions the child missed on the first try; bonus answers do not change the reported score. The score screen shows the score and the stars, and names what is worth practicing again.
-- Keep it playful and colorful, with a friendly tone that suits the child's age.
-- Write compact, data-driven code (the questions in one array, no repeated markup) and keep the document under about 550 lines, so it is generated quickly.`;
+The content between the tags is one JSON object:
+- "learn": 3 to 5 short cards that teach or review the material in small steps a child can follow, before the quiz. Each card is {"emoji": one emoji, "title": a few words, "text": two or three short sentences, "example": one worked example}.
+- "questions": the questions the parent approved, in order. Each is {"q": the question, "options": the answer options, "answer": the zero-based index of the correct option, "explain": one sentence a child can understand on why that answer is correct, "hint": a nudge toward the answer that does not give it away, "topic": the skill the question tests, "emoji": one optional emoji}.
+- "topic" is a short Hebrew name of two to four words, such as "כפל ב-7" or "שם תואר". Use exactly the same string for questions that test the same skill, and three to six topics for the whole quiz: the parent gets a report grouped by topic that shows where the child needs more practice.
+- "passage" (optional): for reading comprehension, the text the questions are about; the game shows it above every question.
+- "lang" (optional): a BCP-47 code such as "en-US" when the practiced content is in another language; the game uses it for read-aloud. A card or a question may then carry "say": the word or sentence to read aloud.
 
-// What the parent picked under the preview. Unknown values are ignored.
-const STYLES: Record<string, string> = {
-  quiz:
-    'Game style: a classic multiple-choice quiz ("שאלון אמריקאי"). Every question is multiple choice with one correct answer, shown one at a time in a clean, calm layout. No mini-games or other mechanics.',
-  adventure:
-    "Game style: an interactive adventure. The quiz is a journey along a path of stages, with a character that moves forward on every correct answer. Mix the mechanics where they suit the material (multiple choice, tap to match pairs, put in order, fill in the missing piece, catch the right moving item), and celebrate the end of each stage with a short animation.",
-};
-const THEMES: Record<string, string> = {
-  space: "outer space: rockets, planets, astronauts and friendly aliens",
-  football: "football: a pitch, goals, a team and a cup to win",
-  kingdom: "a fairy-tale kingdom: castles, princesses, knights and a friendly dragon",
-  unicorns: "unicorns and rainbows, in soft pastel colors",
-  dinosaurs: "dinosaurs in a jungle",
-  animals: "cute animals: pets and animals of the forest",
-};
+Rules for the content:
+- Base it on what the parent provided: the actual words, exercises and topics from their text and photos, at the child's grade level.
+- Make sure every answer marked as correct really is correct and that no other option is also correct, since a child will learn from it.
+- Everything is in Hebrew unless the subject itself is another language, in which case instructions and explanations stay in Hebrew and the practiced content is in that language.
+- Address the child in the plural or in a gender-neutral way, in a warm, playful tone that suits their age.
+- Write math as plain text such as 3 + 2 = 5; the game takes care of its direction.
+- Plain text only: no HTML and no markdown inside the JSON strings.`;
 
-function choiceInstructions(options: unknown): string {
-  const o = (options ?? {}) as { style?: unknown; theme?: unknown };
-  const lines: string[] = [];
-  if (typeof o.style === "string" && STYLES[o.style]) lines.push(STYLES[o.style]);
-  if (typeof o.theme === "string" && THEMES[o.theme]) {
-    lines.push(
-      `Visual theme: ${THEMES[o.theme]}. Use it for the colors, the emoji, the character, the stage names and the wording of the feedback; the questions themselves stay as the parent approved them.`,
-    );
-  }
-  return lines.length ? `\n\nThe parent chose how this game should look:\n- ${lines.join("\n- ")}` : "";
-}
+// What the parent picked under the preview; the templates in the app draw them.
+const STYLES = ["adventure", "quiz"];
+const THEMES = ["surprise", "space", "football", "kingdom", "unicorns", "dinosaurs", "animals"];
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -127,18 +104,66 @@ function parsePreview(text: string): { reply: string; preview: { title: string; 
   }
 }
 
-function parseGame(text: string): { title: string; subject: string; grade: string | null; html: string } | null {
+const str = (v: unknown, max: number): string | undefined => {
+  const t = typeof v === "string" ? v.trim().slice(0, max) : "";
+  return t || undefined;
+};
+
+// The game's content, checked and trimmed. Returns null when it is not a playable game.
+function parseGame(text: string, options: unknown) {
   const match = text.match(/<game\s+([^>]*)>([\s\S]*?)<\/game>/);
   if (!match) return null;
   const attr = (name: string) => match[1].match(new RegExp(`${name}="([^"]*)"`))?.[1]?.trim() ?? "";
-  const html = match[2].trim();
-  if (!html.toLowerCase().includes("<html")) return null;
+  let raw: Record<string, unknown>;
+  try {
+    const body = match[2].trim();
+    raw = JSON.parse(body.slice(body.indexOf("{"), body.lastIndexOf("}") + 1));
+  } catch {
+    return null;
+  }
+  const say = (x: Record<string, unknown>) => ({ say: str(x.say, 300), sayLang: /^[a-z]{2}-[A-Z]{2}$/.test(String(x.sayLang)) ? String(x.sayLang) : undefined });
+  const learn = (Array.isArray(raw.learn) ? raw.learn : [])
+    .filter((c) => str(c?.title, 80) && str(c?.text, 600))
+    .slice(0, 8)
+    .map((c) => ({ emoji: str(c.emoji, 8), title: str(c.title, 80)!, text: str(c.text, 600)!, example: str(c.example, 300), ...say(c) }));
+  const questions = (Array.isArray(raw.questions) ? raw.questions : [])
+    .map((q) => {
+      const opts = Array.isArray(q?.options) ? q.options.map((o: unknown) => str(String(o ?? ""), 120)).filter(Boolean).slice(0, 6) : [];
+      return { q, opts };
+    })
+    .filter(({ q, opts }) => str(q?.q, 300) && opts.length >= 2 && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < opts.length)
+    .slice(0, 15)
+    .map(({ q, opts }) => ({
+      emoji: str(q.emoji, 8),
+      q: str(q.q, 300)!,
+      options: opts as string[],
+      answer: q.answer as number,
+      explain: str(q.explain, 300),
+      hint: str(q.hint, 300),
+      topic: str(q.topic, 60),
+      ...say(q),
+    }));
+  if (questions.length < 3) return null;
+
+  const o = (options ?? {}) as { style?: unknown; theme?: unknown };
   const subject = attr("subject");
+  const title = attr("title").slice(0, 80) || "משחקון";
+  const content = {
+    title,
+    emoji: attr("emoji").slice(0, 8) || "🎮",
+    style: STYLES.includes(String(o.style)) ? String(o.style) : STYLES[0],
+    theme: THEMES.includes(String(o.theme)) ? String(o.theme) : THEMES[0],
+    lang: /^[a-z]{2}-[A-Z]{2}$/.test(String(raw.lang)) ? String(raw.lang) : undefined,
+    passage: str(raw.passage, 3000),
+    learn,
+    questions,
+  };
   return {
-    title: attr("title").slice(0, 80) || "משחקון",
+    title,
     subject: SUBJECTS.includes(subject) ? subject : "other",
     grade: attr("grade").slice(0, 10) || null,
-    html,
+    // Stored as JSON in the html column; the app renders it through its game template.
+    html: JSON.stringify(content),
   };
 }
 
@@ -196,14 +221,13 @@ Deno.serve(async (req) => {
     const anthropic = new Anthropic();
     const response = await anthropic.beta.messages.create({
       model: "claude-opus-5-5",
-      // A question or a preview is short; the full game needs room.
-      max_tokens: confirm ? 20000 : 4000,
+      max_tokens: confirm ? 8000 : 4000,
       thinking: { type: "adaptive" },
       output_config: { effort: confirm ? "medium" : "low" },
       // If the model declines a request, the API re-runs it on a fallback model in the same call.
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      system: confirm ? SYSTEM + choiceInstructions(body?.options) : SYSTEM,
+      system: SYSTEM,
       messages: toClaudeMessages(messages),
     });
     if (response.stop_reason === "refusal") {
@@ -224,7 +248,7 @@ Deno.serve(async (req) => {
     throw err;
   }
 
-  const game = parseGame(text);
+  const game = parseGame(text, body?.options);
   if (!game) {
     const preview = parsePreview(text);
     if (preview) return json(preview);
