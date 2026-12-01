@@ -18,7 +18,7 @@ import {
 import { Background, Button, cardStyle, colors, font, images, Mascot, rtl, ScreenHeader, shadow } from '../../components/ui';
 import { ltrMath } from '../../lib/bidi';
 import { store } from '../../lib/store';
-import { ChatImage, ChatMessage, CONFIRM_TEXT, GAME_STYLES, GAME_THEMES, GamePreview, Quota, QuotaError, Test } from '../../lib/types';
+import { ChatImage, ChatMessage, CONFIRM_TEXT, ConnectionError, GAME_STYLES, GAME_THEMES, GamePreview, Quota, QuotaError, Test } from '../../lib/types';
 
 interface Bubble extends ChatMessage {
   /** Proposed questions, waiting for the parent's approval. */
@@ -44,7 +44,11 @@ export default function Create() {
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const [text, setText] = useState('');
   const [attached, setAttached] = useState<ChatImage[]>([]);
-  const [busy, setBusy] = useState<'chat' | 'game' | null>(null);
+  const [busy, setBusy] = useState<'chat' | 'game' | 'check' | null>(null);
+  /** The request that failed, kept so the parent can send it again. */
+  const [failed, setFailed] = useState<{ next: Bubble[]; confirm: boolean } | null>(null);
+  /** The parent's games as they were before the game being built now; a new one is that game. */
+  const knownIds = useRef<Set<string> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [quota, setQuota] = useState<Quota | null>(null);
   const [style, setStyle] = useState(GAME_STYLES[0].id);
@@ -80,24 +84,60 @@ export default function Create() {
     setAttached((prev) => [...prev, ...picked].slice(0, 4));
   }
 
+  /** The game the server built although its answer never reached us, if there is one. */
+  async function builtAnyway(): Promise<Test | undefined> {
+    const known = knownIds.current;
+    if (!known) return undefined;
+    return (await store.listMine()).find((t) => !known.has(t.id));
+  }
+
+  function showReady(next: Bubble[], test: Test) {
+    knownIds.current = null;
+    setBubbles([...next, { role: 'assistant', text: `המשחקון "${test.title}" מוכן! 🎉`, test }]);
+  }
+
   /** Sends the conversation so far. With `confirm`, asks for the game itself to be built. */
   async function ask(next: Bubble[], confirm: boolean) {
     setBubbles(next);
     setBusy(confirm ? 'game' : 'chat');
     setError(null);
+    setFailed(null);
+    // Keeps the phone's screen on while waiting: a sleeping phone drops the answer.
+    const wakeLock = Platform.OS === 'web' ? (navigator as { wakeLock?: { request(type: 'screen'): Promise<{ release(): Promise<void> }> } }).wakeLock : undefined;
+    const lock = await wakeLock?.request('screen').catch(() => null);
     try {
+      if (!confirm) {
+        knownIds.current = null;
+      } else if (knownIds.current) {
+        // Trying again after a lost answer: the game may already exist, so do not build a second one.
+        const test = await builtAnyway();
+        if (test) return showReady(next, test);
+      } else {
+        knownIds.current = new Set((await store.listMine()).map((t) => t.id));
+      }
       const history: ChatMessage[] = next.map(({ role, text: t, images: i }) => ({ role, text: t, images: i }));
       const result = await store.generate(history, confirm, confirm ? { style, theme } : undefined);
       if (result.test) {
-        setBubbles([...next, { role: 'assistant', text: `המשחקון "${result.test.title}" מוכן! 🎉`, test: result.test }]);
+        showReady(next, result.test);
       } else if (result.preview) {
         setBubbles([...next, { role: 'assistant', text: previewAsText(result.reply, result.preview), preview: result.preview }]);
       } else {
         setBubbles([...next, { role: 'assistant', text: result.reply ?? 'לא הצלחתי להבין, נסו לנסח שוב.' }]);
       }
     } catch (e) {
-      setError(e instanceof QuotaError ? e.message : e instanceof Error ? e.message : 'משהו השתבש, נסו שוב');
+      if (confirm && e instanceof ConnectionError) {
+        // The server may still be building the game, or have finished it: look for it for a minute.
+        setBusy('check');
+        for (let i = 0; i < 12; i++) {
+          const test = await builtAnyway().catch(() => undefined);
+          if (test) return showReady(next, test);
+          await new Promise((resolve) => setTimeout(resolve, 5000));
+        }
+      }
+      setError(e instanceof Error ? e.message : 'משהו השתבש, נסו שוב');
+      if (!(e instanceof QuotaError)) setFailed({ next, confirm });
     } finally {
+      lock?.release().catch(() => {});
       setBusy(null);
       refreshQuota();
     }
@@ -130,7 +170,15 @@ export default function Create() {
           <Pressable accessibilityLabel="עוד מבחנים" onPress={() => router.push('/shop')} style={styles.quotaPill}>
             <Text style={styles.quota}>{remaining === null ? '' : `⭐ נשארו ${remaining} מתוך ${quota!.limit}`}</Text>
           </Pressable>
-          {bubbles.length > 0 && <Button title="שיחה חדשה" variant="soft" onPress={() => setBubbles([])} />}
+          {bubbles.length > 0 && <Button
+              title="שיחה חדשה"
+              variant="soft"
+              onPress={() => {
+                setBubbles([]);
+                setError(null);
+                setFailed(null);
+              }}
+            />}
         </View>
 
         <ScrollView
@@ -223,12 +271,17 @@ export default function Create() {
               <View style={[styles.bubble, styles.assistant, styles.busy, shadow]}>
                 <ActivityIndicator color="#fff" />
                 <Text style={[styles.bubbleText, rtl, { flexShrink: 1 }]}>
-                  {busy === 'game' ? 'בונה את המשחק במיוחד בשבילכם... זה לוקח דקה או שתיים, קצת סבלנות 🙏' : 'חושב על השאלות...'}
+                  {busy === 'game'
+                    ? 'בונה את המשחק במיוחד בשבילכם... קצת סבלנות 🙏'
+                    : busy === 'check'
+                      ? 'החיבור נקטע. בודק אם המשחק כבר מוכן...'
+                      : 'חושב על השאלות...'}
                 </Text>
               </View>
             </View>
           )}
           {error && <Text style={[styles.error, rtl]}>{error}</Text>}
+          {failed && !busy && <Button title="נסו שוב 🔄" variant="primary" onPress={() => ask(failed.next, failed.confirm)} />}
         </ScrollView>
 
         {attached.length > 0 && (

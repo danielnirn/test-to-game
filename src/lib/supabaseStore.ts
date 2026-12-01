@@ -2,7 +2,7 @@ import { FunctionsHttpError, SupabaseClient } from '@supabase/supabase-js';
 
 import { storedGameHtml } from './gameTemplate';
 import { Attempt, parseAnswers } from './report';
-import { ChatMessage, DataStore, GameOptions, GenerateResult, QuotaError, Subject, Test, TEST_LIMIT } from './types';
+import { ChatMessage, ConnectionError, DataStore, GameOptions, GenerateResult, QuotaError, Subject, Test, TEST_LIMIT } from './types';
 
 const LIST_COLUMNS = 'id, owner_id, title, subject, grade, is_public, share_code, created_at';
 
@@ -87,7 +87,7 @@ export function createSupabaseStore(client: SupabaseClient): DataStore {
           if (error.context.status === 403 && body?.code === 'quota') throw new QuotaError();
           throw new Error(body?.error ?? 'יצירת המשחקון נכשלה, נסו שוב');
         }
-        throw new Error('יצירת המשחקון נכשלה, נסו שוב');
+        throw new ConnectionError();
       }
       return { reply: data.reply, preview: data.preview, test: data.test ? toTest(data.test as TestRow) : undefined };
     },

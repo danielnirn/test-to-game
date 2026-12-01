@@ -89,6 +89,14 @@ export class QuotaError extends Error {
   }
 }
 
+/** The request never got an answer (no network, or the phone went to sleep); the server may still have finished it. */
+export class ConnectionError extends Error {
+  constructor() {
+    super('החיבור נקטע. בדקו את האינטרנט ונסו שוב.');
+    this.name = 'ConnectionError';
+  }
+}
+
 export interface DataStore {
   listMine(): Promise<Test[]>;
   listSharedWithMe(): Promise<Test[]>;
