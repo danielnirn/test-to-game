@@ -74,7 +74,7 @@ export default function Mine() {
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
         {mine.length === 0 && (
           <View style={[cardStyle, styles.emptyCard]}>
-            <Text style={styles.empty}>עדיין לא יצרתם מבחנים. לחצו על הפלוס הצהוב למטה כדי ליצור את הראשון.</Text>
+            <Text style={styles.empty}>עדיין לא יצרתם מבחנים. לחצו על &quot;מבחן חדש&quot; למטה כדי ליצור את הראשון.</Text>
           </View>
         )}
         {mine.map((t) => (
