@@ -71,7 +71,7 @@ export function createLocalStore(kv: KV): DataStore {
         style: options?.style ?? null,
         theme: options?.theme ?? null,
         html: game.html,
-        isPublic: false,
+        isPublic: true,
         shareCode: Math.random().toString(36).slice(2, 8).toUpperCase(),
         createdAt: new Date().toISOString(),
       };

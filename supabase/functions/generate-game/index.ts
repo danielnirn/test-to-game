@@ -263,7 +263,7 @@ Deno.serve(async (req) => {
 
   const { data: test, error } = await admin
     .from("tests")
-    .insert({ owner_id: user.id, title: game.title, subject: game.subject, grade: game.grade, style: game.style, theme: game.theme, html: game.html })
+    .insert({ owner_id: user.id, title: game.title, subject: game.subject, grade: game.grade, style: game.style, theme: game.theme, html: game.html, is_public: true })
     .select("id, owner_id, title, subject, grade, style, theme, is_public, share_code, created_at")
     .single();
   if (error) {

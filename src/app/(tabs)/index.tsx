@@ -18,7 +18,8 @@ import {
 
 import { Background, Button, cardStyle, colors, edge, font, Icon, IconButton, Mascot, rtl, ScreenHeader, shadow } from '../../components/ui';
 import { ltrMath } from '../../lib/bidi';
-import { store } from '../../lib/store';
+import { findSimilar } from '../../lib/similar';
+import { listLibraryWithBuiltins, store } from '../../lib/store';
 import { ChatImage, ChatMessage, CONFIRM_TEXT, ConnectionError, GAME_STYLES, GAME_THEMES, GamePreview, Quota, QuotaError, Test } from '../../lib/types';
 
 interface Bubble extends ChatMessage {
@@ -26,6 +27,11 @@ interface Bubble extends ChatMessage {
   preview?: GamePreview;
   /** Set on the assistant bubble that announces a finished game. */
   test?: Test;
+  /**
+   * Library games like the one asked for, offered before building a new one. Shown in the chat
+   * only: never sent to the assistant. `answered` once the parent chose to create anyway.
+   */
+  similar?: { games: Test[]; answered?: boolean };
 }
 
 const WELCOME = 'היי! מה נתרגל היום? זה יכול להיות חומר למבחן, או סתם נושא שרוצים לחזק אצל הילד. אפשר לכתוב לי, או לצלם דף עבודה.';
@@ -119,7 +125,7 @@ export default function Create() {
       } else {
         knownIds.current = new Set((await store.listMine()).map((t) => t.id));
       }
-      const history: ChatMessage[] = next.map(({ role, text: t, images: i }) => ({ role, text: t, images: i }));
+      const history: ChatMessage[] = next.filter((b) => !b.similar).map(({ role, text: t, images: i }) => ({ role, text: t, images: i }));
       const result = await store.generate(history, confirm, confirm ? { style, theme } : undefined);
       if (result.test) {
         showReady(next, result.test);
@@ -153,7 +159,24 @@ export default function Create() {
     const mine: Bubble = { role: 'user', text: withGrade, images: attached.length ? attached : undefined };
     setText('');
     setAttached([]);
-    ask([...bubbles, mine], false);
+    const next = [...answerSimilar(bubbles), mine];
+    if (bubbles.length > 0 || !mine.text) return ask(next, false);
+    // Before a new game is built, offer a library game that already covers the request.
+    setBusy('chat');
+    setBubbles(next);
+    withTimeout(listLibraryWithBuiltins(), 4000)
+      .then((games) => findSimilar(mine.text, games))
+      .catch(() => [])
+      .then((games) => {
+        if (games.length === 0) return ask(next, false);
+        setBusy(null);
+        setBubbles([...next, { role: 'assistant', text: '', similar: { games } }]);
+      });
+  }
+
+  /** The parent prefers a new game over the similar ones: carry on with the request. */
+  function createAnyway() {
+    ask(answerSimilar(bubbles), false);
   }
 
   return (
@@ -210,13 +233,30 @@ export default function Create() {
               <View key={i} style={{ gap: 10 }}>
                 <View style={styles.assistantRow}>
                   <Mascot size={56} />
-                  <View style={[styles.bubble, styles.assistant, shadow, !!b.test && { flex: 1 }]}>
+                  <View style={[styles.bubble, styles.assistant, shadow, (!!b.test || !!b.similar) && { flex: 1 }]}>
                     <Text style={[styles.bubbleText, rtl]}>
-                      {b.preview ? 'מעולה! הנה השאלות שהכנתי. רוצים לשנות משהו? כתבו לי.' : ltrMath(b.text)}
+                      {b.similar
+                        ? 'יש כבר במאגר משחק שמתאים לזה. אפשר לשחק בו מיד, בלי להשתמש במשחק מהמכסה:'
+                        : b.preview
+                          ? 'מעולה! הנה השאלות שהכנתי. רוצים לשנות משהו? כתבו לי.'
+                          : ltrMath(b.text)}
                     </Text>
+                    {b.similar?.games.map((g) => (
+                      <Pressable
+                        key={g.id}
+                        accessibilityRole="button"
+                        onPress={() => router.push(`/play/${g.id}`)}
+                        style={({ pressed }) => [styles.similar, pressed && { opacity: 0.6 }]}>
+                        <Icon name="play" size={18} color={colors.blue} />
+                        <Text style={[styles.similarText, rtl]}>{ltrMath(g.title)}</Text>
+                      </Pressable>
+                    ))}
+                    {b.similar && !b.similar.answered && (
+                      <Button title="ליצור משחק חדש בכל זאת" variant="soft" style={{ marginTop: 4 }} disabled={!!busy} onPress={createAnyway} />
+                    )}
                     {b.test && (
                       <>
-                        <Text style={[styles.readyText, rtl]}>אפשר לשחק בו ולשלוח אותו לילד מהמבחנים שלי.</Text>
+                        <Text style={[styles.readyText, rtl]}>אפשר לשחק בו ולשלוח אותו לילד מהמבחנים שלי. הוא נוסף גם למאגר הכללי, ושם (בתפריט ⋮) אפשר להשאיר אותו פרטי.</Text>
                         <Button
                           title="למבחנים שלי"
                           icon="starSolid"
@@ -389,6 +429,16 @@ export default function Create() {
   );
 }
 
+/** Hides the "create anyway" button once the parent moved on. */
+function answerSimilar(bubbles: Bubble[]): Bubble[] {
+  return bubbles.map((b) => (b.similar ? { ...b, similar: { ...b.similar, answered: true } } : b));
+}
+
+/** The promise's result, or a failure once `ms` passed: a slow library never holds up the chat. */
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([promise, new Promise<T>((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
+}
+
 /** How many questions the short view of a proposal shows. */
 const SHORT = 3;
 
@@ -469,6 +519,8 @@ const styles = StyleSheet.create({
   checkDot: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   questionText: { flex: 1, fontFamily: font.medium, fontSize: 16, lineHeight: 22, color: colors.text },
   option: { fontFamily: font.regular, fontSize: 14, lineHeight: 21, color: colors.muted, paddingRight: 36 },
+  similar: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, borderRadius: 14, backgroundColor: colors.blueSoft, paddingVertical: 10, paddingHorizontal: 12 },
+  similarText: { flex: 1, fontFamily: font.bold, fontSize: 15, color: colors.text },
   readyText: { fontFamily: font.medium, fontSize: 15, lineHeight: 21, color: colors.text },
   choose: { paddingHorizontal: 20, paddingBottom: 16, gap: 10, ...WIDE },
   worlds: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
