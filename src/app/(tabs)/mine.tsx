@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInpu
 
 import { APP_NAME, Background, Button, cardStyle, colors, font, Icon, IconName, rtl, ScreenHeader, TestCard } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { ltrMath } from '../../lib/bidi';
 import { kidLink } from '../../lib/kidLink';
 import { getScores, Scores } from '../../lib/scores';
 import { shareOffline } from '../../lib/shareOffline';
@@ -135,7 +136,7 @@ export default function Mine() {
           {menuTest && (
             <Pressable style={styles.sheet} onPress={() => {}}>
               <Text style={[styles.sheetTitle, rtl]} numberOfLines={1}>
-                {menuTest.title}
+                {ltrMath(menuTest.title)}
               </Text>
               <MenuItem
                 icon="share"

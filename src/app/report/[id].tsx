@@ -43,7 +43,7 @@ export default function ReportScreen() {
           <View style={{ flex: 1 }}>
             <Text style={[styles.title, rtl]}>דוח תוצאות</Text>
             <Text style={[styles.hint, rtl]} numberOfLines={1}>
-              {test?.title ?? ''}
+              {ltrMath(test?.title ?? '')}
             </Text>
           </View>
         </View>

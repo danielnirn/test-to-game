@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ltrMath } from '../lib/bidi';
 import { Score } from '../lib/scores';
 import { Subject, SUBJECT_LABELS, Test } from '../lib/types';
 
@@ -226,7 +227,7 @@ export function TestCard({
           </View>
         </View>
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={[styles.testTitle, rtl]}>{test.title}</Text>
+          <Text style={[styles.testTitle, rtl]}>{ltrMath(test.title)}</Text>
           <Text style={[styles.testMeta, rtl]}>
             {SUBJECT_LABELS[test.subject] ?? SUBJECT_LABELS.other}
             {test.grade ? ` · כיתה ${test.grade}` : ''}

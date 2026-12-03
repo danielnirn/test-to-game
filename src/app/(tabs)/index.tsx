@@ -216,7 +216,7 @@ export default function Create() {
                     ))}
                   </View>
                 )}
-                {!!b.text && <Text style={[styles.bubbleText, styles.userText, rtl]}>{b.text}</Text>}
+                {!!b.text && <Text style={[styles.bubbleText, styles.userText, rtl]}>{ltrMath(b.text)}</Text>}
               </View>
             ) : (
               <View key={i} style={{ gap: 10 }}>
@@ -224,7 +224,7 @@ export default function Create() {
                   <Mascot size={56} />
                   <View style={[styles.bubble, styles.assistant, shadow]}>
                     <Text style={[styles.bubbleText, rtl]}>
-                      {b.preview ? 'מעולה! הנה השאלות שהכנתי. רוצים לשנות משהו? כתבו לי.' : b.text}
+                      {b.preview ? 'מעולה! הנה השאלות שהכנתי. רוצים לשנות משהו? כתבו לי.' : ltrMath(b.text)}
                     </Text>
                   </View>
                 </View>
@@ -411,7 +411,7 @@ function QuestionList({ preview }: { preview: GamePreview }) {
   return (
     <View style={[cardStyle, styles.preview]}>
       <Text style={[styles.previewTitle, rtl]}>{count} שאלות מוכנות</Text>
-      <Text style={[styles.previewCount, rtl]}>{preview.title}</Text>
+      <Text style={[styles.previewCount, rtl]}>{ltrMath(preview.title)}</Text>
       {(open ? preview.questions : preview.questions.slice(0, SHORT)).map((q, qi) => (
         <View key={qi} style={[styles.question, styles.questionBorder]}>
           <View style={styles.questionRow}>

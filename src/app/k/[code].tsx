@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GamePlayer } from '../../components/GamePlayer';
 import { Background, Button, cardStyle, colors, font, Mascot, rtl } from '../../components/ui';
+import { ltrMath } from '../../lib/bidi';
 import { Answer } from '../../lib/report';
 import { Score } from '../../lib/scores';
 import { store } from '../../lib/store';
@@ -60,7 +61,7 @@ export default function KidPlay() {
         ) : (
           <View style={[cardStyle, styles.card]}>
             <Mascot size={96} />
-            <Text style={styles.title}>{test.title}</Text>
+            <Text style={styles.title}>{ltrMath(test.title)}</Text>
             <Text style={styles.text}>איך קוראים לך?</Text>
             <TextInput
               style={[styles.input, rtl]}

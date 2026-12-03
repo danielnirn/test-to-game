@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { GamePlayer } from '../../components/GamePlayer';
 import { colors, font, IconButton, rtl } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { ltrMath } from '../../lib/bidi';
 import { Answer } from '../../lib/report';
 import { saveScore, Score } from '../../lib/scores';
 import { loadTest, store } from '../../lib/store';
@@ -39,7 +40,7 @@ export default function Play() {
     <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.header}>
         <Text style={[styles.title, rtl]} numberOfLines={1}>
-          {test?.title ?? ''}
+          {ltrMath(test?.title ?? '')}
         </Text>
         <IconButton icon="close" label="סגירה" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       </View>

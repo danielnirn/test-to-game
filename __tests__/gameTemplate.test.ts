@@ -1,3 +1,4 @@
+import { ltrMath } from '../src/lib/bidi';
 import { buildGameHtml, GameContent, storedGameHtml } from '../src/lib/gameTemplate';
 
 const content: GameContent = {
@@ -34,5 +35,13 @@ describe('game template', () => {
     expect(storedGameHtml(undefined)).toBeUndefined();
     expect(storedGameHtml('{"title":"x"}')).toBeUndefined();
     expect(storedGameHtml('{broken')).toBeUndefined();
+  });
+  it('keeps math left-to-right inside the game, like the app does', () => {
+    const html = buildGameHtml({ title: 't', emoji: '⭐', learn: [], questions: [{ q: 'q', options: ['a', 'b'], answer: 0 }] });
+    const src = html.match(/function ltrMath\(t\)\{[^\n]*\}/)![0];
+    const gameLtr = new Function(`${src}; return ltrMath;`)();
+    for (const t of ['3,000 + ?,000 = 7,000', '7,000', '13 − 5 = ?', 'כמה מאות יש ב-1,000?', 'היו 3 תפוחים']) {
+      expect(gameLtr(t)).toBe(ltrMath(t));
+    }
   });
 });
