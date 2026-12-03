@@ -12,7 +12,7 @@ export const SUBJECT_LABELS: Record<Subject, string> = {
 };
 
 /** Free games a new parent gets. A parent's own limit can be higher (earlier sign-ups, purchases). */
-export const TEST_LIMIT = 3;
+export const TEST_LIMIT = 5;
 
 export interface Test {
   id: string;
@@ -20,6 +20,9 @@ export interface Test {
   title: string;
   subject: Subject;
   grade?: string | null;
+  /** The game type and world (GAME_STYLES / GAME_THEMES ids); unknown for older games. */
+  style?: string | null;
+  theme?: string | null;
   /** Full game HTML. Omitted in list results. */
   html?: string;
   isPublic: boolean;
@@ -68,6 +71,13 @@ export const GAME_THEMES = [
   { id: 'animals', label: '🐶 חיות' },
   { id: 'sea', label: '🐠 מתחת לים' },
 ];
+
+/** "🐠 מתחת לים · מסע במפה": how a game looks, for its card. Empty when it is unknown. */
+export function gameLook(test: Pick<Test, 'style' | 'theme'>): string {
+  const theme = GAME_THEMES.find((t) => t.id === test.theme);
+  const style = test.style === 'quiz' ? 'שאלון אמריקאי' : test.style === 'adventure' ? 'מסע במפה' : '';
+  return [theme && theme.id !== 'surprise' ? theme.label : '', style].filter(Boolean).join(' · ');
+}
 
 export interface GenerateResult {
   /** A message from the assistant: a follow-up question, or a line introducing the preview. */

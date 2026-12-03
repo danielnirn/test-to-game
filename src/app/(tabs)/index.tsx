@@ -26,7 +26,6 @@ interface Bubble extends ChatMessage {
   preview?: GamePreview;
   /** Set on the assistant bubble that announces a finished game. */
   test?: Test;
-  published?: boolean;
 }
 
 const WELCOME = 'היי! מה נתרגל היום? זה יכול להיות חומר למבחן, או סתם נושא שרוצים לחזק אצל הילד. אפשר לכתוב לי, או לצלם דף עבודה.';
@@ -157,17 +156,6 @@ export default function Create() {
     ask([...bubbles, mine], false);
   }
 
-  async function publish(index: number) {
-    const b = bubbles[index];
-    if (!b.test) return;
-    try {
-      await store.setPublic(b.test.id, true);
-      setBubbles((prev) => prev.map((x, i) => (i === index ? { ...x, published: true } : x)));
-    } catch {
-      setError('ההוספה למאגר נכשלה');
-    }
-  }
-
   return (
     <Background>
       <ScreenHeader title="מבחן חדש">
@@ -222,26 +210,26 @@ export default function Create() {
               <View key={i} style={{ gap: 10 }}>
                 <View style={styles.assistantRow}>
                   <Mascot size={56} />
-                  <View style={[styles.bubble, styles.assistant, shadow]}>
+                  <View style={[styles.bubble, styles.assistant, shadow, !!b.test && { flex: 1 }]}>
                     <Text style={[styles.bubbleText, rtl]}>
                       {b.preview ? 'מעולה! הנה השאלות שהכנתי. רוצים לשנות משהו? כתבו לי.' : ltrMath(b.text)}
                     </Text>
+                    {b.test && (
+                      <>
+                        <Text style={[styles.readyText, rtl]}>אפשר לשחק בו ולשלוח אותו לילד מהמבחנים שלי.</Text>
+                        <Button
+                          title="למבחנים שלי"
+                          icon="starSolid"
+                          variant="primary"
+                          style={{ marginTop: 4 }}
+                          onPress={() => router.navigate({ pathname: '/mine', params: { new: b.test!.id } })}
+                        />
+                      </>
+                    )}
                   </View>
                 </View>
                 {b.preview && (
                   <QuestionList preview={b.preview} />
-                )}
-                {b.test && (
-                  <View style={[cardStyle, styles.ready]}>
-                    <Button title="▶ שחקו עכשיו" variant="go" big onPress={() => router.push(`/play/${b.test!.id}`)} />
-                    <Button
-                      title={b.published ? '✓ נוסף למאגר הכללי' : 'הוסיפו למאגר הכללי'}
-                      variant="soft"
-                      big
-                      disabled={b.published}
-                      onPress={() => publish(i)}
-                    />
-                  </View>
                 )}
               </View>
             ),
@@ -481,7 +469,7 @@ const styles = StyleSheet.create({
   checkDot: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   questionText: { flex: 1, fontFamily: font.medium, fontSize: 16, lineHeight: 22, color: colors.text },
   option: { fontFamily: font.regular, fontSize: 14, lineHeight: 21, color: colors.muted, paddingRight: 36 },
-  ready: { padding: 14, gap: 10 },
+  readyText: { fontFamily: font.medium, fontSize: 15, lineHeight: 21, color: colors.text },
   choose: { paddingHorizontal: 20, paddingBottom: 16, gap: 10, ...WIDE },
   worlds: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
   world: { width: '47%', flexGrow: 1, height: 92, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },

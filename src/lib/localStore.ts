@@ -68,6 +68,8 @@ export function createLocalStore(kv: KV): DataStore {
         ownerId: LOCAL_USER,
         title: game.title,
         subject: game.subject,
+        style: options?.style ?? null,
+        theme: options?.theme ?? null,
         html: game.html,
         isPublic: false,
         shareCode: Math.random().toString(36).slice(2, 8).toUpperCase(),

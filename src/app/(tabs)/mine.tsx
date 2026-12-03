@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
@@ -13,6 +13,8 @@ import { Test } from '../../lib/types';
 
 export default function Mine() {
   const router = useRouter();
+  /** A game the parent has just created, marked on its card until they leave the screen. */
+  const { new: newId } = useLocalSearchParams<{ new?: string }>();
   const { user, signOut } = useAuth();
   const [mine, setMine] = useState<Test[]>([]);
   const [shared, setShared] = useState<Test[]>([]);
@@ -39,6 +41,7 @@ export default function Mine() {
       .catch(() => setMessage('טעינת המבחנים נכשלה'));
   }, []);
   useFocusEffect(load);
+  useFocusEffect(useCallback(() => () => router.setParams({ new: undefined }), [router]));
 
   async function run(action: () => Promise<unknown>, failure: string) {
     setMessage(null);
@@ -79,7 +82,7 @@ export default function Mine() {
           </View>
         )}
         {mine.map((t) => (
-          <TestCard key={t.id} test={t} score={scores[t.id]} onPlay={() => router.push(`/play/${t.id}`)}>
+          <TestCard key={t.id} test={t} score={scores[t.id]} isNew={t.id === newId} onPlay={() => router.push(`/play/${t.id}`)}>
             <View style={styles.actions}>
               <Button title="שליחה לילד" variant="create" style={styles.action} onPress={() => sendToKid(t)} />
               <Button title="לשחק כאן" variant="soft" style={styles.action} onPress={() => router.push(`/play/${t.id}`)} />

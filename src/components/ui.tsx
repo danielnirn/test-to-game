@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ltrMath } from '../lib/bidi';
 import { Score } from '../lib/scores';
-import { Subject, SUBJECT_LABELS, Test } from '../lib/types';
+import { gameLook, Subject, SUBJECT_LABELS, Test } from '../lib/types';
 
 export const APP_NAME = 'הצילו, מבחן!';
 
@@ -210,16 +210,25 @@ export function TestCard({
   test,
   score,
   onPlay,
+  isNew,
   children,
 }: {
   test: Test;
   score?: Score;
   onPlay: () => void;
+  /** Marks a game the parent has just created. */
+  isNew?: boolean;
   children?: ReactNode;
 }) {
   const s = SUBJECT_STYLE[test.subject] ?? SUBJECT_STYLE.other;
+  const look = gameLook(test);
   return (
-    <View style={[cardStyle, styles.testCard]}>
+    <View style={[cardStyle, styles.testCard, isNew && [styles.testNew, edge(colors.yellowDark, 5)]]}>
+      {isNew && (
+        <View style={styles.newPill}>
+          <Text style={styles.newText}>חדש!</Text>
+        </View>
+      )}
       <View style={styles.testTop}>
         <View style={[styles.testIconTile, { backgroundColor: s.bg }]}>
           <View style={styles.testIconInner}>
@@ -232,6 +241,7 @@ export function TestCard({
             {SUBJECT_LABELS[test.subject] ?? SUBJECT_LABELS.other}
             {test.grade ? ` · כיתה ${test.grade}` : ''}
           </Text>
+          {!!look && <Text style={[styles.testMeta, rtl]}>{look}</Text>}
           <View style={[styles.badge, score ? styles.badgeScore : styles.badgeNew]}>
             {score && <Icon name="star" size={14} />}
             <Text style={[styles.badgeText, { color: score ? colors.greenDark : '#8A4B00' }]}>
@@ -256,6 +266,9 @@ const styles = StyleSheet.create({
   googleBadge: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   buttonTextBig: { fontSize: 20 },
   testCard: { padding: 14, gap: 12, marginBottom: 16 },
+  testNew: { borderWidth: 3, borderColor: colors.yellow, marginTop: 10 },
+  newPill: { position: 'absolute', top: -13, right: 16, backgroundColor: colors.yellow, borderRadius: 9999, paddingHorizontal: 12, paddingVertical: 4, zIndex: 1 },
+  newText: { fontFamily: font.extraBold, fontSize: 13, color: colors.yellowInk },
   testTop: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
   testIconTile: { width: 60, height: 60, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   testIconInner: { width: 46, height: 46, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },

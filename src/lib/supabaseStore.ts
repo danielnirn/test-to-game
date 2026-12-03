@@ -4,7 +4,7 @@ import { storedGameHtml } from './gameTemplate';
 import { Attempt, parseAnswers } from './report';
 import { ChatMessage, ConnectionError, DataStore, GameOptions, GenerateResult, QuotaError, Subject, Test, TEST_LIMIT } from './types';
 
-const LIST_COLUMNS = 'id, owner_id, title, subject, grade, is_public, share_code, created_at';
+const LIST_COLUMNS = 'id, owner_id, title, subject, grade, style, theme, is_public, share_code, created_at';
 
 interface TestRow {
   id: string;
@@ -12,6 +12,8 @@ interface TestRow {
   title: string;
   subject: string;
   grade: string | null;
+  style?: string | null;
+  theme?: string | null;
   html?: string;
   is_public: boolean;
   share_code: string;
@@ -25,6 +27,8 @@ function toTest(row: TestRow): Test {
     title: row.title,
     subject: row.subject as Subject,
     grade: row.grade,
+    style: row.style ?? null,
+    theme: row.theme ?? null,
     html: storedGameHtml(row.html),
     isPublic: row.is_public,
     shareCode: row.share_code,

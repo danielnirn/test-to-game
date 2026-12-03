@@ -5,7 +5,7 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Free games for a parent whose profile carries no limit of its own.
-const TEST_LIMIT = 3;
+const TEST_LIMIT = 5;
 // Budget guard across all parents, per day (Israel time). Override with function secrets.
 const DAILY_GAME_LIMIT = Number(Deno.env.get("DAILY_GAME_LIMIT")) || 100;
 const DAILY_CHAT_LIMIT = Number(Deno.env.get("DAILY_CHAT_LIMIT")) || 500;
@@ -162,6 +162,8 @@ function parseGame(text: string, options: unknown) {
     title,
     subject: SUBJECTS.includes(subject) ? subject : "other",
     grade: attr("grade").slice(0, 10) || null,
+    style: content.style,
+    theme: content.theme,
     // Stored as JSON in the html column; the app renders it through its game template.
     html: JSON.stringify(content),
   };
@@ -261,8 +263,8 @@ Deno.serve(async (req) => {
 
   const { data: test, error } = await admin
     .from("tests")
-    .insert({ owner_id: user.id, title: game.title, subject: game.subject, grade: game.grade, html: game.html })
-    .select("id, owner_id, title, subject, grade, is_public, share_code, created_at")
+    .insert({ owner_id: user.id, title: game.title, subject: game.subject, grade: game.grade, style: game.style, theme: game.theme, html: game.html })
+    .select("id, owner_id, title, subject, grade, style, theme, is_public, share_code, created_at")
     .single();
   if (error) {
     console.error("insert failed", error.message);
