@@ -2,7 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
-import { APP_NAME, Background, Button, cardStyle, colors, font, images, rtl, ScreenHeader, TestCard } from '../../components/ui';
+import { APP_NAME, Background, Button, cardStyle, colors, font, Icon, IconName, rtl, ScreenHeader, TestCard } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { kidLink } from '../../lib/kidLink';
 import { getScores, Scores } from '../../lib/scores';
@@ -70,21 +70,25 @@ export default function Mine() {
 
   return (
     <Background>
-      <ScreenHeader title="המבחנים שלי" icon={images.checklist} />
+      <ScreenHeader title="המבחנים שלי" />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
         {mine.length === 0 && (
           <View style={[cardStyle, styles.emptyCard]}>
-            <Text style={styles.empty}>עדיין לא יצרתם מבחנים. לחצו על הכפתור הכתום למטה כדי ליצור את הראשון.</Text>
+            <Text style={styles.empty}>עדיין לא יצרתם מבחנים. לחצו על הפלוס הצהוב למטה כדי ליצור את הראשון.</Text>
           </View>
         )}
         {mine.map((t) => (
-          <TestCard key={t.id} test={t} score={scores[t.id]} onPlay={() => router.push(`/play/${t.id}`)} onMenu={() => setMenuId(t.id)}>
+          <TestCard key={t.id} test={t} score={scores[t.id]} onPlay={() => router.push(`/play/${t.id}`)}>
             <View style={styles.actions}>
-              <Button title="▶ לשחק כאן" variant="go" style={styles.action} onPress={() => router.push(`/play/${t.id}`)} />
-              <Button title="🧒 שליחה לילד" variant="primary" style={styles.action} onPress={() => sendToKid(t)} />
+              <Button title="שליחה לילד" variant="create" style={styles.action} onPress={() => sendToKid(t)} />
+              <Button title="לשחק כאן" variant="soft" style={styles.action} onPress={() => router.push(`/play/${t.id}`)} />
+              <Pressable accessibilityRole="button" accessibilityLabel="עוד פעולות" onPress={() => setMenuId(t.id)} style={styles.more}>
+                <Icon name="dots" size={20} />
+              </Pressable>
             </View>
             <Pressable accessibilityRole="button" onPress={() => router.push(`/report/${t.id}`)} style={styles.reportLink}>
-              <Text style={styles.reportText}>📊 צפייה בדוח תוצאות</Text>
+              <Icon name="chart" size={18} color={colors.blue} />
+              <Text style={styles.reportText}>צפייה בדוח תוצאות</Text>
             </Pressable>
           </TestCard>
         ))}
@@ -134,21 +138,24 @@ export default function Mine() {
                 {menuTest.title}
               </Text>
               <MenuItem
-                label={`📤 שיתוף קוד להורה אחר (${menuTest.shareCode})`}
+                icon="share"
+                label={`שיתוף קוד להורה אחר (${menuTest.shareCode})`}
                 onPress={() => {
                   closeMenu();
                   share(menuTest);
                 }}
               />
               <MenuItem
-                label="📎 שליחת קובץ"
+                icon="file"
+                label="שליחת קובץ"
                 onPress={() => {
                   closeMenu();
                   run(() => sendFile(menuTest), 'שליחת הקובץ נכשלה');
                 }}
               />
               <View style={styles.menuItem}>
-                <Text style={[styles.menuText, rtl, { flex: 1 }]}>🌍 פרסום במאגר הכללי</Text>
+                <Icon name="globe" size={22} color={colors.blue} />
+                <Text style={[styles.menuText, rtl, { flex: 1 }]}>פרסום במאגר הכללי</Text>
                 <Switch
                   trackColor={{ true: colors.green, false: colors.border }}
                   value={menuTest.isPublic}
@@ -157,7 +164,8 @@ export default function Mine() {
               </View>
               <MenuItem
                 danger
-                label={confirmDelete ? 'ללחוץ שוב למחיקה סופית' : '🗑 מחיקת מבחן'}
+                icon="trash"
+                label={confirmDelete ? 'ללחוץ שוב למחיקה סופית' : 'מחיקת מבחן'}
                 onPress={() => {
                   if (!confirmDelete) return setConfirmDelete(true);
                   closeMenu();
@@ -169,42 +177,39 @@ export default function Mine() {
           )}
         </Pressable>
       </Modal>
-
-      <View style={styles.sticky}>
-        <Button title="+ יצירת מבחן חדש" variant="create" big onPress={() => router.push('/')} />
-      </View>
     </Background>
   );
 }
 
-function MenuItem({ label, onPress, danger }: { label: string; onPress: () => void; danger?: boolean }) {
+function MenuItem({ label, icon, onPress, danger }: { label: string; icon: IconName; onPress: () => void; danger?: boolean }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.menuItem, pressed && { opacity: 0.6 }]}>
+      <Icon name={icon} size={22} color={danger ? colors.danger : colors.blue} />
       <Text style={[styles.menuText, rtl, { flex: 1 }, danger && { color: colors.danger }]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 24, width: '100%', maxWidth: 600, alignSelf: 'center' },
+  content: { padding: 20, paddingTop: 4, paddingBottom: 32, width: '100%', maxWidth: 600, alignSelf: 'center' },
   emptyCard: { padding: 18, marginBottom: 16 },
   empty: { color: colors.muted, fontSize: 15, fontFamily: font.regular, textAlign: 'center', lineHeight: 22 },
   section: { fontSize: 18, fontFamily: font.bold, color: colors.text, marginTop: 6, marginBottom: 10 },
-  actions: { flexDirection: 'row-reverse', gap: 12 },
+  actions: { flexDirection: 'row-reverse', gap: 8 },
   action: { flex: 1 },
-  reportLink: { marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderColor: '#E8EDF3', alignItems: 'center' },
-  reportText: { fontSize: 14, fontFamily: font.medium, color: colors.blue },
-  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(30,58,95,0.55)', justifyContent: 'flex-end' },
+  more: { width: 46, height: 46, borderRadius: 14, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  reportLink: { flexDirection: 'row-reverse', gap: 6, paddingTop: 10, borderTopWidth: 1, borderColor: colors.bgTop, alignItems: 'center', justifyContent: 'center' },
+  reportText: { fontSize: 15, fontFamily: font.bold, color: colors.blue },
+  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(30,27,75,0.55)', justifyContent: 'flex-end' },
   sheet: { width: '100%', maxWidth: 600, alignSelf: 'center', backgroundColor: colors.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: 26 },
-  sheetTitle: { fontSize: 18, fontFamily: font.bold, color: colors.text, marginBottom: 6 },
-  menuItem: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, minHeight: 52, borderBottomWidth: 1, borderColor: '#E8EDF3' },
-  menuText: { fontSize: 16, fontFamily: font.medium, color: colors.text },
+  sheetTitle: { fontSize: 18, fontFamily: font.black, color: colors.text, marginBottom: 6 },
+  menuItem: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, minHeight: 56, borderBottomWidth: 1, borderColor: colors.bgTop },
+  menuText: { fontSize: 16, fontFamily: font.bold, color: colors.text },
   small: { fontSize: 13, fontFamily: font.regular, color: colors.muted },
   codeCard: { padding: 16, gap: 10, marginTop: 4 },
   codeTitle: { fontSize: 15, fontFamily: font.bold, color: colors.text },
   codeRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  codeInput: { flex: 1, borderWidth: 1.5, borderColor: colors.border, borderRadius: 9999, paddingHorizontal: 16, height: 46, fontSize: 16, fontFamily: font.regular, backgroundColor: '#F8FAFC', color: colors.text },
+  codeInput: { flex: 1, borderWidth: 2, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 16, height: 46, fontSize: 16, fontFamily: font.regular, backgroundColor: colors.card, color: colors.text, marginBottom: 4 },
   message: { color: colors.danger, fontSize: 14, fontFamily: font.regular },
   userRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, marginTop: 18 },
-  sticky: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, width: '100%', maxWidth: 600, alignSelf: 'center' },
 });

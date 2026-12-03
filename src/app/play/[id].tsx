@@ -4,7 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GamePlayer } from '../../components/GamePlayer';
-import { Button, colors, font, rtl } from '../../components/ui';
+import { colors, font, IconButton, rtl } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { Answer } from '../../lib/report';
 import { saveScore, Score } from '../../lib/scores';
@@ -41,7 +41,7 @@ export default function Play() {
         <Text style={[styles.title, rtl]} numberOfLines={1}>
           {test?.title ?? ''}
         </Text>
-        <Button title="סגירה ✕" variant="soft" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <IconButton icon="close" label="סגירה" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       </View>
       {test?.html ? (
         <GamePlayer html={test.html} onScore={onScore} />
@@ -55,9 +55,9 @@ export default function Play() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.card },
-  header: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.border },
-  title: { flex: 1, fontSize: 17, fontFamily: font.bold, color: colors.text },
+  screen: { flex: 1, backgroundColor: colors.bgTop },
+  header: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 8 },
+  title: { flex: 1, fontSize: 18, fontFamily: font.black, color: colors.text },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   failed: { fontSize: 16, fontFamily: font.regular, color: colors.muted },
 });

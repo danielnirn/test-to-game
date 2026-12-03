@@ -2,7 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Background, colors, font, images, rtl, ScreenHeader, TestCard } from '../../components/ui';
+import { Background, colors, font, rtl, ScreenHeader, TestCard } from '../../components/ui';
 import { BUILTIN_TESTS } from '../../lib/builtinGames';
 import { getScores, Scores } from '../../lib/scores';
 import { listLibraryWithBuiltins } from '../../lib/store';
@@ -29,7 +29,7 @@ export default function Library() {
 
   return (
     <Background>
-      <ScreenHeader title="מאגר מוכן" icon={images.book} />
+      <ScreenHeader title="מאגר מוכן" />
       <View style={styles.chips}>
         {FILTERS.map((f) => (
           <Pressable key={f} onPress={() => setFilter(f)} style={[styles.chip, filter === f && styles.chipActive]}>

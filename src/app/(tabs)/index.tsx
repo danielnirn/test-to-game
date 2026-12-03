@@ -16,7 +16,7 @@ import {
   View,
 } from 'react-native';
 
-import { Background, Button, cardStyle, colors, font, images, Mascot, rtl, ScreenHeader, shadow } from '../../components/ui';
+import { Background, Button, cardStyle, colors, edge, font, Icon, IconButton, Mascot, rtl, ScreenHeader, shadow } from '../../components/ui';
 import { ltrMath } from '../../lib/bidi';
 import { store } from '../../lib/store';
 import { ChatImage, ChatMessage, CONFIRM_TEXT, ConnectionError, GAME_STYLES, GAME_THEMES, GamePreview, Quota, QuotaError, Test } from '../../lib/types';
@@ -167,22 +167,29 @@ export default function Create() {
 
   return (
     <Background>
-      <ScreenHeader title="יוצרים מבחן חדש" icon={images.mascot} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={60}>
-        <View style={styles.topBar}>
-          <Pressable accessibilityLabel="עוד מבחנים" onPress={() => router.push('/shop')} style={styles.quotaPill}>
-            <Text style={styles.quota}>{remaining === null ? '' : `⭐ נשארו ${remaining} מתוך ${quota!.limit}`}</Text>
+      <ScreenHeader title="מבחן חדש">
+        {remaining !== null && (
+          <Pressable accessibilityLabel="עוד מבחנים" onPress={() => router.push('/shop')} style={[styles.quotaPill, shadow]}>
+            <Icon name="star" size={18} />
+            <Text style={styles.quota}>נשארו {remaining} מתוך {quota!.limit}</Text>
           </Pressable>
-          {bubbles.length > 0 && <Button
+        )}
+      </ScreenHeader>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={60}>
+        {bubbles.length > 0 && (
+          <View style={styles.topBar}>
+            <Button
               title="שיחה חדשה"
+              icon="refresh"
               variant="soft"
               onPress={() => {
                 setBubbles([]);
                 setError(null);
                 setFailed(null);
               }}
-            />}
-        </View>
+            />
+          </View>
+        )}
 
         <ScrollView
           ref={scroll}
@@ -190,7 +197,7 @@ export default function Create() {
           contentContainerStyle={styles.messages}
           onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}>
           <View style={styles.assistantRow}>
-            <Mascot />
+            <Mascot size={56} />
             <View style={[styles.bubble, styles.assistant, shadow]}>
               <Text style={[styles.bubbleText, rtl]}>{WELCOME}</Text>
             </View>
@@ -206,12 +213,12 @@ export default function Create() {
                     ))}
                   </View>
                 )}
-                {!!b.text && <Text style={[styles.bubbleText, rtl]}>{b.text}</Text>}
+                {!!b.text && <Text style={[styles.bubbleText, styles.userText, rtl]}>{b.text}</Text>}
               </View>
             ) : (
               <View key={i} style={{ gap: 10 }}>
                 <View style={styles.assistantRow}>
-                  <Mascot />
+                  <Mascot size={56} />
                   <View style={[styles.bubble, styles.assistant, shadow]}>
                     <Text style={[styles.bubbleText, rtl]}>
                       {b.preview ? 'מעולה! הנה השאלות שהכנתי. רוצים לשנות משהו? כתבו לי.' : b.text}
@@ -239,9 +246,9 @@ export default function Create() {
 
           {busy && (
             <View style={styles.assistantRow}>
-              <Mascot />
+              <Mascot size={56} />
               <View style={[styles.bubble, styles.assistant, styles.busy, shadow]}>
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color={colors.blue} />
                 <Text style={[styles.bubbleText, rtl, { flexShrink: 1 }]}>
                   {busy === 'game'
                     ? 'בונה את המשחק במיוחד בשבילכם... קצת סבלנות 🙏'
@@ -275,11 +282,11 @@ export default function Create() {
         ) : (
           <View style={styles.bottom}>
             {canConfirm && (
-              <Button title="השאלות טובות, ממשיכים ←" variant="go" big onPress={() => setChoosing(true)} />
+              <Button title="השאלות טובות · בוחרים עולם" variant="go" big onPress={() => setChoosing(true)} />
             )}
             <View style={styles.inputRow}>
-              <Pressable accessibilityLabel="שליחה" onPress={send} disabled={!!busy} style={[styles.send, shadow, busy && { opacity: 0.5 }]}>
-                <Text style={styles.sendText}>➤</Text>
+              <Pressable accessibilityLabel="שליחה" onPress={send} disabled={!!busy} style={[styles.send, edge(colors.blueDark), busy && { opacity: 0.5 }]}>
+                <Icon name="send" size={24} color="#fff" />
               </Pressable>
               <View style={styles.inputPill}>
                 <TextInput
@@ -295,46 +302,81 @@ export default function Create() {
               </View>
               {Platform.OS !== 'web' && (
                 <Pressable accessibilityLabel="צילום" onPress={() => pick(true)} disabled={!!busy} style={styles.iconBtn}>
-                  <Text style={styles.icon}>📷</Text>
+                  <Icon name="camera" size={24} color={colors.blue} />
                 </Pressable>
               )}
               <Pressable accessibilityLabel="צירוף תמונה" onPress={() => pick(false)} disabled={!!busy} style={styles.iconBtn}>
-                <Text style={styles.icon}>📎</Text>
+                <Icon name="clip" size={24} color={colors.blue} />
               </Pressable>
             </View>
           </View>
         )}
       </KeyboardAvoidingView>
 
-      <Modal visible={choosing} transparent animationType="fade" onRequestClose={() => setChoosing(false)}>
-        <Pressable style={styles.sheetBackdrop} onPress={() => setChoosing(false)}>
-          <Pressable style={styles.sheet} onPress={() => {}}>
-            <Text style={styles.sheetTitle}>איך המשחק ייראה?</Text>
-            <Text style={[styles.choiceTitle, rtl]}>סוג המשחק</Text>
-            <View style={styles.chipRow}>
-              {GAME_STYLES.map((o) => (
-                <Chip key={o.id} label={o.label} selected={style === o.id} onPress={() => setStyle(o.id)} />
-              ))}
+      <Modal visible={choosing} animationType="slide" onRequestClose={() => setChoosing(false)}>
+        <Background>
+          <ScreenHeader title="באיזה עולם משחקים?" back={<IconButton icon="back" label="חזרה לשאלות" onPress={() => setChoosing(false)} />} />
+          <ScrollView contentContainerStyle={styles.choose}>
+            <View style={styles.worlds}>
+              {GAME_THEMES.map((o) => {
+                const look = WORLD_LOOK[o.id] ?? WORLD_LOOK.surprise;
+                const on = theme === o.id;
+                const [emoji, ...name] = o.label.split(' ');
+                return (
+                  <Pressable
+                    key={o.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    accessibilityLabel={name.join(' ')}
+                    onPress={() => setTheme(o.id)}
+                    style={[styles.world, { backgroundColor: look.bg }, edge(on ? colors.yellowDark : look.edge, 5), on && styles.worldOn]}>
+                    <Text style={styles.worldEmoji}>{emoji}</Text>
+                    <View style={styles.worldName}>
+                      <Text style={styles.worldNameText}>{name.join(' ')}</Text>
+                    </View>
+                    {on && (
+                      <View style={styles.worldCheck}>
+                        <Icon name="check" size={14} color={colors.yellowInk} />
+                      </View>
+                    )}
+                  </Pressable>
+                );
+              })}
             </View>
-            <Text style={[styles.choiceTitle, rtl]}>עיצוב</Text>
-            <View style={styles.chipRow}>
-              {GAME_THEMES.map((o) => (
-                <Chip key={o.id} label={o.label} selected={theme === o.id} onPress={() => setTheme(o.id)} />
-              ))}
-            </View>
+            <Text style={[styles.chooseTitle, rtl]}>איך משחקים?</Text>
+            {GAME_STYLES.map((o) => {
+              const info = STYLE_INFO[o.id] ?? STYLE_INFO.adventure;
+              const on = style === o.id;
+              return (
+                <Pressable
+                  key={o.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  onPress={() => setStyle(o.id)}
+                  style={[styles.way, on && styles.wayOn, on && edge('#C9C2FB')]}>
+                  <View style={[styles.wayIcon, { backgroundColor: on ? colors.blue : info.soft }]}>
+                    <Icon name={info.icon} size={24} color={on ? '#fff' : info.ink} />
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={[styles.wayTitle, rtl]}>{info.title}</Text>
+                    <Text style={[styles.waySub, rtl]}>{info.sub}</Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          <View style={styles.chooseBottom}>
             <Button
-              title="צרו את המשחק! 🎉"
-              variant="go"
+              title="יוצרים את המשחק"
+              variant="create"
               big
-              style={{ marginTop: 6 }}
               onPress={() => {
                 setChoosing(false);
                 ask([...bubbles, { role: 'user', text: CONFIRM_TEXT }], true);
               }}
             />
-            <Button title="חזרה לשאלות" variant="soft" big onPress={() => setChoosing(false)} />
-          </Pressable>
-        </Pressable>
+          </View>
+        </Background>
       </Modal>
     </Background>
   );
@@ -349,14 +391,18 @@ function QuestionList({ preview }: { preview: GamePreview }) {
   const count = preview.questions.length;
   return (
     <View style={[cardStyle, styles.preview]}>
-      <Text style={[styles.previewTitle, rtl]}>{preview.title}</Text>
-      <Text style={[styles.previewCount, rtl]}>{count} שאלות</Text>
+      <Text style={[styles.previewTitle, rtl]}>{count} שאלות מוכנות</Text>
+      <Text style={[styles.previewCount, rtl]}>{preview.title}</Text>
       {(open ? preview.questions : preview.questions.slice(0, SHORT)).map((q, qi) => (
         <View key={qi} style={[styles.question, styles.questionBorder]}>
-          <Text style={[styles.questionText, rtl]} numberOfLines={open ? undefined : 1}>
-            <Text style={{ fontFamily: font.bold }}>{qi + 1}. </Text>
-            {ltrMath(q.q)}
-          </Text>
+          <View style={styles.questionRow}>
+            <View style={styles.checkDot}>
+              <Icon name="check" size={13} color="#fff" />
+            </View>
+            <Text style={[styles.questionText, rtl]} numberOfLines={open ? undefined : 1}>
+              {ltrMath(q.q)}
+            </Text>
+          </View>
           {open &&
             q.options.map((o, oi) => (
               <Text key={oi} style={[styles.option, rtl]}>
@@ -372,60 +418,75 @@ function QuestionList({ preview }: { preview: GamePreview }) {
   );
 }
 
-function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[styles.chip, selected && styles.chipOn]}>
-      <Text style={[styles.chipText, selected && styles.chipTextOn]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 // The browser's focus ring; the pill already frames the input.
 const NO_OUTLINE = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
 const WIDE = { width: '100%', maxWidth: 600, alignSelf: 'center' } as const;
 
+/** How each world's tile looks on the "which world" screen. */
+const WORLD_LOOK: Record<string, { bg: string; edge: string }> = {
+  surprise: { bg: '#7E64FF', edge: '#3B22C9' },
+  space: { bg: '#241B5E', edge: '#120C38' },
+  football: { bg: '#15994A', edge: '#0E6B33' },
+  kingdom: { bg: '#F472B6', edge: '#C2408A' },
+  unicorns: { bg: '#C084FC', edge: '#9333EA' },
+  dinosaurs: { bg: '#2BA55E', edge: '#1C7A43' },
+  animals: { bg: '#FF9F43', edge: '#D4731A' },
+};
+
+const STYLE_INFO: Record<string, { title: string; sub: string; icon: 'map' | 'list'; soft: string; ink: string }> = {
+  adventure: { title: 'מסע במפה', sub: 'שלבים, כוכבים ופרסים בדרך', icon: 'map', soft: '#EAE6FF', ink: '#5B3DF5' },
+  quiz: { title: 'שאלון אמריקאי', sub: 'שאלה אחרי שאלה, בקצב שלכם', icon: 'list', soft: '#E0F2FE', ink: '#0773A6' },
+};
+
 const styles = StyleSheet.create({
-  topBar: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, minHeight: 40, ...WIDE },
-  quotaPill: { backgroundColor: 'rgba(255,255,255,0.8)', borderRadius: 9999, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: colors.border },
-  quota: { color: colors.text, fontSize: 13, fontFamily: font.medium },
-  messages: { padding: 16, gap: 14, ...WIDE },
-  assistantRow: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 8 },
-  bubble: { borderRadius: 22, paddingVertical: 12, paddingHorizontal: 15, gap: 8 },
-  assistant: { flexShrink: 1, backgroundColor: colors.aiBubble, borderTopRightRadius: 6 },
-  user: { alignSelf: 'flex-end', maxWidth: '82%', backgroundColor: colors.parentBubble, borderTopRightRadius: 6 },
+  topBar: { flexDirection: 'row-reverse', alignItems: 'center', paddingHorizontal: 20, ...WIDE },
+  quotaPill: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: 9999, paddingHorizontal: 12, paddingVertical: 8 },
+  quota: { color: colors.text, fontSize: 14, fontFamily: font.bold },
+  messages: { padding: 20, paddingTop: 8, gap: 14, ...WIDE },
+  assistantRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
+  bubble: { borderRadius: 18, paddingVertical: 12, paddingHorizontal: 16, gap: 8 },
+  assistant: { flexShrink: 1, backgroundColor: colors.aiBubble, borderBottomRightRadius: 4 },
+  user: { alignSelf: 'flex-end', maxWidth: '82%', backgroundColor: colors.parentBubble, borderBottomLeftRadius: 4 },
   busy: { flexDirection: 'row-reverse', alignItems: 'center' },
-  bubbleText: { fontSize: 16, lineHeight: 24, fontFamily: font.medium, color: '#fff' },
-  preview: { padding: 16 },
-  previewTitle: { fontFamily: font.bold, fontSize: 17, color: colors.text },
-  previewCount: { fontFamily: font.regular, fontSize: 13, color: colors.muted, marginBottom: 6 },
-  more: { alignSelf: 'center', marginTop: 4, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 9999, backgroundColor: colors.blueSoft },
-  moreText: { fontFamily: font.bold, fontSize: 14, color: colors.blue },
-  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(30,58,95,0.55)', justifyContent: 'flex-end' },
-  sheet: { width: '100%', maxWidth: 600, alignSelf: 'center', backgroundColor: colors.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: 26, gap: 10 },
-  sheetTitle: { fontFamily: font.extraBold, fontSize: 21, color: colors.text, textAlign: 'center', marginBottom: 4 },
+  bubbleText: { fontSize: 17, lineHeight: 24, fontFamily: font.bold, color: colors.text },
+  userText: { color: '#fff', fontFamily: font.medium },
+  preview: { paddingVertical: 14, paddingHorizontal: 16 },
+  previewTitle: { fontFamily: font.black, fontSize: 17, color: colors.text },
+  previewCount: { fontFamily: font.regular, fontSize: 14, color: colors.muted, marginBottom: 6 },
+  more: { alignSelf: 'stretch', alignItems: 'center', paddingTop: 10, borderTopWidth: 1, borderColor: colors.bgTop },
+  moreText: { fontFamily: font.bold, fontSize: 15, color: colors.blue },
   question: { paddingVertical: 10, gap: 3 },
-  questionBorder: { borderTopWidth: 1, borderColor: colors.border },
-  questionText: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: colors.text },
-  option: { fontFamily: font.regular, fontSize: 14, lineHeight: 21, color: colors.muted },
+  questionBorder: { borderTopWidth: 1, borderColor: colors.bgTop },
+  questionRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
+  checkDot: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
+  questionText: { flex: 1, fontFamily: font.medium, fontSize: 16, lineHeight: 22, color: colors.text },
+  option: { fontFamily: font.regular, fontSize: 14, lineHeight: 21, color: colors.muted, paddingRight: 36 },
   ready: { padding: 14, gap: 10 },
-  choiceTitle: { fontFamily: font.bold, fontSize: 15, color: colors.text },
-  chipRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
-  chip: { borderRadius: 9999, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card, paddingVertical: 8, paddingHorizontal: 14 },
-  chipOn: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
-  chipText: { fontFamily: font.medium, fontSize: 14, color: colors.text },
-  chipTextOn: { fontFamily: font.bold, color: colors.blue },
+  choose: { paddingHorizontal: 20, paddingBottom: 16, gap: 10, ...WIDE },
+  worlds: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
+  world: { width: '47%', flexGrow: 1, height: 92, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  worldOn: { borderWidth: 4, borderColor: colors.yellow },
+  worldEmoji: { fontSize: 38, lineHeight: 46, marginBottom: 16 },
+  worldName: { position: 'absolute', bottom: 8, right: 8, backgroundColor: '#fff', borderRadius: 9999, paddingHorizontal: 10, paddingVertical: 4 },
+  worldNameText: { fontFamily: font.extraBold, fontSize: 15, color: colors.text },
+  worldCheck: { position: 'absolute', top: 8, left: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: colors.yellow, alignItems: 'center', justifyContent: 'center' },
+  chooseTitle: { fontFamily: font.black, fontSize: 17, color: colors.text, marginTop: 6 },
+  way: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, minHeight: 66, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.card },
+  wayOn: { borderWidth: 3, borderColor: colors.blue, marginBottom: 4 },
+  wayIcon: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  wayTitle: { fontFamily: font.extraBold, fontSize: 17, color: colors.text },
+  waySub: { fontFamily: font.regular, fontSize: 14, color: colors.muted },
+  chooseBottom: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, ...WIDE },
   thumbRow: { flexDirection: 'row-reverse', gap: 8, flexWrap: 'wrap' },
   pending: { paddingHorizontal: 16, paddingBottom: 6, ...WIDE },
   thumb: { width: 64, height: 64, borderRadius: 14, backgroundColor: colors.border },
   remove: { position: 'absolute', top: 2, left: 5, color: '#fff', fontFamily: font.bold, textShadowColor: '#000', textShadowRadius: 3 },
   error: { color: colors.danger, fontSize: 14, fontFamily: font.medium, paddingHorizontal: 4 },
   limit: { padding: 8, color: colors.muted, fontSize: 15, fontFamily: font.regular, textAlign: 'center' },
-  bottom: { paddingHorizontal: 14, paddingTop: 8, paddingBottom: 10, gap: 10, ...WIDE },
+  bottom: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, gap: 10, ...WIDE },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  inputPill: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', backgroundColor: colors.card, borderRadius: 26, borderWidth: 1.5, borderColor: colors.border, paddingHorizontal: 10, minHeight: 50 },
-  input: { flex: 1, minHeight: 47, maxHeight: 120, paddingHorizontal: 6, paddingVertical: 12, fontSize: 16, lineHeight: 23, fontFamily: font.regular, color: colors.text },
-  iconBtn: { width: 50, height: 50, borderRadius: 25, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  icon: { fontSize: 21, lineHeight: 26 },
-  send: { width: 50, height: 50, borderRadius: 25, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
-  sendText: { color: '#fff', fontSize: 20, transform: [{ scaleX: -1 }] },
+  inputPill: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', backgroundColor: colors.card, borderRadius: 16, borderWidth: 2, borderColor: colors.border, paddingHorizontal: 10, minHeight: 52, marginBottom: 4 },
+  input: { flex: 1, minHeight: 48, maxHeight: 120, paddingHorizontal: 6, paddingVertical: 12, fontSize: 17, lineHeight: 23, fontFamily: font.regular, color: colors.text },
+  iconBtn: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.card, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  send: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
 });

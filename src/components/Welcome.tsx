@@ -64,11 +64,11 @@ export function Welcome() {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(30,58,95,0.55)', alignItems: 'center', justifyContent: 'center', padding: 18 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(30,27,75,0.55)', alignItems: 'center', justifyContent: 'center', padding: 18 },
   sheet: { width: '100%', maxWidth: 440, maxHeight: '100%', borderRadius: 28, overflow: 'hidden' },
   content: { padding: 20, gap: 14 },
   head: { alignItems: 'center', gap: 4 },
-  title: { fontFamily: font.extraBold, fontSize: 26, color: colors.text, textAlign: 'center' },
+  title: { fontFamily: font.black, fontSize: 26, color: colors.text, textAlign: 'center' },
   subtitle: { fontFamily: font.medium, fontSize: 15, lineHeight: 22, color: colors.muted, textAlign: 'center' },
   step: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
   stepIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.blueSoft, alignItems: 'center', justifyContent: 'center' },
