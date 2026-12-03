@@ -6,6 +6,11 @@ describe('ltrMath', () => {
     expect(ltrMath('קודם משלימים: 8 + 2 = 10')).toBe('קודם משלימים: ⁦8 + 2 = 10⁩');
   });
 
+  it('accepts the math minus sign and the en dash, not only the hyphen', () => {
+    expect(ltrMath('13 − 5 = ?')).toBe('\u206613 − 5 = ?\u2069');
+    expect(ltrMath('9 – 4 = 5')).toBe('\u20669 – 4 = 5\u2069');
+  });
+
   it('treats a question mark between operators as the unknown', () => {
     expect(ltrMath('השלימו: 2 × ? = 10')).toBe('השלימו: \u20662 × ? = 10\u2069');
   });

@@ -8,14 +8,23 @@ import { parseScore, Score } from '../lib/scores';
 import { withSpeakBridge } from './speakBridge';
 
 /** Runs a game's HTML in an isolated WebView. The game cannot navigate away or reach the app. */
-export function GamePlayer({ html, onScore }: { html: string; onScore?: (score: Score, answers: Answer[]) => void }) {
+export function GamePlayer({
+  html,
+  playerName,
+  onScore,
+}: {
+  html: string;
+  /** The child's name, shown by the game; known when a child opened a play link. */
+  playerName?: string;
+  onScore?: (score: Score, answers: Answer[]) => void;
+}) {
   useEffect(() => () => void Speech.stop(), []);
 
   return (
     <WebView
       style={styles.web}
       originWhitelist={['*']}
-      source={{ html: withSpeakBridge(html) }}
+      source={{ html: withSpeakBridge(html, playerName) }}
       javaScriptEnabled
       domStorageEnabled={false}
       mediaPlaybackRequiresUserAction={false}

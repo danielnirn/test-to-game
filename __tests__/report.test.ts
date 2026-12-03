@@ -43,9 +43,20 @@ describe('parent report', () => {
     ]);
   });
 
+  it('shows what was answered for a missed question, when the game reported it', () => {
+    const report = summarize([
+      attempt([{ q: '13 − 5 = ?', topic: 'חיסור', correct: false, tries: 2, given: '9', right: '8' }]),
+      attempt([{ q: '13 − 5 = ?', topic: 'חיסור', correct: true, tries: 1, given: '8', right: '8' }]),
+    ]);
+    expect(report.hard).toEqual([{ q: '13 − 5 = ?', wrong: 1, asked: 2, given: '9', right: '8' }]);
+    expect(parseAnswers([{ q: 'a', topic: '', correct: false, tries: 1, given: ' 9 ', right: 8 }])).toEqual([
+      { q: 'a', topic: '', correct: false, tries: 1, given: '9' },
+    ]);
+  });
+
   it('built-in games report every answer', () => {
     const html = buildGameHtml({ title: 'כפל', emoji: '✖️', learn: [], questions: [{ q: '2 × 2 = ?', options: ['4', '5'], answer: 0, topic: 'כפל ב-2' }] });
-    expect(html).toContain('window.reportAnswer(q.q,ok,q.topic||D.title)');
+    expect(html).toContain('window.reportAnswer(q.q,ok,q.topic||D.title,o,q.options[q.answer])');
     expect(html).toContain('כפל ב-2');
   });
 });

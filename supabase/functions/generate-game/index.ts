@@ -51,7 +51,7 @@ Rules for the content:
 
 // What the parent picked under the preview; the templates in the app draw them.
 const STYLES = ["adventure", "quiz"];
-const THEMES = ["surprise", "space", "football", "kingdom", "unicorns", "dinosaurs", "animals"];
+const THEMES = ["surprise", "space", "football", "kingdom", "unicorns", "dinosaurs", "animals", "sea"];
 
 const cors = {
   "Access-Control-Allow-Origin": "*",

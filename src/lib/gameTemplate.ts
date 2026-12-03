@@ -128,14 +128,15 @@ football:{bg:'#2BC46B,#15994A',ink:'#ffffff',a:'#15994A',hero:'⚽',item:'👟',
 kingdom:{bg:'#F9A8D4,#C084FC',ink:'#ffffff',a:'#9333EA',hero:'👑',item:'💎',goal:'🏰',intro:'יוצאים אל הארמון!',stages:['הכפר','היער הקסום','הגשר','הארמון']},
 unicorns:{bg:'#FBCFE8,#C4B5FD',ink:'#831843',a:'#DB2777',hero:'🦄',item:'💖',goal:'🌈',intro:'דוהרים אל הקשת!',stages:['עמק הפרחים','שביל הקשת','ענן הכוכבים','ארץ חדי הקרן']},
 dinosaurs:{bg:'#86EFAC,#2BA55E',ink:'#14532D',a:'#15803D',hero:'🦖',item:'🥚',goal:'🌋',intro:'יוצאים לג׳ונגל!',stages:['הג׳ונגל','הביצה','המערה','הר הגעש']},
-animals:{bg:'#FFD08A,#FF9F43',ink:'#7C2D12',a:'#D4731A',hero:'🐶',item:'🦴',goal:'🏡',intro:'יוצאים לטיול!',stages:['הגינה','הפארק','היער','הביתה']}
+animals:{bg:'#FFD08A,#FF9F43',ink:'#7C2D12',a:'#D4731A',hero:'🐶',item:'🦴',goal:'🏡',intro:'יוצאים לטיול!',stages:['הגינה','הפארק','היער','הביתה']},
+sea:{bg:'#38BDF8,#0369A1',ink:'#ffffff',a:'#0284C7',hero:'🐠',item:'🐚',goal:'🐳',intro:'צוללים למעמקים!',stages:['החוף','שונית האלמוגים','המערה','מעמקי הים']}
 };
 // Chachmon the owl, the app's mascot, who talks to the child during the game.
 var OWL='<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M26 46 L28 22 L46 36 Z" fill="#E8812A"/><path d="M94 46 L92 22 L74 36 Z" fill="#E8812A"/><ellipse cx="60" cy="72" rx="40" ry="40" fill="#FF9F43"/><ellipse cx="60" cy="86" rx="25" ry="22" fill="#FFD9A8"/><path d="M22 74 Q12 92 28 106 Q31 88 26 74Z" fill="#E8812A"/><path d="M98 74 Q108 92 92 106 Q89 88 94 74Z" fill="#E8812A"/><circle cx="44" cy="60" r="15" fill="#fff" stroke="#1E1B4B" stroke-width="3"/><circle cx="76" cy="60" r="15" fill="#fff" stroke="#1E1B4B" stroke-width="3"/><circle cx="46" cy="61" r="7" fill="#1E1B4B"/><circle cx="74" cy="61" r="7" fill="#1E1B4B"/><circle cx="48" cy="58" r="2.5" fill="#fff"/><circle cx="76" cy="58" r="2.5" fill="#fff"/><path d="M54 72 L66 72 L60 81 Z" fill="#FFC531" stroke="#1E1B4B" stroke-width="2" stroke-linejoin="round"/><circle cx="31" cy="76" r="4" fill="#FF7A7A" opacity=".6"/><circle cx="89" cy="76" r="4" fill="#FF7A7A" opacity=".6"/><path d="M50 112 h8 M62 112 h8" stroke="#FFC531" stroke-width="5" stroke-linecap="round"/><path d="M38 30 V40 Q60 50 82 40 V30 L60 38Z" fill="#2E2A6B"/><path d="M60 8 L102 23 L60 38 L18 23 Z" fill="#1E1B4B"/><path d="M102 23 V42" stroke="#FFC531" stroke-width="3"/><circle cx="102" cy="44" r="4.5" fill="#FFC531"/></svg>';
 function star(on){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="'+(on?'#FFC531':'rgba(255,255,255,.35)')+'" stroke="'+(on?'#D98E00':'rgba(0,0,0,.1)')+'" stroke-width="1"/></svg>';}
 function svg(cls,html){var e=document.createElement('div');e.className=cls;e.innerHTML=html;return e;}
 var T=TH[D.theme]||TH.surprise,ADV=D.style!=='quiz',Q=D.questions,N=Q.length,S=N<=5?N:Math.ceil(N/Math.ceil(N/4));
-var LET=['א','ב','ג','ד','ה','ו'],CHEER=['כל הכבוד! 🎉','מעולה! 🌟','בדיוק! 👏','יופי של תשובה! 💪'];
+var NAME=String(window.playerName||'').slice(0,40),LET=['א','ב','ג','ד','ה','ו'],CHEER=['כל הכבוד! 🎉','מעולה! 🌟','בדיוק! 👏','יופי של תשובה! 💪'];
 var root=document.getElementById('app'),card=0,list=[],pos=0,isBonus=false,score=0,stars=0,streak=0,missed=[],locked=false;
 document.body.style.background='linear-gradient(160deg,'+T.bg+')';
 document.documentElement.style.setProperty('--a',T.a);document.documentElement.style.setProperty('--ink',T.ink);
@@ -145,7 +146,7 @@ function beep(ok){if(ok){tone(660,0,.1);tone(990,.1,.16);}else tone(200,0,.3);}
 function fanfare(){tone(523,0,.12);tone(659,.12,.12);tone(784,.24,.12);tone(1047,.36,.3);}
 function confetti(){var c=['🎉','⭐','✨',T.item];for(var k=0;k<14;k++){(function(s){s.style.left=Math.random()*96+'%';s.style.animationDelay=Math.random()*.3+'s';document.body.appendChild(s);setTimeout(function(){s.remove();},1800);})(el('span','cf',c[k%c.length]));}}
 // Math reads left-to-right even inside Hebrew text: isolate every expression as LTR.
-function ltrMath(t){return String(t).replace(/(?:\\d+(?:\\.\\d+)?|\\?)(?:\\s*[+\\-=×÷<>]\\s*(?:\\d+(?:\\.\\d+)?|\\?))+|\\d{2,}/g,function(m){return '\\u2066'+m+'\\u2069';});}
+function ltrMath(t){return String(t).replace(/(?:\\d+(?:\\.\\d+)?|\\?)(?:\\s*[+\\-−–=×÷<>]\\s*(?:\\d+(?:\\.\\d+)?|\\?))+|\\d{2,}/g,function(m){return '\\u2066'+m+'\\u2069';});}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=ltrMath(text);return e;}
 function btn(text,cls,fn){var b=el('button',cls,text);b.onclick=fn;return b;}
 function clear(){root.innerHTML='';document.body.className='';root.appendChild(el('h1',null,D.emoji+' '+D.title));window.scrollTo(0,0);}
@@ -167,7 +168,7 @@ function hud(p){
 function showIntro(){
   clear();var box=el('div','card center');
   box.appendChild(el('div','big bounce',ADV?T.hero:D.emoji));
-  box.appendChild(el('h2',null,ADV?T.intro:'מוכנים?'));
+  box.appendChild(el('h2',null,(NAME?NAME+', ':'')+(ADV?T.intro:'מוכנים?')));
   box.appendChild(el('p',null,ADV?'עונים על '+N+' שאלות, אוספים כוכבים ומגיעים עד '+T.goal:N+' שאלות, אחת אחרי השנייה. בהצלחה!'));
   root.appendChild(box);
   if(D.learn.length)root.appendChild(btn('קודם לומדים 📖','primary',function(){card=0;showLearn();}));
@@ -189,7 +190,7 @@ function showLearn(){
   row.appendChild(btn(last?'למשחק! 🚀':'הבא','primary',function(){if(last)start();else{card++;showLearn();}}));
   root.appendChild(row);
 }
-function start(){list=Q.map(function(_,k){return k;});pos=0;isBonus=false;score=0;stars=0;streak=0;missed=[];showQ();}
+function start(){list=Q.map(function(_,k){return k;});pos=0;isBonus=false;score=0;stars=0;streak=0;missed=[];if(ADV&&N>S)showStage();else showQ();}
 function showQ(){
   clear();locked=false;
   var i=list[pos],q=Q[i],tried=false,H=hud(pos),long=0;
@@ -210,7 +211,7 @@ function showQ(){
     var b=btn((ADV?'':LET[idx]+'. ')+o,'opt',function(){
       if(locked)return;
       var ok=idx===q.answer;
-      if(!isBonus&&window.reportAnswer)window.reportAnswer(q.q,ok,q.topic||D.title);
+      if(!isBonus&&window.reportAnswer)window.reportAnswer(q.q,ok,q.topic||D.title,o,q.options[q.answer]);
       if(ok){
         locked=true;b.className='opt ok';beep(true);
         if(!isBonus){if(tried)streak=0;else{score++;stars++;streak++;}}
@@ -256,12 +257,12 @@ function showStage(){
     node.appendChild(el('small',null,goal?'הסוף':k2===n?'מתחילים!':T.stages[Math.min(k2,T.stages.length-1)]));
     map.appendChild(node);
   }
-  var owl=svg('owl',OWL);owl.appendChild(el('div','say','שלב '+n+' הושלם! אספתם '+stars+' כוכבים ⭐'));
+  var owl=svg('owl',OWL);owl.appendChild(el('div','say',n?'שלב '+n+' הושלם! אספתם '+stars+' כוכבים ⭐':'יוצאים לדרך! '+all+' שלבים עד '+T.goal));
   root.appendChild(owl);
   root.appendChild(map);
   var dock=el('div','dock');dock.appendChild(btn('יאללה, לשלב '+(n+1)+'!','go',showQ));root.appendChild(dock);
   document.body.className='docked';
-  fanfare();confetti();
+  if(n){fanfare();confetti();}
 }
 function showBonus(){
   clear();var box=el('div','card center');
@@ -278,7 +279,7 @@ function showEnd(){
   root.appendChild(svg('stars',star(st>=1)+star(st>=2)+star(st>=3)));
   root.appendChild(svg('endowl',OWL));
   var box=el('div','card center');
-  box.appendChild(el('h2',null,st===3?'עשיתם את זה בגדול!':st===2?'כל הכבוד!':'יפה מאוד, ממשיכים לתרגל!'));
+  box.appendChild(el('h2',null,NAME?(st>1?'כל הכבוד, '+NAME+'!':NAME+', ממשיכים לתרגל!'):st===3?'עשיתם את זה בגדול!':st===2?'כל הכבוד!':'יפה מאוד, ממשיכים לתרגל!'));
   var g=el('div','stats'),a=el('div','stat'),b=el('div','stat');
   a.appendChild(el('b',null,score+'/'+N));a.appendChild(el('span',null,'נכון בניסיון ראשון'));
   b.appendChild(el('b',null,'⭐ '+stars));b.appendChild(el('span',null,'כוכבים'));

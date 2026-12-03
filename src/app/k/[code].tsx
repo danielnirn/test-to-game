@@ -45,7 +45,7 @@ export default function KidPlay() {
   if (playing && test?.html) {
     return (
       <SafeAreaView style={styles.game} edges={['top']}>
-        <GamePlayer html={test.html} onScore={onScore} />
+        <GamePlayer html={test.html} playerName={name} onScore={onScore} />
       </SafeAreaView>
     );
   }

@@ -66,6 +66,7 @@ export const GAME_THEMES = [
   { id: 'unicorns', label: '🦄 חדי קרן' },
   { id: 'dinosaurs', label: '🦖 דינוזאורים' },
   { id: 'animals', label: '🐶 חיות' },
+  { id: 'sea', label: '🐠 מתחת לים' },
 ];
 
 export interface GenerateResult {

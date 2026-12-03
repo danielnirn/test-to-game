@@ -5,7 +5,16 @@ import { parseScore, Score } from '../lib/scores';
 import { withSpeakBridge } from './speakBridge';
 
 /** Web version: a sandboxed iframe (scripts only, no access to the app's page or storage). */
-export function GamePlayer({ html, onScore }: { html: string; onScore?: (score: Score, answers: Answer[]) => void }) {
+export function GamePlayer({
+  html,
+  playerName,
+  onScore,
+}: {
+  html: string;
+  /** The child's name, shown by the game; known when a child opened a play link. */
+  playerName?: string;
+  onScore?: (score: Score, answers: Answer[]) => void;
+}) {
   const frame = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
@@ -23,7 +32,7 @@ export function GamePlayer({ html, onScore }: { html: string; onScore?: (score: 
       ref={frame}
       title="game"
       sandbox="allow-scripts"
-      srcDoc={withSpeakBridge(html)}
+      srcDoc={withSpeakBridge(html, playerName)}
       style={{ flex: 1, width: '100%', height: '100%', border: 0, background: '#fff' }}
     />
   );

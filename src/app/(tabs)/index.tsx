@@ -56,6 +56,8 @@ export default function Create() {
   const [theme, setTheme] = useState(GAME_THEMES[0].id);
   /** The second step of approving a game: choosing how it looks. */
   const [choosing, setChoosing] = useState(false);
+  /** The child's grade, picked before the first message and added to it for the assistant. */
+  const [grade, setGrade] = useState<string | null>(null);
 
   const refreshQuota = useCallback(() => {
     store.quota().then(setQuota).catch(() => setQuota(null));
@@ -148,7 +150,8 @@ export default function Create() {
 
   function send() {
     if (busy || (!text.trim() && attached.length === 0)) return;
-    const mine: Bubble = { role: 'user', text: text.trim(), images: attached.length ? attached : undefined };
+    const withGrade = bubbles.length === 0 && grade ? `${text.trim()}${text.trim() ? ' · ' : ''}כיתה ${grade}׳` : text.trim();
+    const mine: Bubble = { role: 'user', text: withGrade, images: attached.length ? attached : undefined };
     setText('');
     setAttached([]);
     ask([...bubbles, mine], false);
@@ -281,6 +284,22 @@ export default function Create() {
           </View>
         ) : (
           <View style={styles.bottom}>
+            {bubbles.length === 0 && (
+              <View style={styles.grades}>
+                <Text style={styles.gradeLabel}>כיתה</Text>
+                {LETTERS.map((g) => (
+                  <Pressable
+                    key={g}
+                    accessibilityRole="button"
+                    accessibilityLabel={`כיתה ${g}`}
+                    accessibilityState={{ selected: grade === g }}
+                    onPress={() => setGrade(grade === g ? null : g)}
+                    style={[styles.grade, grade === g && [styles.gradeOn, edge(colors.yellowDark, 3)]]}>
+                    <Text style={[styles.gradeText, grade === g && { color: colors.yellowInk, fontFamily: font.extraBold }]}>{g}׳</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
             {canConfirm && (
               <Button title="השאלות טובות · בוחרים עולם" variant="go" big onPress={() => setChoosing(true)} />
             )}
@@ -431,6 +450,7 @@ const WORLD_LOOK: Record<string, { bg: string; edge: string }> = {
   unicorns: { bg: '#C084FC', edge: '#9333EA' },
   dinosaurs: { bg: '#2BA55E', edge: '#1C7A43' },
   animals: { bg: '#FF9F43', edge: '#D4731A' },
+  sea: { bg: '#0EA5E9', edge: '#0773A6' },
 };
 
 const STYLE_INFO: Record<string, { title: string; sub: string; icon: 'map' | 'list'; soft: string; ink: string }> = {
@@ -477,6 +497,11 @@ const styles = StyleSheet.create({
   wayTitle: { fontFamily: font.extraBold, fontSize: 17, color: colors.text },
   waySub: { fontFamily: font.regular, fontSize: 14, color: colors.muted },
   chooseBottom: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, ...WIDE },
+  grades: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
+  gradeLabel: { fontFamily: font.bold, fontSize: 15, color: colors.text, marginLeft: 4 },
+  grade: { flex: 1, height: 40, borderRadius: 12, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  gradeOn: { backgroundColor: colors.yellow, borderColor: colors.yellow },
+  gradeText: { fontFamily: font.bold, fontSize: 16, color: colors.text },
   thumbRow: { flexDirection: 'row-reverse', gap: 8, flexWrap: 'wrap' },
   pending: { paddingHorizontal: 16, paddingBottom: 6, ...WIDE },
   thumb: { width: 64, height: 64, borderRadius: 14, backgroundColor: colors.border },

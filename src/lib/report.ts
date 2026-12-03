@@ -6,6 +6,9 @@ export interface Answer {
   /** Right on the first try. */
   correct: boolean;
   tries: number;
+  /** The first answer chosen, and the right one. Missing in games from before they were reported. */
+  given?: string;
+  right?: string;
 }
 
 /** One finished game. */
@@ -28,6 +31,9 @@ export interface HardQuestion {
   q: string;
   wrong: number;
   asked: number;
+  /** The most recent wrong first answer, and the right one, when the game reported them. */
+  given?: string;
+  right?: string;
 }
 
 export interface Report {
@@ -56,6 +62,8 @@ export function parseAnswers(raw: unknown): Answer[] {
       topic: typeof a.topic === 'string' ? a.topic.trim().slice(0, 60) : '',
       correct: a.correct === true,
       tries,
+      ...(typeof a.given === 'string' && a.given.trim() ? { given: a.given.trim().slice(0, 120) } : {}),
+      ...(typeof a.right === 'string' && a.right.trim() ? { right: a.right.trim().slice(0, 120) } : {}),
     });
   }
   return out;
@@ -75,7 +83,13 @@ export function summarize(attempts: Attempt[], otherTopic = 'כללי'): Report 
 
       const q = questions.get(a.q) ?? { q: a.q, wrong: 0, asked: 0 };
       q.asked++;
-      if (!a.correct) q.wrong++;
+      if (!a.correct) {
+        q.wrong++;
+        if (a.given && a.right && a.given !== a.right) {
+          q.given = a.given;
+          q.right = a.right;
+        }
+      }
       questions.set(a.q, q);
     }
   }

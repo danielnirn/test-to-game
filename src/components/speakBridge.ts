@@ -2,8 +2,10 @@
  * Script injected into every game. It gives games two functions that work everywhere:
  * - window.speak(text, lang): read-aloud. Inside the native app it is routed to the device
  *   text-to-speech (Android WebView has no speechSynthesis); in a browser it uses speechSynthesis.
- * - window.reportAnswer(question, correct, topic): called on every answer; collected per question
- *   (right on the first try or not, and how many tries) for the parent's report.
+ * - window.reportAnswer(question, correct, topic, given, right): called on every answer; collected
+ *   per question (right on the first try or not, how many tries, and the first answer chosen next
+ *   to the right one) for the parent's report.
+ * - window.playerName: the child's name when the app knows it (a child who opened a play link).
  * - window.reportScore(correct, total): tells the app the result when the quiz ends, together with
  *   the collected answers. In a standalone offline file it does nothing.
  */
@@ -14,10 +16,13 @@ window.speak=function(text,lang){
   try{var u=new SpeechSynthesisUtterance(String(text));u.lang=lang;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}
 };
 var __answers=[];
-window.reportAnswer=function(q,ok,topic){
+window.reportAnswer=function(q,ok,topic,given,right){
   q=String(q).slice(0,200);
   for(var i=0;i<__answers.length;i++)if(__answers[i].q===q){__answers[i].tries++;return;}
-  if(__answers.length<100)__answers.push({q:q,topic:String(topic||'').slice(0,60),correct:!!ok,tries:1});
+  var a={q:q,topic:String(topic||'').slice(0,60),correct:!!ok,tries:1};
+  if(given!=null)a.given=String(given).slice(0,120);
+  if(right!=null)a.right=String(right).slice(0,120);
+  if(__answers.length<100)__answers.push(a);
 };
 window.reportScore=function(score,total){
   var msg={type:'score',score:Number(score),total:Number(total),answers:__answers};
@@ -29,10 +34,13 @@ window.reportScore=function(score,total){
 };
 </script>`;
 
-export function withSpeakBridge(html: string): string {
+export function withSpeakBridge(html: string, playerName?: string): string {
+  const name = playerName?.trim()
+    ? `<script>window.playerName=${JSON.stringify(playerName.trim().slice(0, 40)).replace(/</g, '\\u003c')};</script>`
+    : '';
   // Inside <head> so the document still starts with its doctype (standards mode).
   const head = html.match(/<head[^>]*>/i);
-  if (!head) return BRIDGE + html;
+  if (!head) return BRIDGE + name + html;
   const at = head.index! + head[0].length;
-  return html.slice(0, at) + BRIDGE + html.slice(at);
+  return html.slice(0, at) + BRIDGE + name + html.slice(at);
 }

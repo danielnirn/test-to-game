@@ -104,11 +104,19 @@ export default function ReportScreen() {
               <View style={[cardStyle, styles.card]}>
                 <Text style={[styles.section, rtl]}>שאלות שהיו קשות</Text>
                 {report.hard.map((q) => (
-                  <View key={q.q} style={[styles.topicRow, styles.hard]}>
-                    <Text style={[styles.topicName, rtl, { fontFamily: font.bold }]}>{ltrMath(q.q)}</Text>
-                    <Text style={styles.topicCount}>
-                      טעות {q.wrong}/{q.asked}
-                    </Text>
+                  <View key={q.q} style={[styles.hard, { gap: 4 }]}>
+                    <View style={styles.topicRow}>
+                      <Text style={[styles.topicName, rtl, { fontFamily: font.bold }]}>{ltrMath(q.q)}</Text>
+                      <Text style={styles.topicCount}>
+                        טעות {q.wrong}/{q.asked}
+                      </Text>
+                    </View>
+                    {q.given && q.right && (
+                      <Text style={[styles.topicCount, rtl]}>
+                        ענו <Text style={{ color: colors.orange, fontFamily: font.bold }}>{ltrMath(q.given)}</Text>
+                        {' · '}נכון <Text style={{ color: colors.greenDark, fontFamily: font.bold }}>{ltrMath(q.right)}</Text>
+                      </Text>
+                    )}
                   </View>
                 ))}
               </View>

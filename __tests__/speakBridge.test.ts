@@ -30,6 +30,23 @@ describe('game bridge', () => {
     ]);
   });
 
+  it('keeps the first answer chosen next to the right one', () => {
+    const { win, posted } = loadBridge();
+    win.reportAnswer('13 − 5 = ?', false, 'חיסור', '9', '8');
+    win.reportAnswer('13 − 5 = ?', true, 'חיסור', '8', '8');
+    win.reportScore(0, 1);
+    expect(posted[0].answers).toEqual([{ q: '13 − 5 = ?', topic: 'חיסור', correct: false, tries: 2, given: '9', right: '8' }]);
+  });
+
+  it("gives the game the child's name, safely", () => {
+    const html = withSpeakBridge('<html><head></head></html>', ' יואב</script> ');
+    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    const win: any = {};
+    new Function('window', scripts[1])(win);
+    expect(win.playerName).toBe('יואב</script>');
+    expect(withSpeakBridge('<html><head></head></html>', '  ')).not.toContain('playerName');
+  });
+
   it('starts a clean list for the next round', () => {
     const { win, posted } = loadBridge();
     win.reportAnswer('a', true, 't');
