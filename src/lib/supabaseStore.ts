@@ -44,6 +44,15 @@ export function createSupabaseStore(client: SupabaseClient): DataStore {
     return id;
   }
 
+  async function invokePaypal(body: object, failure: string) {
+    const { data, error } = await client.functions.invoke('paypal', { body });
+    if (error) {
+      if (error instanceof FunctionsHttpError) throw new Error((await error.context.json().catch(() => null))?.error ?? failure);
+      throw new ConnectionError();
+    }
+    return data;
+  }
+
   return {
     async listMine() {
       const { data, error } = await client
@@ -157,6 +166,16 @@ export function createSupabaseStore(client: SupabaseClient): DataStore {
     async sendFeedback(rating, text) {
       const { error } = await client.from('feedback').insert({ rating, text: text.trim().slice(0, 2000) });
       if (error) throw new Error('שליחת חוות הדעת נכשלה');
+    },
+
+    async startPurchase(packId, returnUrl) {
+      const data = await invokePaypal({ action: 'create', pack: packId, returnUrl }, 'פתיחת התשלום נכשלה, נסו שוב');
+      return data.url as string;
+    },
+
+    async finishPurchase(orderId) {
+      const data = await invokePaypal({ action: 'capture', orderId }, 'אישור התשלום נכשל, נסו שוב');
+      return Number(data.tests) || 0;
     },
 
     async quota() {

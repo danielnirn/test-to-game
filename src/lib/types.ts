@@ -130,4 +130,8 @@ export interface DataStore {
   listAttempts(testId: string): Promise<Attempt[]>;
   /** A parent's feedback on the app: 1-5 stars and optional words. */
   sendFeedback(rating: number, text: string): Promise<void>;
+  /** Opens a PayPal order for a pack and returns PayPal's payment page; the parent comes back to `returnUrl`. */
+  startPurchase(packId: string, returnUrl: string): Promise<string>;
+  /** After PayPal sends the parent back: takes the payment and returns the games added (0 if added before). */
+  finishPurchase(orderId: string): Promise<number>;
 }

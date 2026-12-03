@@ -1,32 +1,59 @@
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Background, cardStyle, colors, edge, font, Icon, IconButton, IconName, Mascot, rtl } from '../components/ui';
+import { Background, cardStyle, colors, edge, font, Icon, IconButton, Mascot, rtl } from '../components/ui';
+import { PACKS } from '../lib/packs';
+import { store } from '../lib/store';
 
-interface Pack {
-  id: string;
-  tests: number;
-  /** Price in shekels. */
-  price: number;
-  icon: IconName;
-  badge?: string;
+/** Where the web version of the app lives, for PayPal's return link from the native app. */
+const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://danielnirn.github.io/test-to-game';
+
+function shopUrl(): string {
+  // On the web, this screen's own address: it has the site's base path on GitHub Pages and none locally.
+  return Platform.OS === 'web' ? window.location.origin + window.location.pathname : `${WEB_URL}/shop`;
 }
-
-const PACKS: Pack[] = [
-  { id: 'pack-5', tests: 5, price: 9, icon: 'star' },
-  { id: 'pack-15', tests: 15, price: 19, icon: 'backpack' },
-  { id: 'pack-30', tests: 30, price: 32, icon: 'trophy', badge: 'הכי משתלם' },
-  { id: 'pack-60', tests: 60, price: 59, icon: 'bag' },
-];
 
 const PERKS = ['כל העולמות וכל סוגי המשחק', 'דוח התקדמות אחרי כל משחק', 'שליחה לכמה ילדים בלי הגבלה'];
 
-/** Where a parent buys more games. Payment is not connected yet, so buying only shows a notice. */
+/** Where a parent buys more games, paying on PayPal's page; PayPal sends them back here with the order. */
 export default function Shop() {
   const router = useRouter();
-  const [notice, setNotice] = useState(false);
+  const { token, cancelled } = useLocalSearchParams<{ token?: string; cancelled?: string }>();
+  const [notice, setNotice] = useState<{ text: string; ok?: boolean } | null>(null);
+  /** The pack being opened on PayPal, or 'finish' while taking a payment PayPal sent back. */
+  const [busy, setBusy] = useState<string | null>(token && !cancelled ? 'finish' : null);
+  const handled = useRef<string | null>(null);
+
+  // Back from PayPal: take the payment once. A refresh asks again, and the server credits an order only once.
+  useEffect(() => {
+    if (!token || handled.current === token) return;
+    handled.current = token;
+    (cancelled ? Promise.resolve(null) : store.finishPurchase(token))
+      .then((tests) =>
+        setNotice(
+          tests === null
+            ? { text: 'התשלום בוטל, לא חויבתם.' }
+            : { ok: true, text: tests ? `תודה! נוספו ${tests} משחקים למכסה שלכם 🎉` : 'התשלום הזה כבר נקלט 👍' },
+        ),
+      )
+      .catch((e) => setNotice({ text: e instanceof Error ? e.message : 'אישור התשלום נכשל' }))
+      .finally(() => setBusy(null));
+  }, [token, cancelled]);
+
+  async function buy(packId: string) {
+    setNotice(null);
+    setBusy(packId);
+    try {
+      const url = await store.startPurchase(packId, shopUrl());
+      if (Platform.OS === 'web') window.location.assign(url);
+      else await Linking.openURL(url);
+    } catch (e) {
+      setNotice({ text: e instanceof Error ? e.message : 'פתיחת התשלום נכשלה' });
+    }
+    setBusy(null);
+  }
 
   return (
     <Background>
@@ -37,10 +64,16 @@ export default function Shop() {
         <ScrollView contentContainerStyle={[styles.content, styles.wide]}>
           <View style={styles.hero}>
             <Mascot size={110} />
-            <Text style={styles.title}>עוד מבחנים</Text>
-            <Text style={styles.subtitle}>בוחרים חבילה, וממשיכים ליצור משחקים לכל מבחן שמגיע.</Text>
+            <Text style={styles.title}>עוד משחקים</Text>
+            <Text style={styles.subtitle}>בוחרים חבילה, וממשיכים ליצור משחקים לכל נושא שצריך לתרגל.</Text>
           </View>
 
+          {busy === 'finish' && <ActivityIndicator color={colors.blue} />}
+          {notice && (
+            <View style={[cardStyle, styles.notice, notice.ok && { backgroundColor: '#E7F8EE' }]}>
+              <Text style={[rtl, styles.noticeText]}>{notice.text}</Text>
+            </View>
+          )}
           {PACKS.map((p) => {
             const hot = !!p.badge;
             return (
@@ -54,21 +87,16 @@ export default function Shop() {
                   <Icon name={p.icon} size={38} color={hot ? colors.yellow : '#0773A6'} />
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={[styles.packTitle, rtl, hot && { color: '#fff' }]}>{p.tests} מבחנים</Text>
-                  <Text style={[styles.packMeta, rtl, hot && { color: 'rgba(255,255,255,0.92)' }]}>{Number((p.price / p.tests).toFixed(1))} ₪ למבחן</Text>
+                  <Text style={[styles.packTitle, rtl, hot && { color: '#fff' }]}>{p.tests} משחקים</Text>
+                  <Text style={[styles.packMeta, rtl, hot && { color: 'rgba(255,255,255,0.92)' }]}>{Number((p.price / p.tests).toFixed(1))} ₪ למשחק</Text>
                 </View>
-                <Pressable accessibilityRole="button" accessibilityLabel={`קנייה של ${p.tests} מבחנים ב-${p.price} ₪`} onPress={() => setNotice(true)} style={[styles.price, edge(colors.yellowDark, 5)]}>
-                  <Text style={styles.priceText}>{p.price} ₪</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={`קנייה של ${p.tests} משחקים ב-${p.price} ₪`} disabled={!!busy} onPress={() => buy(p.id)} style={[styles.price, edge(colors.yellowDark, 5)]}>
+                  {busy === p.id ? <ActivityIndicator color={colors.yellowInk} /> : <Text style={styles.priceText}>{p.price} ₪</Text>}
                 </Pressable>
               </View>
             );
           })}
 
-          {notice && (
-            <View style={[cardStyle, styles.notice]}>
-              <Text style={[rtl, styles.noticeText]}>התשלום ייפתח בקרוב 🙏</Text>
-            </View>
-          )}
 
           <View style={styles.perks}>
             <Text style={[styles.perksTitle, rtl]}>בכל חבילה</Text>
@@ -81,7 +109,7 @@ export default function Shop() {
               </View>
             ))}
           </View>
-          <Text style={styles.small}>תשלום חד-פעמי, בלי מנוי. המבחנים שקניתם נשארים שלכם.</Text>
+          <Text style={styles.small}>תשלום חד-פעמי ב-PayPal, בלי מנוי. המשחקים שקניתם נשארים שלכם.</Text>
         </ScrollView>
       </SafeAreaView>
     </Background>
