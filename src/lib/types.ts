@@ -128,4 +128,6 @@ export interface DataStore {
   submitAttempt(code: string, playerName: string, score: Score, answers: Answer[]): Promise<void>;
   /** Finished games of a test I created, newest first. */
   listAttempts(testId: string): Promise<Attempt[]>;
+  /** A parent's feedback on the app: 1-5 stars and optional words. */
+  sendFeedback(rating: number, text: string): Promise<void>;
 }

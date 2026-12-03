@@ -1,0 +1,28 @@
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+import { getFeedbackPrompt, setFeedbackPrompt, shouldAskFeedback } from '../src/lib/feedback';
+import { createLocalStore, KV } from '../src/lib/localStore';
+
+describe('feedback prompt', () => {
+  it('asks once a game was played, and never after it was sent or closed', () => {
+    expect(shouldAskFeedback('open', true)).toBe(true);
+    expect(shouldAskFeedback('open', false)).toBe(false);
+    expect(shouldAskFeedback('sent', true)).toBe(false);
+    expect(shouldAskFeedback('dismissed', true)).toBe(false);
+  });
+
+  it('remembers the answer on this device', async () => {
+    expect(await getFeedbackPrompt()).toBe('open');
+    await setFeedbackPrompt('dismissed');
+    expect(await getFeedbackPrompt()).toBe('dismissed');
+  });
+
+  it('keeps feedback in the demo store, trimmed', async () => {
+    const map = new Map<string, string>();
+    const kv: KV = { getItem: async (k) => map.get(k) ?? null, setItem: async (k, v) => void map.set(k, v) };
+    await createLocalStore(kv).sendFeedback(5, '  מעולה  ');
+    expect(JSON.parse(map.get('ttg.feedback')!)).toEqual([expect.objectContaining({ rating: 5, text: 'מעולה' })]);
+  });
+});

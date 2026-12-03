@@ -15,8 +15,10 @@ interface Pack {
 }
 
 const PACKS: Pack[] = [
-  { id: 'pack-10', tests: 10, price: 25, icon: 'backpack' },
-  { id: 'pack-30', tests: 30, price: 59, icon: 'trophy', badge: 'הכי משתלם' },
+  { id: 'pack-5', tests: 5, price: 9, icon: 'star' },
+  { id: 'pack-15', tests: 15, price: 19, icon: 'backpack' },
+  { id: 'pack-30', tests: 30, price: 32, icon: 'trophy', badge: 'הכי משתלם' },
+  { id: 'pack-60', tests: 60, price: 59, icon: 'bag' },
 ];
 
 const PERKS = ['כל העולמות וכל סוגי המשחק', 'דוח התקדמות אחרי כל משחק', 'שליחה לכמה ילדים בלי הגבלה'];

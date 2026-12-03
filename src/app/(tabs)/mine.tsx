@@ -2,8 +2,10 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
-import { APP_NAME, Background, Button, cardStyle, colors, font, Icon, IconName, rtl, ScreenHeader, TestCard } from '../../components/ui';
+import { FeedbackForm } from '../../components/FeedbackForm';
+import { APP_NAME, Background, Button, cardStyle, colors, font, Icon, IconName, Mascot, rtl, ScreenHeader, TestCard } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { getFeedbackPrompt, setFeedbackPrompt, shouldAskFeedback } from '../../lib/feedback';
 import { ltrMath } from '../../lib/bidi';
 import { kidLink } from '../../lib/kidLink';
 import { getScores, Scores } from '../../lib/scores';
@@ -25,6 +27,10 @@ export default function Mine() {
   const [menuId, setMenuId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const menuTest = mine.find((t) => t.id === menuId);
+  /** The one-time "how was it?" card, the feedback form opened from the link, and the thank-you line. */
+  const [askFeedback, setAskFeedback] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [thanks, setThanks] = useState(false);
 
   function closeMenu() {
     setMenuId(null);
@@ -37,10 +43,23 @@ export default function Mine() {
         setMine(m);
         setShared(s);
         setScores(sc);
+        askOnce(m, sc).then(setAskFeedback, () => setAskFeedback(false));
       })
       .catch(() => setMessage('טעינת המבחנים נכשלה'));
   }, []);
   useFocusEffect(load);
+
+  function feedbackSent() {
+    setFeedbackPrompt('sent');
+    setAskFeedback(false);
+    setFeedbackOpen(false);
+    setThanks(true);
+  }
+
+  function dismissFeedback() {
+    setFeedbackPrompt('dismissed');
+    setAskFeedback(false);
+  }
   useFocusEffect(useCallback(() => () => router.setParams({ new: undefined }), [router]));
 
   async function run(action: () => Promise<unknown>, failure: string) {
@@ -76,6 +95,23 @@ export default function Mine() {
     <Background>
       <ScreenHeader title="המבחנים שלי" />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
+        {askFeedback && (
+          <View style={[cardStyle, styles.feedbackCard]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="סגירה" hitSlop={8} onPress={dismissFeedback} style={styles.feedbackClose}>
+              <Icon name="close" size={18} color={colors.muted} />
+            </Pressable>
+            <View style={styles.feedbackHead}>
+              <Mascot size={56} />
+              <Text style={[styles.feedbackTitle, rtl, { flex: 1 }]}>איך היה המשחק? נשמח לשמוע</Text>
+            </View>
+            <FeedbackForm onSent={feedbackSent} />
+          </View>
+        )}
+        {thanks && (
+          <View style={[cardStyle, styles.emptyCard]}>
+            <Text style={styles.empty}>תודה! קיבלנו את חוות הדעת 💜</Text>
+          </View>
+        )}
         {mine.length === 0 && (
           <View style={[cardStyle, styles.emptyCard]}>
             <Text style={styles.empty}>עדיין לא יצרתם מבחנים. לחצו על &quot;מבחן חדש&quot; למטה כדי ליצור את הראשון.</Text>
@@ -132,7 +168,20 @@ export default function Mine() {
           <Text style={[styles.small, rtl, { flex: 1 }]}>{user?.name}</Text>
           <Button title="התנתקות" variant="soft" onPress={signOut} />
         </View>
+        <Pressable accessibilityRole="button" onPress={() => setFeedbackOpen(true)} style={styles.feedbackLink}>
+          <Text style={styles.reportText}>חוות דעת על האפליקציה</Text>
+        </Pressable>
       </ScrollView>
+
+      <Modal visible={feedbackOpen} transparent animationType="fade" onRequestClose={() => setFeedbackOpen(false)}>
+        <Pressable style={styles.sheetBackdrop} onPress={() => setFeedbackOpen(false)}>
+          <Pressable style={[styles.sheet, { gap: 12 }]} onPress={() => {}}>
+            <Text style={[styles.sheetTitle, rtl]}>חוות דעת על האפליקציה</Text>
+            <FeedbackForm onSent={feedbackSent} />
+            <Button title="סגירה" variant="soft" big onPress={() => setFeedbackOpen(false)} />
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <Modal visible={!!menuTest} transparent animationType="fade" onRequestClose={closeMenu}>
         <Pressable style={styles.sheetBackdrop} onPress={closeMenu}>
@@ -185,6 +234,18 @@ export default function Mine() {
   );
 }
 
+/** Whether to show the feedback card: once, after one of my games was played here or by the child from a link. */
+async function askOnce(games: Test[], sc: Scores): Promise<boolean> {
+  const prompt = await getFeedbackPrompt();
+  if (prompt !== 'open' || games.length === 0) return false;
+  let played = games.some((t) => sc[t.id]);
+  if (!played) {
+    const attempts = await Promise.all(games.slice(0, 3).map((t) => store.listAttempts(t.id).catch(() => [])));
+    played = attempts.some((a) => a.length > 0);
+  }
+  return shouldAskFeedback(prompt, played);
+}
+
 function MenuItem({ label, icon, onPress, danger }: { label: string; icon: IconName; onPress: () => void; danger?: boolean }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.menuItem, pressed && { opacity: 0.6 }]}>
@@ -215,5 +276,10 @@ const styles = StyleSheet.create({
   codeRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   codeInput: { flex: 1, borderWidth: 2, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 16, height: 46, fontSize: 16, fontFamily: font.regular, backgroundColor: colors.card, color: colors.text, marginBottom: 4 },
   message: { color: colors.danger, fontSize: 14, fontFamily: font.regular },
+  feedbackCard: { padding: 16, gap: 12, marginBottom: 16 },
+  feedbackHead: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingLeft: 24 },
+  feedbackTitle: { fontSize: 18, fontFamily: font.black, color: colors.text },
+  feedbackClose: { position: 'absolute', top: 12, left: 12, zIndex: 1 },
+  feedbackLink: { alignItems: 'center', paddingVertical: 14 },
   userRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, marginTop: 18 },
 });

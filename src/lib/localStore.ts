@@ -12,6 +12,7 @@ const TESTS_KEY = 'ttg.tests';
 const SHARED_KEY = 'ttg.shared';
 const CREATED_KEY = 'ttg.created';
 const ATTEMPTS_KEY = 'ttg.attempts';
+const FEEDBACK_KEY = 'ttg.feedback';
 const LOCAL_USER = 'local';
 
 function withoutHtml(t: Test): Test {
@@ -113,6 +114,11 @@ export function createLocalStore(kv: KV): DataStore {
 
     async listAttempts(testId) {
       return (await read<Record<string, Attempt[]>>(ATTEMPTS_KEY, {}))[testId] ?? [];
+    },
+
+    async sendFeedback(rating, text) {
+      const all = await read<{ rating: number; text: string; createdAt: string }[]>(FEEDBACK_KEY, []);
+      await kv.setItem(FEEDBACK_KEY, JSON.stringify([...all, { rating, text: text.trim().slice(0, 2000), createdAt: new Date().toISOString() }]));
     },
 
     async deleteTest(id) {
