@@ -154,19 +154,30 @@ const SUBJECT_STYLE: Record<Subject, { gradient: readonly [string, string]; icon
   other: { gradient: ['#FCD25A', '#F0A31A'], emoji: '⭐' },
 };
 
-/** Colourful subject card for a game, with its best score and a play button. */
+/**
+ * Colourful subject card for a game, with its best score and a play button.
+ * With `onMenu` the header stays calm: a ⋮ button and the score only, and the actions are the
+ * caller's, in `children`.
+ */
 export function TestCard({
   test,
   score,
   onPlay,
+  onMenu,
   children,
 }: {
   test: Test;
   score?: Score;
   onPlay: () => void;
+  onMenu?: () => void;
   children?: ReactNode;
 }) {
   const s = SUBJECT_STYLE[test.subject] ?? SUBJECT_STYLE.other;
+  const badge = (
+    <View style={styles.badge}>
+      <Text style={styles.badgeText}>{score ? `⭐ ציון ${score.score}/${score.total}` : 'עוד לא שיחקו'}</Text>
+    </View>
+  );
   return (
     <View style={[styles.testCard, shadow]}>
       <LinearGradient colors={s.gradient} style={styles.testTop}>
@@ -183,13 +194,21 @@ export function TestCard({
             {SUBJECT_LABELS[test.subject] ?? SUBJECT_LABELS.other}
             {test.grade ? ` · כיתה ${test.grade}` : ''}
           </Text>
-          <View style={styles.testRow}>
-            <Button title="לשחק!" variant="go" onPress={onPlay} />
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{score ? `⭐ ציון ${score.score}/${score.total}` : 'עוד לא שיחקו'}</Text>
+          {!onMenu && (
+            <View style={styles.testRow}>
+              <Button title="לשחק!" variant="go" onPress={onPlay} />
+              {badge}
             </View>
-          </View>
+          )}
         </View>
+        {onMenu && (
+          <View style={styles.testSide}>
+            <Pressable accessibilityRole="button" accessibilityLabel="עוד פעולות" onPress={onMenu} hitSlop={10} style={styles.menuBtn}>
+              <Text style={styles.menuDots}>⋮</Text>
+            </Pressable>
+            {badge}
+          </View>
+        )}
       </LinearGradient>
       {children && <View style={styles.testFooter}>{children}</View>}
     </View>
@@ -213,5 +232,8 @@ const styles = StyleSheet.create({
   testRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, marginTop: 2, flexWrap: 'wrap' },
   badge: { backgroundColor: 'rgba(255,255,255,0.28)', borderRadius: 9999, paddingHorizontal: 12, paddingVertical: 6 },
   badgeText: { fontFamily: font.medium, fontSize: 13, color: '#fff' },
-  testFooter: { padding: 14 },
+  testSide: { alignSelf: 'stretch', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
+  menuBtn: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  menuDots: { fontSize: 24, lineHeight: 28, color: '#fff', fontFamily: font.bold },
+  testFooter: { padding: 18 },
 });

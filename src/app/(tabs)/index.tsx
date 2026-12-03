@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   Image,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -53,6 +54,8 @@ export default function Create() {
   const [quota, setQuota] = useState<Quota | null>(null);
   const [style, setStyle] = useState(GAME_STYLES[0].id);
   const [theme, setTheme] = useState(GAME_THEMES[0].id);
+  /** The second step of approving a game: choosing how it looks. */
+  const [choosing, setChoosing] = useState(false);
 
   const refreshQuota = useCallback(() => {
     store.quota().then(setQuota).catch(() => setQuota(null));
@@ -211,43 +214,12 @@ export default function Create() {
                   <Mascot />
                   <View style={[styles.bubble, styles.assistant, shadow]}>
                     <Text style={[styles.bubbleText, rtl]}>
-                      {b.preview ? 'מעולה! הנה השאלות שהכנתי. רוצים להוסיף או לשנות משהו?' : b.text}
+                      {b.preview ? 'מעולה! הנה השאלות שהכנתי. רוצים לשנות משהו? כתבו לי.' : b.text}
                     </Text>
                   </View>
                 </View>
                 {b.preview && (
-                  <View style={[cardStyle, styles.preview]}>
-                    <Text style={[styles.previewTitle, rtl]}>{b.preview.title}</Text>
-                    {b.preview.questions.map((q, qi) => (
-                      <View key={qi} style={[styles.question, qi > 0 && styles.questionBorder]}>
-                        <Text style={[styles.questionText, rtl]}>
-                          <Text style={{ fontFamily: font.bold }}>שאלה {qi + 1}: </Text>
-                          {ltrMath(q.q)}
-                        </Text>
-                        {q.options.map((o, oi) => (
-                          <Text key={oi} style={[styles.option, rtl]}>
-                            {LETTERS[oi] ?? oi + 1}׳ {ltrMath(o)}
-                          </Text>
-                        ))}
-                      </View>
-                    ))}
-                  </View>
-                )}
-                {b.preview && canConfirm && i === bubbles.length - 1 && (
-                  <View style={[cardStyle, styles.choices]}>
-                    <Text style={[styles.choiceTitle, rtl]}>איזה משחק זה יהיה?</Text>
-                    <View style={styles.chipRow}>
-                      {GAME_STYLES.map((o) => (
-                        <Chip key={o.id} label={o.label} selected={style === o.id} onPress={() => setStyle(o.id)} />
-                      ))}
-                    </View>
-                    <Text style={[styles.choiceTitle, rtl]}>ובאיזה עיצוב?</Text>
-                    <View style={styles.chipRow}>
-                      {GAME_THEMES.map((o) => (
-                        <Chip key={o.id} label={o.label} selected={theme === o.id} onPress={() => setTheme(o.id)} />
-                      ))}
-                    </View>
-                  </View>
+                  <QuestionList preview={b.preview} />
                 )}
                 {b.test && (
                   <View style={[cardStyle, styles.ready]}>
@@ -303,12 +275,7 @@ export default function Create() {
         ) : (
           <View style={styles.bottom}>
             {canConfirm && (
-              <Button
-                title="אישור ויצירת המשחק! 🎉"
-                variant="go"
-                big
-                onPress={() => ask([...bubbles, { role: 'user', text: CONFIRM_TEXT }], true)}
-              />
+              <Button title="השאלות טובות, ממשיכים ←" variant="go" big onPress={() => setChoosing(true)} />
             )}
             <View style={styles.inputRow}>
               <Pressable accessibilityLabel="שליחה" onPress={send} disabled={!!busy} style={[styles.send, shadow, busy && { opacity: 0.5 }]}>
@@ -319,7 +286,7 @@ export default function Create() {
                   style={[styles.input, rtl, NO_OUTLINE]}
                   value={text}
                   onChangeText={setText}
-                  placeholder={canConfirm ? 'רוצים לשנות משהו? כתבו כאן...' : 'הקלידו כאן...'}
+                  placeholder={canConfirm ? 'לשינויים כתבו כאן...' : 'הקלידו כאן...'}
                   placeholderTextColor={colors.muted}
                   multiline
                   rows={1}
@@ -338,7 +305,70 @@ export default function Create() {
           </View>
         )}
       </KeyboardAvoidingView>
+
+      <Modal visible={choosing} transparent animationType="fade" onRequestClose={() => setChoosing(false)}>
+        <Pressable style={styles.sheetBackdrop} onPress={() => setChoosing(false)}>
+          <Pressable style={styles.sheet} onPress={() => {}}>
+            <Text style={styles.sheetTitle}>איך המשחק ייראה?</Text>
+            <Text style={[styles.choiceTitle, rtl]}>סוג המשחק</Text>
+            <View style={styles.chipRow}>
+              {GAME_STYLES.map((o) => (
+                <Chip key={o.id} label={o.label} selected={style === o.id} onPress={() => setStyle(o.id)} />
+              ))}
+            </View>
+            <Text style={[styles.choiceTitle, rtl]}>עיצוב</Text>
+            <View style={styles.chipRow}>
+              {GAME_THEMES.map((o) => (
+                <Chip key={o.id} label={o.label} selected={theme === o.id} onPress={() => setTheme(o.id)} />
+              ))}
+            </View>
+            <Button
+              title="צרו את המשחק! 🎉"
+              variant="go"
+              big
+              style={{ marginTop: 6 }}
+              onPress={() => {
+                setChoosing(false);
+                ask([...bubbles, { role: 'user', text: CONFIRM_TEXT }], true);
+              }}
+            />
+            <Button title="חזרה לשאלות" variant="soft" big onPress={() => setChoosing(false)} />
+          </Pressable>
+        </Pressable>
+      </Modal>
     </Background>
+  );
+}
+
+/** How many questions the short view of a proposal shows. */
+const SHORT = 3;
+
+/** The proposed questions: a short list at first, the full questions and answers on request. */
+function QuestionList({ preview }: { preview: GamePreview }) {
+  const [open, setOpen] = useState(false);
+  const count = preview.questions.length;
+  return (
+    <View style={[cardStyle, styles.preview]}>
+      <Text style={[styles.previewTitle, rtl]}>{preview.title}</Text>
+      <Text style={[styles.previewCount, rtl]}>{count} שאלות</Text>
+      {(open ? preview.questions : preview.questions.slice(0, SHORT)).map((q, qi) => (
+        <View key={qi} style={[styles.question, styles.questionBorder]}>
+          <Text style={[styles.questionText, rtl]} numberOfLines={open ? undefined : 1}>
+            <Text style={{ fontFamily: font.bold }}>{qi + 1}. </Text>
+            {ltrMath(q.q)}
+          </Text>
+          {open &&
+            q.options.map((o, oi) => (
+              <Text key={oi} style={[styles.option, rtl]}>
+                {LETTERS[oi] ?? oi + 1}׳ {ltrMath(o)}
+              </Text>
+            ))}
+        </View>
+      ))}
+      <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} style={styles.more}>
+        <Text style={styles.moreText}>{open ? 'תצוגה מקוצרת ▴' : `כל ${count} השאלות והתשובות ▾`}</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -362,17 +392,22 @@ const styles = StyleSheet.create({
   assistantRow: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 8 },
   bubble: { borderRadius: 22, paddingVertical: 12, paddingHorizontal: 15, gap: 8 },
   assistant: { flexShrink: 1, backgroundColor: colors.aiBubble, borderTopRightRadius: 6 },
-  user: { alignSelf: 'flex-start', maxWidth: '82%', backgroundColor: colors.parentBubble, borderTopLeftRadius: 6 },
+  user: { alignSelf: 'flex-end', maxWidth: '82%', backgroundColor: colors.parentBubble, borderTopRightRadius: 6 },
   busy: { flexDirection: 'row-reverse', alignItems: 'center' },
   bubbleText: { fontSize: 16, lineHeight: 24, fontFamily: font.medium, color: '#fff' },
   preview: { padding: 16 },
-  previewTitle: { fontFamily: font.bold, fontSize: 17, color: colors.text, marginBottom: 6 },
+  previewTitle: { fontFamily: font.bold, fontSize: 17, color: colors.text },
+  previewCount: { fontFamily: font.regular, fontSize: 13, color: colors.muted, marginBottom: 6 },
+  more: { alignSelf: 'center', marginTop: 4, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 9999, backgroundColor: colors.blueSoft },
+  moreText: { fontFamily: font.bold, fontSize: 14, color: colors.blue },
+  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(30,58,95,0.55)', justifyContent: 'flex-end' },
+  sheet: { width: '100%', maxWidth: 600, alignSelf: 'center', backgroundColor: colors.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: 26, gap: 10 },
+  sheetTitle: { fontFamily: font.extraBold, fontSize: 21, color: colors.text, textAlign: 'center', marginBottom: 4 },
   question: { paddingVertical: 10, gap: 3 },
   questionBorder: { borderTopWidth: 1, borderColor: colors.border },
   questionText: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: colors.text },
   option: { fontFamily: font.regular, fontSize: 14, lineHeight: 21, color: colors.muted },
   ready: { padding: 14, gap: 10 },
-  choices: { padding: 14, gap: 10 },
   choiceTitle: { fontFamily: font.bold, fontSize: 15, color: colors.text },
   chipRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
   chip: { borderRadius: 9999, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card, paddingVertical: 8, paddingHorizontal: 14 },

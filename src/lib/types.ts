@@ -54,7 +54,7 @@ export interface GameOptions {
 }
 
 export const GAME_STYLES = [
-  { id: 'adventure', label: '🎮 משחק הרפתקה' },
+  { id: 'adventure', label: '🧭 משחק הרפתקה' },
   { id: 'quiz', label: '📝 שאלון אמריקאי' },
 ];
 

@@ -2,7 +2,7 @@ import { Rubik_400Regular, Rubik_500Medium, Rubik_700Bold, Rubik_800ExtraBold, u
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { ActivityIndicator, I18nManager, View } from 'react-native';
+import { ActivityIndicator, I18nManager, Platform, View } from 'react-native';
 
 import { colors } from '../components/ui';
 import { AuthProvider, useAuth } from '../lib/auth';
@@ -44,7 +44,31 @@ function Gate() {
   );
 }
 
+/**
+ * Mobile browsers open the keyboard over the page and scroll the page to reach the input, which
+ * moves the whole app. Keeping the app exactly as tall as the visible area avoids the jump.
+ */
+function useFitVisibleArea() {
+  useEffect(() => {
+    const viewport = Platform.OS === 'web' ? window.visualViewport : null;
+    const root = Platform.OS === 'web' ? document.getElementById('root') : null;
+    if (!viewport || !root) return;
+    const fit = () => {
+      root.style.height = `${viewport.height}px`;
+      window.scrollTo(0, 0);
+    };
+    fit();
+    viewport.addEventListener('resize', fit);
+    viewport.addEventListener('scroll', fit);
+    return () => {
+      viewport.removeEventListener('resize', fit);
+      viewport.removeEventListener('scroll', fit);
+    };
+  }, []);
+}
+
 export default function RootLayout() {
+  useFitVisibleArea();
   return (
     <AuthProvider>
       <StatusBar style="dark" />
