@@ -65,8 +65,8 @@ export default function Login() {
           </View>
 
           <View style={styles.sheet}>
-            <Text style={styles.hello}>מבחן בבית? הופכים אותו להרפתקה.</Text>
-            <Text style={styles.pitch}>מצלמים דף עבודה או כותבים נושא. תוך דקה או שתיים הילד יוצא למסע, צובר כוכבים ולומד, ואתם רואים איפה כדאי לחזק.</Text>
+            <Text style={styles.hello}>דף עבודה? הופכים אותו למשחק.</Text>
+            <Text style={styles.pitch}>לפני מבחן, לחיזוק נושא או סתם לתרגל בכיף: מצלמים דף עבודה או כותבים נושא, ותוך דקה או שתיים הילד יוצא למסע, צובר כוכבים ולומד. ואתם רואים איפה כדאי לחזק.</Text>
             <Button
               title={demoMode ? 'כניסה במצב דמו' : 'כניסה עם Google'}
               icon={demoMode ? undefined : 'google'}

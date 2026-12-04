@@ -88,7 +88,7 @@ export function createLocalStore(kv: KV): DataStore {
 
     async redeemShare(code) {
       const test = (await readTests()).find((t) => t.shareCode === code.trim().toUpperCase());
-      if (!test) throw new Error('לא נמצא מבחן עם הקוד הזה');
+      if (!test) throw new Error('לא נמצא משחק עם הקוד הזה');
       const ids = await readShared();
       if (!ids.includes(test.id)) await kv.setItem(SHARED_KEY, JSON.stringify([...ids, test.id]));
       return withoutHtml(test);
@@ -100,7 +100,7 @@ export function createLocalStore(kv: KV): DataStore {
 
     async submitAttempt(code, playerName, score, answers) {
       const test = await this.getTestByCode(code);
-      if (!test) throw new Error('לא נמצא מבחן עם הקוד הזה');
+      if (!test) throw new Error('לא נמצא משחק עם הקוד הזה');
       const attempt: Attempt = {
         id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         playerName: playerName.trim() || 'ילד/ה',

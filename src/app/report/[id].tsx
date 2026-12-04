@@ -55,7 +55,7 @@ export default function ReportScreen() {
         ) : attempts.length === 0 ? (
           <View style={[cardStyle, styles.card, styles.wide, styles.alone]}>
             <Text style={[styles.note, rtl]}>
-              עדיין אין תוצאות. שלחו לילד קישור למשחק מהמסך &quot;המבחנים שלי&quot;, או שחקו יחד במכשיר הזה, והתוצאות יופיעו כאן.
+              עדיין אין תוצאות. שלחו לילד קישור למשחק מהמסך &quot;המשחקים שלי&quot;, או שחקו יחד במכשיר הזה, והתוצאות יופיעו כאן.
             </Text>
           </View>
         ) : (

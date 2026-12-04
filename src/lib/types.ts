@@ -95,7 +95,7 @@ export interface Quota {
 
 export class QuotaError extends Error {
   constructor() {
-    super('הגעתם למכסת המבחנים שלכם');
+    super('הגעתם למכסת המשחקים שלכם');
     this.name = 'QuotaError';
   }
 }

@@ -24,8 +24,8 @@ export default function TabsLayout() {
         tabBarStyle: { backgroundColor: colors.card, borderTopColor: '#E2E0F5', height: 76 + bottom, paddingTop: 8, paddingBottom: 8 + bottom },
       }}>
       <Tabs.Screen name="library" options={{ title: 'מאגר מוכן', tabBarIcon: icon('library') }} />
-      <Tabs.Screen name="index" options={{ title: 'מבחן חדש', tabBarIcon: icon('plus') }} />
-      <Tabs.Screen name="mine" options={{ title: 'המבחנים שלי', tabBarIcon: icon('starSolid') }} />
+      <Tabs.Screen name="index" options={{ title: 'משחק חדש', tabBarIcon: icon('plus') }} />
+      <Tabs.Screen name="mine" options={{ title: 'המשחקים שלי', tabBarIcon: icon('starSolid') }} />
     </Tabs>
     </>
   );

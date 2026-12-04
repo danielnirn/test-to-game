@@ -46,7 +46,7 @@ export default function Mine() {
         setScores(sc);
         askOnce(m, sc).then(setAskFeedback, () => setAskFeedback(false));
       })
-      .catch(() => setMessage('טעינת המבחנים נכשלה'));
+      .catch(() => setMessage('טעינת המשחקים נכשלה'));
   }, []);
   useFocusEffect(load);
 
@@ -75,7 +75,7 @@ export default function Mine() {
 
   function share(test: Test) {
     Share.share({
-      message: `הכנתי משחקון לימודי: "${test.title}".\nכדי לשחק בו, פתחו את האפליקציה "${APP_NAME}" והזינו במסך "המבחנים שלי" את קוד השיתוף: ${test.shareCode}`,
+      message: `הכנתי משחקון לימודי: "${test.title}".\nכדי לשחק בו, פתחו את האפליקציה "${APP_NAME}" והזינו במסך "המשחקים שלי" את קוד השיתוף: ${test.shareCode}`,
     }).catch(() => setMessage(`קוד השיתוף: ${test.shareCode}`));
   }
 
@@ -94,7 +94,7 @@ export default function Mine() {
 
   return (
     <Background>
-      <ScreenHeader title="המבחנים שלי" />
+      <ScreenHeader title="המשחקים שלי" />
       <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={styles.content}>
         {askFeedback && (
           <View style={[cardStyle, styles.feedbackCard]}>
@@ -115,7 +115,7 @@ export default function Mine() {
         )}
         {mine.length === 0 && (
           <View style={[cardStyle, styles.emptyCard]}>
-            <Text style={styles.empty}>עדיין לא יצרתם מבחנים. לחצו על &quot;מבחן חדש&quot; למטה כדי ליצור את הראשון.</Text>
+            <Text style={styles.empty}>עדיין לא יצרתם משחקים. לחצו על &quot;משחק חדש&quot; למטה כדי ליצור את הראשון.</Text>
           </View>
         )}
         {mine.map((t) => (
@@ -152,7 +152,7 @@ export default function Mine() {
                 run(async () => {
                   await store.redeemShare(code);
                   setCode('');
-                }, 'לא נמצא מבחן עם הקוד הזה')
+                }, 'לא נמצא משחק עם הקוד הזה')
               }
             />
             <TextInput
@@ -222,7 +222,7 @@ export default function Mine() {
               <MenuItem
                 danger
                 icon="trash"
-                label={confirmDelete ? 'ללחוץ שוב למחיקה סופית' : 'מחיקת מבחן'}
+                label={confirmDelete ? 'ללחוץ שוב למחיקה סופית' : 'מחיקת משחק'}
                 onPress={() => {
                   if (!confirmDelete) return setConfirmDelete(true);
                   closeMenu();

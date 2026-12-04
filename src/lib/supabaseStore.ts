@@ -112,9 +112,9 @@ export function createSupabaseStore(client: SupabaseClient): DataStore {
 
     async redeemShare(code) {
       const { data, error } = await client.rpc('redeem_share', { p_code: code.trim().toUpperCase() });
-      if (error || !data) throw new Error('לא נמצא מבחן עם הקוד הזה');
+      if (error || !data) throw new Error('לא נמצא משחק עם הקוד הזה');
       const test = await this.getTest(data as string);
-      if (!test) throw new Error('לא נמצא מבחן עם הקוד הזה');
+      if (!test) throw new Error('לא נמצא משחק עם הקוד הזה');
       return test;
     },
 

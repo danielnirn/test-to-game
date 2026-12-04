@@ -198,7 +198,7 @@ Deno.serve(async (req) => {
   const { data: profile } = await admin.from("profiles").select("tests_created, test_limit").eq("id", user.id).maybeSingle();
   const testLimit = profile?.test_limit ?? TEST_LIMIT;
   if ((profile?.tests_created ?? 0) >= testLimit) {
-    return json({ code: "quota", error: "הגעתם למכסת המבחנים שלכם" }, 403);
+    return json({ code: "quota", error: "הגעתם למכסת המשחקים שלכם" }, 403);
   }
 
   if (!Deno.env.get("ANTHROPIC_API_KEY")) {
@@ -233,7 +233,7 @@ Deno.serve(async (req) => {
       messages: toClaudeMessages(messages),
     });
     if (response.stop_reason === "refusal") {
-      return json({ reply: "לא אוכל לעזור בבקשה הזו. נסו לתאר את חומר המבחן בצורה אחרת." });
+      return json({ reply: "לא אוכל לעזור בבקשה הזו. נסו לתאר בצורה אחרת מה רוצים לתרגל." });
     }
     if (response.stop_reason === "max_tokens") {
       return json({ error: "המשחקון יצא ארוך מדי. נסו לצמצם את החומר ולנסות שוב." }, 502);
@@ -259,7 +259,7 @@ Deno.serve(async (req) => {
   }
 
   const { data: took } = await admin.rpc("take_quota", { p_user: user.id, p_limit: testLimit });
-  if (!took) return json({ code: "quota", error: "הגעתם למכסת המבחנים שלכם" }, 403);
+  if (!took) return json({ code: "quota", error: "הגעתם למכסת המשחקים שלכם" }, 403);
 
   const { data: test, error } = await admin
     .from("tests")

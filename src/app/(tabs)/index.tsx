@@ -41,7 +41,7 @@ const LETTERS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו'];
 /** The preview as plain text, so the assistant sees in later turns what it proposed. */
 function previewAsText(reply: string | undefined, preview: GamePreview): string {
   const lines = preview.questions.map((q, i) => `${i + 1}. ${q.q} (${q.options.join(' / ')})`);
-  return [reply, `הצעה למבחן "${preview.title}":`, ...lines].filter(Boolean).join('\n');
+  return [reply, `הצעה למשחק "${preview.title}":`, ...lines].filter(Boolean).join('\n');
 }
 
 export default function Create() {
@@ -181,9 +181,9 @@ export default function Create() {
 
   return (
     <Background>
-      <ScreenHeader title="מבחן חדש">
+      <ScreenHeader title="משחק חדש">
         {remaining !== null && (
-          <Pressable accessibilityLabel="עוד מבחנים" onPress={() => router.push('/shop')} style={[styles.quotaPill, shadow]}>
+          <Pressable accessibilityLabel="עוד משחקים" onPress={() => router.push('/shop')} style={[styles.quotaPill, shadow]}>
             <Icon name="star" size={18} />
             <Text style={styles.quota}>נשארו {remaining} מתוך {quota!.limit}</Text>
           </Pressable>
@@ -256,9 +256,9 @@ export default function Create() {
                     )}
                     {b.test && (
                       <>
-                        <Text style={[styles.readyText, rtl]}>אפשר לשחק בו ולשלוח אותו לילד מהמבחנים שלי. הוא נוסף גם למאגר הכללי, ושם (בתפריט ⋮) אפשר להשאיר אותו פרטי.</Text>
+                        <Text style={[styles.readyText, rtl]}>אפשר לשחק בו ולשלוח אותו לילד מהמשחקים שלי. הוא נוסף גם למאגר הכללי, ושם (בתפריט ⋮) אפשר להשאיר אותו פרטי.</Text>
                         <Button
-                          title="למבחנים שלי"
+                          title="למשחקים שלי"
                           icon="starSolid"
                           variant="primary"
                           style={{ marginTop: 4 }}
@@ -308,7 +308,7 @@ export default function Create() {
         {outOfQuota ? (
           <View style={styles.bottom}>
             <Text style={styles.limit}>הגעתם למכסה של {quota!.limit} משחקונים. אפשר להמשיך לשחק במשחקונים שיצרתם ובמאגר המוכן.</Text>
-            <Button title="רוצה עוד מבחנים ✨" variant="create" big onPress={() => router.push('/shop')} />
+            <Button title="רוצה עוד משחקים ✨" variant="create" big onPress={() => router.push('/shop')} />
           </View>
         ) : (
           <View style={styles.bottom}>
