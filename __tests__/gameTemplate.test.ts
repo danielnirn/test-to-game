@@ -23,6 +23,10 @@ describe('game template', () => {
     }
   });
 
+  it('links back to the site at the end of every game', () => {
+    expect(scriptOf(buildGameHtml(content))).toContain("made.href='https://hatzilu.app'");
+  });
+
   it('produces a script that parses, and content that cannot break out of it', () => {
     const html = buildGameHtml({ ...content, title: '</script><b>' });
     expect(() => new Function(scriptOf(html))).not.toThrow();

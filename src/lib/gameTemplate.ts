@@ -97,6 +97,7 @@ button:active{transform:translateY(3px)}
 .stars{display:flex;justify-content:center;align-items:flex-end;gap:6px;margin:14px 0 4px}
 .stars svg{width:78px;height:78px}.stars svg:nth-child(2){width:104px;height:104px;margin-bottom:18px}
 .endowl{display:flex;justify-content:center}.endowl svg{width:120px;height:120px}
+.made{display:block;width:max-content;max-width:100%;text-align:center;margin:18px auto 4px;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.92);font-size:14px;color:#4B4869;text-decoration:none}.made b{color:#5B3DF5}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .stat{background:#EEF2FF;border-radius:18px;padding:12px 6px;text-align:center}
 .stat b{display:block;font-size:26px;font-weight:900}.stat span{font-size:14px;color:#4B4869}
@@ -289,6 +290,9 @@ function showEnd(){
   root.appendChild(box);
   root.appendChild(btn('לשחק שוב','go',start));
   if(D.learn.length){var row=el('div','row');row.appendChild(btn('ללמוד שוב','ghost',function(){card=0;showLearn();}));root.appendChild(row);}
+  // Every finished game tells the grown-ups nearby where it came from.
+  var made=el('a','made','נוצר ב-');made.href='https://hatzilu.app';made.target='_blank';made.rel='noopener';
+  made.appendChild(el('b',null,'hatzilu.app'));made.appendChild(document.createTextNode(' · הכינו משחק משלכם'));root.appendChild(made);
   fanfare();if(st===3)confetti();
 }
 showIntro();
