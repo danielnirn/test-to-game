@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { Modal, Pressable, ScrollView, ScrollViewInstance, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { FeedbackForm } from '../../components/FeedbackForm';
 import { APP_NAME, Background, Button, cardStyle, colors, font, Icon, IconName, Mascot, rtl, ScreenHeader, TestCard } from '../../components/ui';
@@ -18,6 +18,7 @@ export default function Mine() {
   /** A game the parent has just created, marked on its card until they leave the screen. */
   const { new: newId } = useLocalSearchParams<{ new?: string }>();
   const { user, signOut } = useAuth();
+  const scroll = useRef<ScrollViewInstance>(null);
   const [mine, setMine] = useState<Test[]>([]);
   const [shared, setShared] = useState<Test[]>([]);
   const [scores, setScores] = useState<Scores>({});
@@ -94,7 +95,7 @@ export default function Mine() {
   return (
     <Background>
       <ScreenHeader title="המבחנים שלי" />
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
+      <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={styles.content}>
         {askFeedback && (
           <View style={[cardStyle, styles.feedbackCard]}>
             <Pressable accessibilityRole="button" accessibilityLabel="סגירה" hitSlop={8} onPress={dismissFeedback} style={styles.feedbackClose}>
@@ -118,19 +119,22 @@ export default function Mine() {
           </View>
         )}
         {mine.map((t) => (
-          <TestCard key={t.id} test={t} score={scores[t.id]} isNew={t.id === newId} onPlay={() => router.push(`/play/${t.id}`)}>
-            <View style={styles.actions}>
-              <Button title="שליחה לילד" variant="create" style={styles.action} onPress={() => sendToKid(t)} />
-              <Button title="לשחק כאן" variant="soft" style={styles.action} onPress={() => router.push(`/play/${t.id}`)} />
-              <Pressable accessibilityRole="button" accessibilityLabel="עוד פעולות" onPress={() => setMenuId(t.id)} style={styles.more}>
-                <Icon name="dots" size={20} />
+          // The tab keeps where it was scrolled to; bring a game just created into view.
+          <View key={t.id} onLayout={t.id === newId ? (e) => scroll.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 16), animated: true }) : undefined}>
+            <TestCard test={t} score={scores[t.id]} isNew={t.id === newId} onPlay={() => router.push(`/play/${t.id}`)}>
+              <View style={styles.actions}>
+                <Button title="שליחה לילד" variant="create" style={styles.action} onPress={() => sendToKid(t)} />
+                <Button title="לשחק כאן" variant="soft" style={styles.action} onPress={() => router.push(`/play/${t.id}`)} />
+                <Pressable accessibilityRole="button" accessibilityLabel="עוד פעולות" onPress={() => setMenuId(t.id)} style={styles.more}>
+                  <Icon name="dots" size={20} />
+                </Pressable>
+              </View>
+              <Pressable accessibilityRole="button" onPress={() => router.push(`/report/${t.id}`)} style={styles.reportLink}>
+                <Icon name="chart" size={18} color={colors.blue} />
+                <Text style={styles.reportText}>צפייה בדוח תוצאות</Text>
               </Pressable>
-            </View>
-            <Pressable accessibilityRole="button" onPress={() => router.push(`/report/${t.id}`)} style={styles.reportLink}>
-              <Icon name="chart" size={18} color={colors.blue} />
-              <Text style={styles.reportText}>צפייה בדוח תוצאות</Text>
-            </Pressable>
-          </TestCard>
+            </TestCard>
+          </View>
         ))}
 
         {shared.length > 0 && <Text style={[styles.section, rtl]}>שותפו איתי</Text>}
