@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, colors, font, Mascot } from '../components/ui';
+import { Button, colors, font, Mascot, rtl } from '../components/ui';
 import { useAuth } from '../lib/auth';
 
 /** Little stars scattered over the purple sky: [left %, top px, size, yellow]. */
@@ -11,15 +11,23 @@ const STARS: [number, number, number, boolean][] = [
 ];
 
 export default function Login() {
-  const { signIn, demoMode } = useAuth();
+  const { signIn, signInWithEmail, demoMode } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** The email form, for parents who would rather not use Google; `isNew` switches it to creating an account. */
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isNew, setIsNew] = useState(false);
 
-  async function onSignIn() {
+  /** Shown after sign-up: the account opens once the parent clicks the link in the email. */
+  const [sentTo, setSentTo] = useState<string | null>(null);
+
+  async function run(action: () => Promise<'check-email' | void>) {
     setBusy(true);
     setError(null);
+    setSentTo(null);
     try {
-      await signIn();
+      if ((await action()) === 'check-email') setSentTo(email.trim());
     } catch (e) {
       setError(e instanceof Error ? e.message : 'ההתחברות נכשלה');
     } finally {
@@ -53,15 +61,48 @@ export default function Login() {
               icon={demoMode ? undefined : 'google'}
               variant="create"
               big
-              onPress={onSignIn}
+              onPress={() => run(signIn)}
               disabled={busy}
               style={{ marginTop: 6 }}
             />
-            <Text style={styles.note}>
-              {demoMode
-                ? 'מצב דמו: השרת עדיין לא מוגדר, ולכן הנתונים נשמרים במכשיר בלבד ויצירת משחקון מחזירה משחקון לדוגמה.'
-                : 'בלי סיסמה נוספת לזכור.'}
-            </Text>
+            {demoMode ? (
+              <Text style={styles.note}>מצב דמו: השרת עדיין לא מוגדר, ולכן הנתונים נשמרים במכשיר בלבד ויצירת משחקון מחזירה משחקון לדוגמה.</Text>
+            ) : (
+              <>
+                <Text style={styles.or}>או עם מייל וסיסמה</Text>
+                <TextInput
+                  style={[styles.input, rtl]}
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="מייל"
+                  placeholderTextColor={colors.muted}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoComplete="email"
+                />
+                <TextInput
+                  style={[styles.input, rtl]}
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder={isNew ? 'סיסמה חדשה (לפחות 6 תווים)' : 'סיסמה'}
+                  placeholderTextColor={colors.muted}
+                  secureTextEntry
+                  autoComplete={isNew ? 'new-password' : 'current-password'}
+                  onSubmitEditing={() => run(() => signInWithEmail(email, password, isNew))}
+                />
+                <Button
+                  title={isNew ? 'יצירת חשבון' : 'כניסה'}
+                  variant="primary"
+                  onPress={() => run(() => signInWithEmail(email, password, isNew))}
+                  disabled={busy || !email.trim() || !password}
+                />
+                {isNew && <Text style={styles.note}>שמרו את הסיסמה. עדיין אין אפשרות לשחזר אותה.</Text>}
+                <Pressable accessibilityRole="button" onPress={() => (setIsNew(!isNew), setError(null))}>
+                  <Text style={styles.switch}>{isNew ? 'כבר יש לכם חשבון? כניסה' : 'אין לכם חשבון? הרשמה עם מייל'}</Text>
+                </Pressable>
+              </>
+            )}
+            {sentTo && <Text style={styles.sent}>{`שלחנו מייל ל-${sentTo}. לחצו על הקישור שבו כדי להפעיל את החשבון, ואז תיכנסו אוטומטית.`}</Text>}
             {error && <Text style={styles.error}>{error}</Text>}
           </View>
         </ScrollView>
@@ -88,5 +129,9 @@ const styles = StyleSheet.create({
   hello: { fontSize: 26, lineHeight: 32, fontFamily: font.black, color: colors.text, textAlign: 'right', writingDirection: 'rtl' },
   pitch: { fontSize: 16, lineHeight: 24, fontFamily: font.regular, color: colors.muted, textAlign: 'right', writingDirection: 'rtl' },
   note: { fontSize: 13, lineHeight: 19, fontFamily: font.regular, color: colors.muted, textAlign: 'center' },
+  or: { fontSize: 14, fontFamily: font.bold, color: colors.muted, textAlign: 'center', marginTop: 4 },
+  input: { borderWidth: 2, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, fontFamily: font.regular, color: colors.text, backgroundColor: colors.card },
+  switch: { fontSize: 15, fontFamily: font.bold, color: colors.blue, textAlign: 'center' },
+  sent: { fontSize: 15, lineHeight: 22, fontFamily: font.medium, color: colors.text, textAlign: 'center', backgroundColor: '#E7F8EE', borderRadius: 14, padding: 12 },
   error: { color: colors.danger, fontSize: 14, fontFamily: font.medium, textAlign: 'center' },
 });

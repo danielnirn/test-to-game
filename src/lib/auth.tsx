@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 
+import { authErrorText } from './authErrors';
 import { supabase } from './supabase';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -20,6 +21,11 @@ interface AuthState {
   demoMode: boolean;
   /** Google sign-in, or entering demo mode when Supabase is not configured. */
   signIn(): Promise<void>;
+  /**
+   * Email and password: signs in, or creates the account when `isNew`. A new account must confirm its address
+   * first, so sign-up resolves to 'check-email'. Throws a message for the parent.
+   */
+  signInWithEmail(email: string, password: string, isNew: boolean): Promise<'check-email' | void>;
   signOut(): Promise<void>;
 }
 
@@ -77,6 +83,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(DEMO_USER);
   }, []);
 
+  const signInWithEmail = useCallback(async (email: string, password: string, isNew: boolean) => {
+    if (!supabase) return;
+    const credentials = { email: email.trim(), password };
+    // The confirmation link brings the parent back to the site, which signs them in.
+    const emailRedirectTo = Platform.OS === 'web' ? window.location.origin : 'https://hatzilu.app';
+    const { data, error } = isNew
+      ? await supabase.auth.signUp({ ...credentials, options: { emailRedirectTo } })
+      : await supabase.auth.signInWithPassword(credentials);
+    if (error) throw new Error(authErrorText(error));
+    if (isNew && !data.session) {
+      // Supabase hides an existing address on sign-up: no identities means the account is already there.
+      if (data.user?.identities?.length === 0) throw new Error(authErrorText({ code: 'user_already_exists' }));
+      return 'check-email';
+    }
+  }, []);
+
   const signOut = useCallback(async () => {
     if (supabase) {
       await supabase.auth.signOut();
@@ -87,8 +109,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, demoMode: !supabase, signIn, signOut }),
-    [user, loading, signIn, signOut],
+    () => ({ user, loading, demoMode: !supabase, signIn, signInWithEmail, signOut }),
+    [user, loading, signIn, signInWithEmail, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
