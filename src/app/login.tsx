@@ -11,7 +11,7 @@ const STARS: [number, number, number, boolean][] = [
 ];
 
 export default function Login() {
-  const { signIn, signInWithEmail, demoMode } = useAuth();
+  const { signIn, signInWithEmail, resetPassword, demoMode } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   /** The email form, for parents who would rather not use Google; `isNew` switches it to creating an account. */
@@ -19,15 +19,15 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [isNew, setIsNew] = useState(false);
 
-  /** Shown after sign-up: the account opens once the parent clicks the link in the email. */
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  /** Which email we just sent: the sign-up confirmation, or the link for choosing a new password. */
+  const [sent, setSent] = useState<string | null>(null);
 
   async function run(action: () => Promise<'check-email' | void>) {
     setBusy(true);
     setError(null);
-    setSentTo(null);
+    setSent(null);
     try {
-      if ((await action()) === 'check-email') setSentTo(email.trim());
+      if ((await action()) === 'check-email') setSent(`שלחנו מייל ל-${email.trim()}. לחצו על הקישור שבו כדי להפעיל את החשבון, ואז תיכנסו אוטומטית.`);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'ההתחברות נכשלה');
     } finally {
@@ -35,13 +35,24 @@ export default function Login() {
     }
   }
 
+  function forgot() {
+    if (!email.trim()) return setError('כתבו למעלה את המייל שלכם, ונשלח אליו קישור לבחירת סיסמה חדשה');
+    run(async () => {
+      await resetPassword(email);
+      setSent(`אם יש חשבון עם ${email.trim()}, שלחנו אליו קישור לבחירת סיסמה חדשה.`);
+    });
+  }
+
   return (
     <View style={styles.screen}>
       {STARS.map(([left, top, size, yellow], i) => (
         <View key={i} style={[styles.star, { left: `${left}%`, top, width: size, height: size, backgroundColor: yellow ? '#FFE08A' : '#fff' }]} />
       ))}
-      <View style={[styles.hill, styles.hillBack]} />
-      <View style={[styles.hill, styles.hillFront]} />
+      {/* The hills reach past the screen; clipping them in their own layer keeps the page from scrolling to them. */}
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
+        <View style={[styles.hill, styles.hillBack]} />
+        <View style={[styles.hill, styles.hillFront]} />
+      </View>
       <SafeAreaView style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.hero}>
@@ -96,13 +107,17 @@ export default function Login() {
                   onPress={() => run(() => signInWithEmail(email, password, isNew))}
                   disabled={busy || !email.trim() || !password}
                 />
-                {isNew && <Text style={styles.note}>שמרו את הסיסמה. עדיין אין אפשרות לשחזר אותה.</Text>}
+                {!isNew && (
+                  <Pressable accessibilityRole="button" onPress={forgot} disabled={busy}>
+                    <Text style={styles.forgot}>שכחתי סיסמה</Text>
+                  </Pressable>
+                )}
                 <Pressable accessibilityRole="button" onPress={() => (setIsNew(!isNew), setError(null))}>
                   <Text style={styles.switch}>{isNew ? 'כבר יש לכם חשבון? כניסה' : 'אין לכם חשבון? הרשמה עם מייל'}</Text>
                 </Pressable>
               </>
             )}
-            {sentTo && <Text style={styles.sent}>{`שלחנו מייל ל-${sentTo}. לחצו על הקישור שבו כדי להפעיל את החשבון, ואז תיכנסו אוטומטית.`}</Text>}
+            {sent && <Text style={styles.sent}>{sent}</Text>}
             {error && <Text style={styles.error}>{error}</Text>}
           </View>
         </ScrollView>
@@ -131,6 +146,7 @@ const styles = StyleSheet.create({
   note: { fontSize: 13, lineHeight: 19, fontFamily: font.regular, color: colors.muted, textAlign: 'center' },
   or: { fontSize: 14, fontFamily: font.bold, color: colors.muted, textAlign: 'center', marginTop: 4 },
   input: { borderWidth: 2, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, fontFamily: font.regular, color: colors.text, backgroundColor: colors.card },
+  forgot: { fontSize: 14, fontFamily: font.medium, color: colors.muted, textAlign: 'center', textDecorationLine: 'underline' },
   switch: { fontSize: 15, fontFamily: font.bold, color: colors.blue, textAlign: 'center' },
   sent: { fontSize: 15, lineHeight: 22, fontFamily: font.medium, color: colors.text, textAlign: 'center', backgroundColor: '#E7F8EE', borderRadius: 14, padding: 12 },
   error: { color: colors.danger, fontSize: 14, fontFamily: font.medium, textAlign: 'center' },

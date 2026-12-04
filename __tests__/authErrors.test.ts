@@ -5,6 +5,7 @@ describe('email sign-in errors', () => {
     expect(authErrorText({ code: 'invalid_credentials' })).toBe('המייל או הסיסמה לא נכונים');
     expect(authErrorText({ code: 'user_already_exists' })).toContain('כבר יש חשבון');
     expect(authErrorText({ code: 'weak_password' })).toContain('6 תווים');
+    expect(authErrorText({ code: 'same_password' })).toContain('הסיסמה הקודמת');
   });
 
   it('falls back to a general message for anything else', () => {

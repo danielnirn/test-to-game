@@ -26,6 +26,10 @@ interface AuthState {
    * first, so sign-up resolves to 'check-email'. Throws a message for the parent.
    */
   signInWithEmail(email: string, password: string, isNew: boolean): Promise<'check-email' | void>;
+  /** Emails a link that signs the parent in on the new-password screen. */
+  resetPassword(email: string): Promise<void>;
+  /** Sets a new password for the signed-in parent (after following the reset link). */
+  setNewPassword(password: string): Promise<void>;
   signOut(): Promise<void>;
 }
 
@@ -99,6 +103,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const resetPassword = useCallback(async (email: string) => {
+    if (!supabase) return;
+    const redirectTo = `${Platform.OS === 'web' ? window.location.origin : 'https://hatzilu.app'}/new-password`;
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+    if (error) throw new Error(authErrorText(error));
+  }, []);
+
+  const setNewPassword = useCallback(async (password: string) => {
+    if (!supabase) return;
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw new Error(authErrorText(error));
+  }, []);
+
   const signOut = useCallback(async () => {
     if (supabase) {
       await supabase.auth.signOut();
@@ -109,8 +126,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, demoMode: !supabase, signIn, signInWithEmail, signOut }),
-    [user, loading, signIn, signInWithEmail, signOut],
+    () => ({ user, loading, demoMode: !supabase, signIn, signInWithEmail, resetPassword, setNewPassword, signOut }),
+    [user, loading, signIn, signInWithEmail, resetPassword, setNewPassword, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

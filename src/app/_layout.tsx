@@ -40,6 +40,7 @@ function Gate() {
       <Stack.Screen name="k/[code]" />
       <Stack.Screen name="report/[id]" />
       <Stack.Screen name="shop" />
+      <Stack.Screen name="new-password" />
     </Stack>
   );
 }

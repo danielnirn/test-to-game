@@ -12,6 +12,8 @@ export function authErrorText(error: unknown): string {
     case 'validation_failed':
     case 'email_address_invalid':
       return 'כתובת המייל לא תקינה';
+    case 'same_password':
+      return 'זו הסיסמה הקודמת. בחרו סיסמה אחרת.';
     case 'email_not_confirmed':
       return 'עוד לא אישרתם את המייל. לחצו על הקישור במייל ששלחנו לכם.';
     case 'over_request_rate_limit':
