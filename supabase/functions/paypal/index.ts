@@ -14,7 +14,7 @@ const PACKS: Record<string, { tests: number; price: number }> = {
   "pack-60": { tests: 60, price: 59 },
 };
 const CURRENCY = "ILS";
-const APP_URL = Deno.env.get("APP_URL") ?? "https://danielnirn.github.io/test-to-game";
+const APP_URL = Deno.env.get("APP_URL") ?? "https://hatzilu.app";
 const PAYPAL_API = Deno.env.get("PAYPAL_ENV") === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
 
 const cors = {

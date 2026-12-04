@@ -8,7 +8,7 @@ import { PACKS } from '../lib/packs';
 import { store } from '../lib/store';
 
 /** Where the web version of the app lives, for PayPal's return link from the native app. */
-const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://danielnirn.github.io/test-to-game';
+const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://hatzilu.app';
 
 function shopUrl(): string {
   // On the web, this screen's own address: it has the site's base path on GitHub Pages and none locally.

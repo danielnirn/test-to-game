@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 
 /** Where the web version of the app lives; used to build links from inside the native app. */
-const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://danielnirn.github.io/test-to-game';
+const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://hatzilu.app';
 
 /** A link that opens the game in a browser for a child: no app and no sign-in needed. */
 export function kidLink(shareCode: string): string {

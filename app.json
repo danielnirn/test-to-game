@@ -37,9 +37,6 @@
         }
       ],
       "expo-sharing"
-    ],
-    "experiments": {
-      "baseUrl": "/test-to-game"
-    }
+    ]
   }
 }
