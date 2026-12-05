@@ -1,13 +1,24 @@
 import { Tabs } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, font, Icon, IconName } from '../../components/ui';
 import { Welcome } from '../../components/Welcome';
 
+// The open tab's icon sits on a soft pill, so the bar reads as buttons.
 const icon = (name: IconName) =>
-  function TabIcon({ color }: { color: unknown }) {
-    return <Icon name={name} size={24} color={String(color)} />;
+  function TabIcon({ color, focused }: { color: unknown; focused: boolean }) {
+    return (
+      <View style={[styles.pill, focused && styles.pillOn]}>
+        <Icon name={name} size={24} color={String(color)} />
+      </View>
+    );
   };
+
+const styles = StyleSheet.create({
+  pill: { width: 60, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  pillOn: { backgroundColor: '#ECE8FF' },
+});
 
 export default function TabsLayout() {
   // Room for the phone's home indicator, so the labels are never cut.

@@ -58,12 +58,22 @@ function useFitVisibleArea() {
       root.style.height = `${viewport.height}px`;
       window.scrollTo(0, 0);
     };
+    // Chrome on iPhone reports the size while the keyboard is still closing, which leaves the app
+    // short and the tab bar raised. Measure again once the keyboard is gone.
+    let later: ReturnType<typeof setTimeout> | undefined;
+    const afterKeyboard = () => {
+      clearTimeout(later);
+      later = setTimeout(fit, 400);
+    };
     fit();
     viewport.addEventListener('resize', fit);
     viewport.addEventListener('scroll', fit);
+    document.addEventListener('focusout', afterKeyboard);
     return () => {
+      clearTimeout(later);
       viewport.removeEventListener('resize', fit);
       viewport.removeEventListener('scroll', fit);
+      document.removeEventListener('focusout', afterKeyboard);
     };
   }, []);
 }
