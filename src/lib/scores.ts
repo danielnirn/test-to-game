@@ -33,3 +33,13 @@ export async function saveScore(testId: string, next: Score): Promise<void> {
   if (!isBetter(next, scores[testId])) return;
   await AsyncStorage.setItem(KEY, JSON.stringify({ ...scores, [testId]: next }));
 }
+
+/** Adds the best result of each game from finished games reported from links, so a game a child played on another device does not look unplayed. */
+export function withReported(scores: Scores, reported: (Score & { testId: string })[]): Scores {
+  const best = { ...scores };
+  for (const r of reported) {
+    const next = parseScore(r.score, r.total);
+    if (next && isBetter(next, best[r.testId])) best[r.testId] = next;
+  }
+  return best;
+}

@@ -2,7 +2,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-import { getScores, isBetter, parseScore, saveScore } from '../src/lib/scores';
+import { getScores, isBetter, parseScore, saveScore, withReported } from '../src/lib/scores';
 
 describe('game scores', () => {
   it('accepts a sensible score and clamps it to the number of questions', () => {
@@ -29,5 +29,23 @@ describe('game scores', () => {
     await saveScore('a', { score: 2, total: 6 });
     await saveScore('b', { score: 1, total: 4 });
     expect(await getScores()).toEqual({ a: { score: 5, total: 6 }, b: { score: 1, total: 4 } });
+  });
+});
+
+describe('withReported', () => {
+  it('shows a game a child played from a link as played, with the best score', () => {
+    const reported = [
+      { testId: 'a', score: 6, total: 10 },
+      { testId: 'a', score: 10, total: 10 },
+      { testId: 'b', score: 3, total: 0 },
+    ];
+    expect(withReported({ c: { score: 1, total: 2 } }, reported)).toEqual({
+      a: { score: 10, total: 10 },
+      c: { score: 1, total: 2 },
+    });
+  });
+
+  it('keeps a better score played on this device', () => {
+    expect(withReported({ a: { score: 9, total: 10 } }, [{ testId: 'a', score: 5, total: 10 }])).toEqual({ a: { score: 9, total: 10 } });
   });
 });

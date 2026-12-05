@@ -116,6 +116,11 @@ export function createLocalStore(kv: KV): DataStore {
       return (await read<Record<string, Attempt[]>>(ATTEMPTS_KEY, {}))[testId] ?? [];
     },
 
+    async listMyScores() {
+      const all = await read<Record<string, Attempt[]>>(ATTEMPTS_KEY, {});
+      return Object.entries(all).flatMap(([testId, list]) => list.map((a) => ({ testId, score: a.score, total: a.total })));
+    },
+
     async startPurchase() {
       throw new Error('במצב דמו אין תשלום');
     },

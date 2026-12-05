@@ -79,5 +79,9 @@ describe('local store', () => {
     expect(attempts.map((a) => [a.playerName, a.score])).toEqual([['ילד/ה', 2], ['נועה', 1]]);
     expect(attempts[1].answers).toEqual(answers);
     await expect(store.submitAttempt('NOPE00', 'x', { score: 1, total: 1 }, [])).rejects.toThrow();
+    expect(await store.listMyScores()).toEqual([
+      { testId: test!.id, score: 2, total: 2 },
+      { testId: test!.id, score: 1, total: 2 },
+    ]);
   });
 });

@@ -8,7 +8,7 @@ import { useAuth } from '../../lib/auth';
 import { getFeedbackPrompt, setFeedbackPrompt, shouldAskFeedback } from '../../lib/feedback';
 import { ltrMath } from '../../lib/bidi';
 import { kidLink } from '../../lib/kidLink';
-import { getScores, Scores } from '../../lib/scores';
+import { getScores, Scores, withReported } from '../../lib/scores';
 import { shareOffline } from '../../lib/shareOffline';
 import { loadTest, store } from '../../lib/store';
 import { Test } from '../../lib/types';
@@ -39,8 +39,9 @@ export default function Mine() {
   }
 
   const load = useCallback(() => {
-    Promise.all([store.listMine(), store.listSharedWithMe(), getScores()])
-      .then(([m, s, sc]) => {
+    Promise.all([store.listMine(), store.listSharedWithMe(), getScores(), store.listMyScores().catch(() => [])])
+      .then(([m, s, local, reported]) => {
+        const sc = withReported(local, reported);
         setMine(m);
         setShared(s);
         setScores(sc);

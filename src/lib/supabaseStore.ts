@@ -144,6 +144,13 @@ export function createSupabaseStore(client: SupabaseClient): DataStore {
       if (error || !data) throw new Error('שמירת התוצאה נכשלה');
     },
 
+    async listMyScores() {
+      // Only the attempts of my own tests are visible to me.
+      const { data, error } = await client.from('attempts').select('test_id, score, total');
+      if (error) throw error;
+      return (data ?? []).map((r) => ({ testId: r.test_id, score: r.score, total: r.total }));
+    },
+
     async listAttempts(testId) {
       const { data, error } = await client
         .from('attempts')
