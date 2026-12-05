@@ -40,7 +40,7 @@ export default function Library() {
       <ScrollView contentContainerStyle={styles.content}>
         {visible.length === 0 && <Text style={[styles.empty, rtl]}>אין עדיין משחקונים בנושא הזה.</Text>}
         {visible.map((t) => (
-          <TestCard key={t.id} test={t} score={scores[t.id]} onPlay={() => router.push(`/play/${t.id}`)} />
+          <TestCard key={t.id} test={t} score={scores[t.id]} hideUnplayed onPlay={() => router.push(`/play/${t.id}`)} />
         ))}
       </ScrollView>
     </Background>

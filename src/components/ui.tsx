@@ -211,6 +211,7 @@ export function TestCard({
   score,
   onPlay,
   isNew,
+  hideUnplayed,
   children,
 }: {
   test: Test;
@@ -218,6 +219,8 @@ export function TestCard({
   onPlay: () => void;
   /** Marks a game the parent has just created. */
   isNew?: boolean;
+  /** Shows no "not played yet" badge, only a score once there is one. */
+  hideUnplayed?: boolean;
   children?: ReactNode;
 }) {
   const s = SUBJECT_STYLE[test.subject] ?? SUBJECT_STYLE.other;
@@ -242,12 +245,14 @@ export function TestCard({
             {test.grade ? ` · כיתה ${test.grade}` : ''}
           </Text>
           {!!look && <Text style={[styles.testMeta, rtl]}>{look}</Text>}
-          <View style={[styles.badge, score ? styles.badgeScore : styles.badgeNew]}>
-            {score && <Icon name="star" size={14} />}
-            <Text style={[styles.badgeText, { color: score ? colors.greenDark : '#8A4B00' }]}>
-              {score ? `ציון ${score.score}/${score.total}` : 'עוד לא שיחקו'}
-            </Text>
-          </View>
+          {(score || !hideUnplayed) && (
+            <View style={[styles.badge, score ? styles.badgeScore : styles.badgeNew]}>
+              {score && <Icon name="star" size={14} />}
+              <Text style={[styles.badgeText, { color: score ? colors.greenDark : '#8A4B00' }]}>
+                {score ? `ציון ${score.score}/${score.total}` : 'עוד לא שיחקו'}
+              </Text>
+            </View>
+          )}
         </View>
       </View>
       {children ?? <Button title="לשחק" icon="play" variant="create" onPress={onPlay} />}
