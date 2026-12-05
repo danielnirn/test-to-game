@@ -8,6 +8,8 @@ export function ltrMath(text: string): string {
   // unknown, so they are never split apart. Operators include the ones Israeli schools use: ":"
   // for division and "·" for multiplication, fractions with "/", and times such as 8:30 read the
   // same way. A lone multi-digit number is isolated too. A sentence's own question mark is
-  // never an operand.
-  return text.replace(/(?:[-−]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\?(?:,\d{3})*|_{2,}|□)(?:\s*[+\-−–=×÷:·*/<>]\s*(?:[-−]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\?(?:,\d{3})*|_{2,}|□))+|(?:\d{1,3}(?:,\d{3})+|\d{2,})(?:\.\d+)?/g, (m) => `\u2066${m}\u2069`);
+  // never an operand. A sequence of three or more numbers or blanks ("2,450, 2,500, ___") reads
+  // left-to-right as a whole, so its commas are not flipped to the wrong side. An expression or
+  // sequence is kept on one line, never broken in the middle.
+  return text.replace(/(?:[-−]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\?(?:,\d{3})*|_{2,}|□)(?:,\s+(?:[-−]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\?(?:,\d{3})*|_{2,}|□)){2,}|(?:[-−]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\?(?:,\d{3})*|_{2,}|□)(?:\s*[+\-−–=×÷:·*/<>]\s*(?:[-−]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\?(?:,\d{3})*|_{2,}|□))+|(?:\d{1,3}(?:,\d{3})+|\d{2,})(?:\.\d+)?/g, (m) => `\u2066${m.replace(/\s+/g, '\u00A0')}\u2069`);
 }
