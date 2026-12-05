@@ -19,6 +19,7 @@ import {
 import { Background, Button, cardStyle, colors, edge, font, Icon, IconButton, Mascot, rtl, ScreenHeader, shadow } from '../../components/ui';
 import { ltrMath } from '../../lib/bidi';
 import { findSimilar } from '../../lib/similar';
+import { firstRequest } from '../../lib/request';
 import { listLibraryWithBuiltins, store } from '../../lib/store';
 import { ChatImage, ChatMessage, CONFIRM_TEXT, ConnectionError, GAME_STYLES, GAME_THEMES, GamePreview, Quota, QuotaError, Test } from '../../lib/types';
 
@@ -63,6 +64,8 @@ export default function Create() {
   const [choosing, setChoosing] = useState(false);
   /** The child's grade, picked before the first message and added to it for the assistant. */
   const [grade, setGrade] = useState<string | null>(null);
+  /** A vowelized game (with niqqud), for children who are still learning to read; picked like the grade. */
+  const [vowels, setVowels] = useState(false);
 
   const refreshQuota = useCallback(() => {
     store.quota().then(setQuota).catch(() => setQuota(null));
@@ -155,8 +158,8 @@ export default function Create() {
 
   function send() {
     if (busy || (!text.trim() && attached.length === 0)) return;
-    const withGrade = bubbles.length === 0 && grade ? `${text.trim()}${text.trim() ? ' · ' : ''}כיתה ${grade}׳` : text.trim();
-    const mine: Bubble = { role: 'user', text: withGrade, images: attached.length ? attached : undefined };
+    const request = bubbles.length === 0 ? firstRequest(text, grade, vowels) : text.trim();
+    const mine: Bubble = { role: 'user', text: request, images: attached.length ? attached : undefined };
     setText('');
     setAttached([]);
     const next = [...answerSimilar(bubbles), mine];
@@ -326,6 +329,14 @@ export default function Create() {
                     <Text style={[styles.gradeText, grade === g && { color: colors.yellowInk, fontFamily: font.extraBold }]}>{g}׳</Text>
                   </Pressable>
                 ))}
+                <Pressable
+                  accessibilityRole="switch"
+                  accessibilityLabel="משחק מנוקד"
+                  accessibilityState={{ checked: vowels }}
+                  onPress={() => setVowels(!vowels)}
+                  style={[styles.grade, styles.vowels, vowels && [styles.gradeOn, edge(colors.yellowDark, 3)]]}>
+                  <Text style={[styles.gradeText, vowels && { color: colors.yellowInk, fontFamily: font.extraBold }]}>מְנֻקָּד</Text>
+                </Pressable>
               </View>
             )}
             {canConfirm && (
@@ -542,6 +553,7 @@ const styles = StyleSheet.create({
   grade: { flex: 1, height: 40, borderRadius: 12, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   gradeOn: { backgroundColor: colors.yellow, borderColor: colors.yellow },
   gradeText: { fontFamily: font.bold, fontSize: 16, color: colors.text },
+  vowels: { flex: 0, flexShrink: 0, minWidth: 72, paddingHorizontal: 10, marginRight: 4 },
   thumbRow: { flexDirection: 'row-reverse', gap: 8, flexWrap: 'wrap' },
   pending: { paddingHorizontal: 16, paddingBottom: 6, ...WIDE },
   thumb: { width: 64, height: 64, borderRadius: 14, backgroundColor: colors.border },

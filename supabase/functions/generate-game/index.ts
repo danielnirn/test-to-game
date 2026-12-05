@@ -46,6 +46,7 @@ Rules for the content:
 - Make sure every answer marked as correct really is correct and that no other option is also correct, since a child will learn from it.
 - Everything is in Hebrew unless the subject itself is another language, in which case instructions and explanations stay in Hebrew and the practiced content is in that language.
 - Address the child in the plural or in a gender-neutral way, in a warm, playful tone that suits their age.
+- If the parent asks for a vowelized game ("משחק מנוקד", or asks for ניקוד), write every Hebrew word the child sees with full, correct niqqud: in the preview and in the game, including the questions, the options, the learning cards, the hints, the explanations and the passage. Keep the title without niqqud.
 - Write math as plain text such as 3 + 2 = 5; the game takes care of its direction.
 - Plain text only: no HTML and no markdown inside the JSON strings.`;
 
@@ -93,7 +94,7 @@ function parsePreview(text: string): { reply: string; preview: { title: string; 
     const questions = raw
       .filter((x) => typeof x?.q === "string" && Array.isArray(x.options))
       .slice(0, 12)
-      .map((x) => ({ q: String(x.q).slice(0, 300), options: x.options.slice(0, 6).map((o: unknown) => String(o).slice(0, 120)) }));
+      .map((x) => ({ q: String(x.q).slice(0, 600), options: x.options.slice(0, 6).map((o: unknown) => String(o).slice(0, 240)) }));
     if (questions.length === 0) return null;
     return {
       reply: text.slice(0, match.index).trim().slice(0, 500),
@@ -110,6 +111,7 @@ const str = (v: unknown, max: number): string | undefined => {
 };
 
 // The game's content, checked and trimmed. Returns null when it is not a playable game.
+// The limits leave room for niqqud, which about doubles the length of Hebrew text.
 function parseGame(text: string, options: unknown) {
   const match = text.match(/<game\s+([^>]*)>([\s\S]*?)<\/game>/);
   if (!match) return null;
@@ -121,26 +123,26 @@ function parseGame(text: string, options: unknown) {
   } catch {
     return null;
   }
-  const say = (x: Record<string, unknown>) => ({ say: str(x.say, 300), sayLang: /^[a-z]{2}-[A-Z]{2}$/.test(String(x.sayLang)) ? String(x.sayLang) : undefined });
+  const say = (x: Record<string, unknown>) => ({ say: str(x.say, 600), sayLang: /^[a-z]{2}-[A-Z]{2}$/.test(String(x.sayLang)) ? String(x.sayLang) : undefined });
   const learn = (Array.isArray(raw.learn) ? raw.learn : [])
-    .filter((c) => str(c?.title, 80) && str(c?.text, 600))
+    .filter((c) => str(c?.title, 160) && str(c?.text, 1200))
     .slice(0, 8)
-    .map((c) => ({ emoji: str(c.emoji, 8), title: str(c.title, 80)!, text: str(c.text, 600)!, example: str(c.example, 300), ...say(c) }));
+    .map((c) => ({ emoji: str(c.emoji, 8), title: str(c.title, 160)!, text: str(c.text, 1200)!, example: str(c.example, 600), ...say(c) }));
   const questions = (Array.isArray(raw.questions) ? raw.questions : [])
     .map((q) => {
-      const opts = Array.isArray(q?.options) ? q.options.map((o: unknown) => str(String(o ?? ""), 120)).filter(Boolean).slice(0, 6) : [];
+      const opts = Array.isArray(q?.options) ? q.options.map((o: unknown) => str(String(o ?? ""), 240)).filter(Boolean).slice(0, 6) : [];
       return { q, opts };
     })
-    .filter(({ q, opts }) => str(q?.q, 300) && opts.length >= 2 && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < opts.length)
+    .filter(({ q, opts }) => str(q?.q, 600) && opts.length >= 2 && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < opts.length)
     .slice(0, 15)
     .map(({ q, opts }) => ({
       emoji: str(q.emoji, 8),
-      q: str(q.q, 300)!,
+      q: str(q.q, 600)!,
       options: opts as string[],
       answer: q.answer as number,
-      explain: str(q.explain, 300),
-      hint: str(q.hint, 300),
-      topic: str(q.topic, 60),
+      explain: str(q.explain, 600),
+      hint: str(q.hint, 600),
+      topic: str(q.topic, 120),
       ...say(q),
     }));
   if (questions.length < 3) return null;
@@ -154,7 +156,7 @@ function parseGame(text: string, options: unknown) {
     style: STYLES.includes(String(o.style)) ? String(o.style) : STYLES[0],
     theme: THEMES.includes(String(o.theme)) ? String(o.theme) : THEMES[0],
     lang: /^[a-z]{2}-[A-Z]{2}$/.test(String(raw.lang)) ? String(raw.lang) : undefined,
-    passage: str(raw.passage, 3000),
+    passage: str(raw.passage, 6000),
     learn,
     questions,
   };
@@ -223,7 +225,7 @@ Deno.serve(async (req) => {
     const anthropic = new Anthropic();
     const response = await anthropic.beta.messages.create({
       model: "claude-opus-5-5",
-      max_tokens: confirm ? 8000 : 4000,
+      max_tokens: confirm ? 16000 : 8000,
       thinking: { type: "adaptive" },
       output_config: { effort: confirm ? "medium" : "low" },
       // If the model declines a request, the API re-runs it on a fallback model in the same call.
