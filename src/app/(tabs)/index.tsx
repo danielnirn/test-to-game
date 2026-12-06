@@ -40,6 +40,14 @@ const WELCOME = 'היי! מה נתרגל היום? זה יכול להיות חו
 
 const LETTERS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו'];
 
+/** Ready requests for a parent with no worksheet at hand: one tap starts the chat. */
+const EXAMPLES = [
+  ['✖️', 'לוח הכפל'],
+  ['🔤', 'אנגלית: צבעים ומספרים'],
+  ['➕', 'חיבור וחיסור עד 100'],
+  ['📖', 'הבנת הנקרא'],
+];
+
 /** The preview as plain text, so the assistant sees in later turns what it proposed. */
 function previewAsText(reply: string | undefined, preview: GamePreview): string {
   const lines = preview.questions.map((q, i) => `${i + 1}. ${q.q} (${q.options.join(' / ')})`);
@@ -77,6 +85,8 @@ export default function Create() {
   const outOfQuota = remaining === 0;
   const last = bubbles[bubbles.length - 1];
   const canConfirm = !busy && last?.role === 'assistant' && !!last.preview;
+  /** A parent who has not made a game yet: point at the box where it starts. */
+  const firstTime = quota?.used === 0 && bubbles.length === 0 && !text;
 
   async function pick(fromCamera: boolean) {
     setError(null);
@@ -157,9 +167,11 @@ export default function Create() {
     }
   }
 
-  function send() {
-    if (busy || (!text.trim() && attached.length === 0)) return;
-    const request = bubbles.length === 0 ? firstRequest(text, grade, vowels) : text.trim();
+  /** Sends what the parent typed, or `example` when they tapped a ready request. */
+  function send(example?: string) {
+    const typed = example ?? text;
+    if (busy || (!typed.trim() && attached.length === 0)) return;
+    const request = bubbles.length === 0 ? firstRequest(typed, grade, vowels) : typed.trim();
     const mine: Bubble = { role: 'user', text: request, images: attached.length ? attached : undefined };
     setText('');
     setAttached([]);
@@ -220,6 +232,24 @@ export default function Create() {
               <Text style={[styles.bubbleText, rtl]}>{WELCOME}</Text>
             </View>
           </View>
+
+          {bubbles.length === 0 && !outOfQuota && (
+            <View style={styles.examples}>
+              <View style={styles.exampleRow}>
+                <Text style={styles.examplesLabel}>למשל:</Text>
+                {EXAMPLES.map(([emoji, ex]) => (
+                  <Pressable
+                    key={ex}
+                    accessibilityRole="button"
+                    onPress={() => send(ex)}
+                    disabled={!!busy}
+                    style={({ pressed }) => [styles.example, pressed && { opacity: 0.6 }]}>
+                    <Text style={styles.exampleText}>{`${emoji} ${ex}`}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          )}
 
           {bubbles.map((b, i) =>
             b.role === 'user' ? (
@@ -344,11 +374,17 @@ export default function Create() {
             {canConfirm && (
               <Button title="השאלות טובות · בוחרים עולם" variant="go" big onPress={() => setChoosing(true)} />
             )}
+            {firstTime && (
+              <View style={styles.tip}>
+                <Text style={[styles.tipText, rtl]}>✍️ כתבו כאן מה הילד לומד, ואני אהפוך את זה למשחק</Text>
+                <View style={styles.tipArrow} />
+              </View>
+            )}
             <View style={styles.inputRow}>
-              <Pressable accessibilityLabel="שליחה" onPress={send} disabled={!!busy} style={[styles.send, edge(colors.blueDark), busy && { opacity: 0.5 }]}>
+              <Pressable accessibilityLabel="שליחה" onPress={() => send()} disabled={!!busy} style={[styles.send, edge(colors.blueDark), busy && { opacity: 0.5 }]}>
                 <Icon name="send" size={24} color="#fff" />
               </Pressable>
-              <View style={styles.inputPill}>
+              <View style={[styles.inputPill, firstTime && styles.inputPillTip]}>
                 <TextInput
                   style={[styles.input, rtl, NO_OUTLINE]}
                   value={text}
@@ -514,6 +550,11 @@ const styles = StyleSheet.create({
   quotaPill: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: 9999, paddingHorizontal: 12, paddingVertical: 8 },
   quota: { color: colors.text, fontSize: 14, fontFamily: font.bold },
   messages: { padding: 20, paddingTop: 8, gap: 14, ...WIDE },
+  examples: { marginRight: 66 },
+  examplesLabel: { fontFamily: font.bold, fontSize: 13, color: colors.muted },
+  exampleRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  example: { borderRadius: 999, borderWidth: 1.5, borderColor: colors.border, paddingVertical: 4, paddingHorizontal: 10 },
+  exampleText: { fontFamily: font.regular, fontSize: 13, color: colors.muted },
   assistantRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
   bubble: { borderRadius: 18, paddingVertical: 12, paddingHorizontal: 16, gap: 8 },
   assistant: { flexShrink: 1, backgroundColor: colors.aiBubble, borderBottomRightRadius: 4 },
@@ -563,6 +604,10 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, fontSize: 14, fontFamily: font.medium, paddingHorizontal: 4 },
   limit: { padding: 8, color: colors.muted, fontSize: 15, fontFamily: font.regular, textAlign: 'center' },
   bottom: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, gap: 10, ...WIDE },
+  tip: { alignSelf: 'center', backgroundColor: colors.blue, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 14, marginBottom: -2 },
+  tipText: { fontFamily: font.bold, fontSize: 14, color: '#fff' },
+  tipArrow: { position: 'absolute', bottom: -6, alignSelf: 'center', width: 12, height: 12, backgroundColor: colors.blue, transform: [{ rotate: '45deg' }] },
+  inputPillTip: { borderColor: colors.blue },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   inputPill: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', backgroundColor: colors.card, borderRadius: 16, borderWidth: 2, borderColor: colors.border, paddingHorizontal: 10, minHeight: 52, marginBottom: 4 },
   input: { flex: 1, minHeight: 48, maxHeight: 120, paddingHorizontal: 6, paddingVertical: 12, fontSize: 17, lineHeight: 23, fontFamily: font.regular, color: colors.text },
