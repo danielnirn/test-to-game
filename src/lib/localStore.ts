@@ -13,6 +13,10 @@ const SHARED_KEY = 'ttg.shared';
 const CREATED_KEY = 'ttg.created';
 const ATTEMPTS_KEY = 'ttg.attempts';
 const FEEDBACK_KEY = 'ttg.feedback';
+/** Games added on top of the free ones, like the 2 for the first feedback. */
+const BONUS_KEY = 'ttg.bonus';
+/** Games the first feedback adds. */
+export const FEEDBACK_REWARD = 2;
 const LOCAL_USER = 'local';
 
 function withoutHtml(t: Test): Test {
@@ -33,7 +37,7 @@ export function createLocalStore(kv: KV): DataStore {
   const readShared = () => read<string[]>(SHARED_KEY, []);
 
   async function quota(): Promise<Quota> {
-    return { used: await read<number>(CREATED_KEY, 0), limit: TEST_LIMIT };
+    return { used: await read<number>(CREATED_KEY, 0), limit: TEST_LIMIT + (await read<number>(BONUS_KEY, 0)) };
   }
 
   return {
@@ -132,6 +136,9 @@ export function createLocalStore(kv: KV): DataStore {
     async sendFeedback(rating, text) {
       const all = await read<{ rating: number; text: string; createdAt: string }[]>(FEEDBACK_KEY, []);
       await kv.setItem(FEEDBACK_KEY, JSON.stringify([...all, { rating, text: text.trim().slice(0, 2000), createdAt: new Date().toISOString() }]));
+      if (all.length > 0) return 0;
+      await kv.setItem(BONUS_KEY, JSON.stringify((await read<number>(BONUS_KEY, 0)) + FEEDBACK_REWARD));
+      return FEEDBACK_REWARD;
     },
 
     async deleteTest(id) {

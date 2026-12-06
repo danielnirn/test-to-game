@@ -25,4 +25,14 @@ describe('feedback prompt', () => {
     await createLocalStore(kv).sendFeedback(5, '  מעולה  ');
     expect(JSON.parse(map.get('ttg.feedback')!)).toEqual([expect.objectContaining({ rating: 5, text: 'מעולה' })]);
   });
+
+  it('adds 2 games for the first feedback only', async () => {
+    const map = new Map<string, string>();
+    const kv: KV = { getItem: async (k) => map.get(k) ?? null, setItem: async (k, v) => void map.set(k, v) };
+    const store = createLocalStore(kv);
+    const before = (await store.quota()).limit;
+    expect(await store.sendFeedback(4, '')).toBe(2);
+    expect(await store.sendFeedback(5, 'שוב')).toBe(0);
+    expect((await store.quota()).limit).toBe(before + 2);
+  });
 });

@@ -171,8 +171,9 @@ export function createSupabaseStore(client: SupabaseClient): DataStore {
     },
 
     async sendFeedback(rating, text) {
-      const { error } = await client.from('feedback').insert({ rating, text: text.trim().slice(0, 2000) });
+      const { data, error } = await client.rpc('send_feedback', { p_rating: rating, p_text: text.trim().slice(0, 2000) });
       if (error) throw new Error('שליחת חוות הדעת נכשלה');
+      return Number(data) || 0;
     },
 
     async startPurchase(packId, returnUrl) {

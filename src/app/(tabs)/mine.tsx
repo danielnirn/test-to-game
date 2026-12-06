@@ -1,17 +1,22 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, ScrollViewInstance, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Modal, Platform, Pressable, ScrollView, ScrollViewInstance, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { FeedbackForm } from '../../components/FeedbackForm';
 import { APP_NAME, Background, Button, cardStyle, colors, font, Icon, IconName, Mascot, rtl, ScreenHeader, TestCard } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { getFeedbackPrompt, setFeedbackPrompt, shouldAskFeedback } from '../../lib/feedback';
 import { ltrMath } from '../../lib/bidi';
+import { INSTALL_TEXT, installSteps, InstallSteps } from '../../lib/install';
 import { kidLink } from '../../lib/kidLink';
 import { getScores, Scores, withReported } from '../../lib/scores';
 import { shareOffline } from '../../lib/shareOffline';
 import { loadTest, store } from '../../lib/store';
 import { Test } from '../../lib/types';
+
+/** Set once the parent closes the home-screen tip. */
+const INSTALL_KEY = 'ttg.installTip';
 
 export default function Mine() {
   const router = useRouter();
@@ -31,7 +36,22 @@ export default function Mine() {
   /** The one-time "how was it?" card, the feedback form opened from the link, and the thank-you line. */
   const [askFeedback, setAskFeedback] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const [thanks, setThanks] = useState(false);
+  /** Games the feedback just added, shown in the thank-you line; null hides it. */
+  const [thanks, setThanks] = useState<number | null>(null);
+  /** How to add the site to the home screen on this phone, until the parent closes it. */
+  const [install, setInstall] = useState<InstallSteps | null>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const standalone = window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+    const steps = installSteps(navigator.userAgent, standalone);
+    if (!steps) return;
+    AsyncStorage.getItem(INSTALL_KEY).then((closed) => !closed && setInstall(steps), () => {});
+  }, []);
+
+  function closeInstall() {
+    AsyncStorage.setItem(INSTALL_KEY, '1').catch(() => {});
+    setInstall(null);
+  }
 
   function closeMenu() {
     setMenuId(null);
@@ -51,11 +71,11 @@ export default function Mine() {
   }, []);
   useFocusEffect(load);
 
-  function feedbackSent() {
+  function feedbackSent(added: number) {
     setFeedbackPrompt('sent');
     setAskFeedback(false);
     setFeedbackOpen(false);
-    setThanks(true);
+    setThanks(added);
   }
 
   function dismissFeedback() {
@@ -109,9 +129,23 @@ export default function Mine() {
             <FeedbackForm onSent={feedbackSent} />
           </View>
         )}
-        {thanks && (
+        {thanks !== null && (
           <View style={[cardStyle, styles.emptyCard]}>
-            <Text style={styles.empty}>תודה! קיבלנו את חוות הדעת 💜</Text>
+            <Text style={styles.empty}>
+              {thanks > 0 ? `תודה! קיבלנו את חוות הדעת 💜 הוספנו לכם ${thanks} משחקים במתנה 🎁` : 'תודה! קיבלנו את חוות הדעת 💜'}
+            </Text>
+          </View>
+        )}
+        {install && !askFeedback && (
+          <View style={[cardStyle, styles.feedbackCard]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="סגירה" hitSlop={8} onPress={closeInstall} style={styles.feedbackClose}>
+              <Icon name="close" size={18} color={colors.muted} />
+            </Pressable>
+            <View style={styles.feedbackHead}>
+              <Text style={{ fontSize: 32 }}>📲</Text>
+              <Text style={[styles.feedbackTitle, rtl, { flex: 1 }]}>רוצים את האפליקציה במסך הבית?</Text>
+            </View>
+            <Text style={[styles.installText, rtl]}>{INSTALL_TEXT[install]}</Text>
           </View>
         )}
         {mine.length === 0 && (
@@ -283,6 +317,7 @@ const styles = StyleSheet.create({
   message: { color: colors.danger, fontSize: 14, fontFamily: font.regular },
   feedbackCard: { padding: 16, gap: 12, marginBottom: 16 },
   feedbackHead: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingLeft: 24 },
+  installText: { fontSize: 15, lineHeight: 22, fontFamily: font.regular, color: colors.text },
   feedbackTitle: { fontSize: 18, fontFamily: font.black, color: colors.text },
   feedbackClose: { position: 'absolute', top: 12, left: 12, zIndex: 1 },
   feedbackLink: { alignItems: 'center', paddingVertical: 14 },
