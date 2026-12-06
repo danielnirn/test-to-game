@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, ScrollViewInstance, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
-import { FeedbackForm } from '../../components/FeedbackForm';
+import { FeedbackForm, FeedbackGift, FeedbackSheet } from '../../components/FeedbackForm';
 import { APP_NAME, Background, Button, cardStyle, colors, font, Icon, IconName, Mascot, rtl, ScreenHeader, TestCard } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { getFeedbackPrompt, setFeedbackPrompt, shouldAskFeedback } from '../../lib/feedback';
@@ -36,8 +36,6 @@ export default function Mine() {
   /** The one-time "how was it?" card, the feedback form opened from the link, and the thank-you line. */
   const [askFeedback, setAskFeedback] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  /** Games the feedback just added, shown in the thank-you line; null hides it. */
-  const [thanks, setThanks] = useState<number | null>(null);
   /** How to add the site to the home screen on this phone, until the parent closes it. */
   const [install, setInstall] = useState<InstallSteps | null>(null);
   useEffect(() => {
@@ -70,13 +68,6 @@ export default function Mine() {
       .catch(() => setMessage('טעינת המשחקים נכשלה'));
   }, []);
   useFocusEffect(load);
-
-  function feedbackSent(added: number) {
-    setFeedbackPrompt('sent');
-    setAskFeedback(false);
-    setFeedbackOpen(false);
-    setThanks(added);
-  }
 
   function dismissFeedback() {
     setFeedbackPrompt('dismissed');
@@ -124,18 +115,15 @@ export default function Mine() {
             </Pressable>
             <View style={styles.feedbackHead}>
               <Mascot size={56} />
-              <Text style={[styles.feedbackTitle, rtl, { flex: 1 }]}>איך היה המשחק? נשמח לשמוע</Text>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={[styles.feedbackTitle, rtl]}>איך היה המשחק? נשמח לשמוע</Text>
+                <Text style={[styles.giftLine, rtl]}>🎁 על חוות הדעת הראשונה מקבלים 2 משחקים במתנה</Text>
+              </View>
             </View>
-            <FeedbackForm onSent={feedbackSent} />
+            <FeedbackForm onDone={() => setAskFeedback(false)} />
           </View>
         )}
-        {thanks !== null && (
-          <View style={[cardStyle, styles.emptyCard]}>
-            <Text style={styles.empty}>
-              {thanks > 0 ? `תודה! קיבלנו את חוות הדעת 💜 הוספנו לכם ${thanks} משחקים במתנה 🎁` : 'תודה! קיבלנו את חוות הדעת 💜'}
-            </Text>
-          </View>
-        )}
+        {!askFeedback && <FeedbackGift />}
         {install && !askFeedback && (
           <View style={[cardStyle, styles.feedbackCard]}>
             <Pressable accessibilityRole="button" accessibilityLabel="סגירה" hitSlop={8} onPress={closeInstall} style={styles.feedbackClose}>
@@ -212,15 +200,7 @@ export default function Mine() {
         </Pressable>
       </ScrollView>
 
-      <Modal visible={feedbackOpen} transparent animationType="fade" onRequestClose={() => setFeedbackOpen(false)}>
-        <Pressable style={styles.sheetBackdrop} onPress={() => setFeedbackOpen(false)}>
-          <Pressable style={[styles.sheet, { gap: 12 }]} onPress={() => {}}>
-            <Text style={[styles.sheetTitle, rtl]}>חוות דעת על האפליקציה</Text>
-            <FeedbackForm onSent={feedbackSent} />
-            <Button title="סגירה" variant="soft" big onPress={() => setFeedbackOpen(false)} />
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <FeedbackSheet visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
 
       <Modal visible={!!menuTest} transparent animationType="fade" onRequestClose={closeMenu}>
         <Pressable style={styles.sheetBackdrop} onPress={closeMenu}>
@@ -318,6 +298,7 @@ const styles = StyleSheet.create({
   feedbackCard: { padding: 16, gap: 12, marginBottom: 16 },
   feedbackHead: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingLeft: 24 },
   installText: { fontSize: 15, lineHeight: 22, fontFamily: font.regular, color: colors.text },
+  giftLine: { fontSize: 14, fontFamily: font.bold, color: colors.yellowInk },
   feedbackTitle: { fontSize: 18, fontFamily: font.black, color: colors.text },
   feedbackClose: { position: 'absolute', top: 12, left: 12, zIndex: 1 },
   feedbackLink: { alignItems: 'center', paddingVertical: 14 },

@@ -16,6 +16,7 @@ import {
   View,
 } from 'react-native';
 
+import { FeedbackGift } from '../../components/FeedbackForm';
 import { Background, Button, cardStyle, colors, edge, font, Icon, IconButton, Mascot, rtl, ScreenHeader, shadow } from '../../components/ui';
 import { ltrMath } from '../../lib/bidi';
 import { findSimilar } from '../../lib/similar';
@@ -311,6 +312,7 @@ export default function Create() {
         {outOfQuota ? (
           <View style={styles.bottom}>
             <Text style={styles.limit}>הגעתם למכסה של {quota!.limit} משחקונים. אפשר להמשיך לשחק במשחקונים שיצרתם ובמאגר המוכן.</Text>
+            <FeedbackGift onSent={refreshQuota} />
             <Button title="רוצה עוד משחקים ✨" variant="create" big onPress={() => router.push('/shop')} />
           </View>
         ) : (

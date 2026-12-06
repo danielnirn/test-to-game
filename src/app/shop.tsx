@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { FeedbackGift } from '../components/FeedbackForm';
 import { Background, cardStyle, colors, edge, font, Icon, IconButton, Mascot, rtl } from '../components/ui';
 import { PACKS } from '../lib/packs';
 import { store } from '../lib/store';
@@ -68,6 +69,7 @@ export default function Shop() {
             <Text style={styles.subtitle}>בוחרים חבילה, וממשיכים ליצור משחקים לכל נושא שצריך לתרגל.</Text>
           </View>
 
+          <FeedbackGift />
           {busy === 'finish' && <ActivityIndicator color={colors.blue} />}
           {notice && (
             <View style={[cardStyle, styles.notice, notice.ok && { backgroundColor: '#E7F8EE' }]}>
