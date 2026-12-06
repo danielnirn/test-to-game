@@ -199,9 +199,13 @@ export default function Create() {
     <Background>
       <ScreenHeader title="משחק חדש">
         {remaining !== null && (
-          <Pressable accessibilityLabel="עוד משחקים" onPress={() => router.push('/shop')} style={[styles.quotaPill, shadow]}>
-            <Icon name="star" size={18} />
-            <Text style={styles.quota}>נשארו {remaining} מתוך {quota!.limit}</Text>
+          // Reads as a button to buy more, not only as a count.
+          <Pressable accessibilityRole="button" accessibilityLabel={`נשארו ${remaining} משחקים. לקנות עוד`} onPress={() => router.push('/shop')} style={[styles.quotaPill, shadow]}>
+            <Text style={styles.quota}>נשארו {remaining}</Text>
+            <View style={[styles.quotaMore, edge(colors.yellowDark, 2)]}>
+              <Icon name="plus" size={14} color={colors.yellowInk} />
+              <Text style={styles.quotaMoreText}>עוד משחקים</Text>
+            </View>
           </Pressable>
         )}
       </ScreenHeader>
@@ -374,6 +378,13 @@ export default function Create() {
             {canConfirm && (
               <Button title="השאלות טובות · בוחרים עולם" variant="go" big onPress={() => setChoosing(true)} />
             )}
+            {remaining !== null && remaining > 0 && remaining <= 2 && bubbles.length === 0 && (
+              <Pressable accessibilityRole="button" onPress={() => router.push('/shop')} style={styles.low}>
+                <Text style={[styles.lowText, rtl]}>
+                  {remaining === 1 ? 'נשאר לכם משחק אחד' : `נשארו לכם ${remaining} משחקים`} · <Text style={styles.lowLink}>לקבלת עוד</Text>
+                </Text>
+              </Pressable>
+            )}
             {firstTime && (
               <View style={styles.tip}>
                 <Text style={[styles.tipText, rtl]}>✍️ כתבו כאן מה הילד לומד, ואני אהפוך את זה למשחק</Text>
@@ -389,7 +400,7 @@ export default function Create() {
                   style={[styles.input, rtl, NO_OUTLINE]}
                   value={text}
                   onChangeText={setText}
-                  placeholder={canConfirm ? 'לשינויים כתבו כאן...' : 'הקלידו כאן...'}
+                  placeholder={canConfirm ? 'לשינויים כתבו כאן...' : 'על מה ליצור משחק?'}
                   placeholderTextColor={colors.muted}
                   multiline
                   rows={1}
@@ -547,8 +558,13 @@ const STYLE_INFO: Record<string, { title: string; sub: string; icon: 'map' | 'li
 
 const styles = StyleSheet.create({
   topBar: { flexDirection: 'row-reverse', alignItems: 'center', paddingHorizontal: 20, ...WIDE },
-  quotaPill: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: 9999, paddingHorizontal: 12, paddingVertical: 8 },
+  quotaPill: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: 9999, paddingRight: 12, padding: 4 },
   quota: { color: colors.text, fontSize: 14, fontFamily: font.bold },
+  quotaMore: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4, backgroundColor: colors.yellow, borderRadius: 9999, paddingHorizontal: 10, paddingVertical: 6 },
+  quotaMoreText: { color: colors.yellowInk, fontSize: 13, fontFamily: font.extraBold },
+  low: { alignSelf: 'center' },
+  lowText: { fontSize: 14, fontFamily: font.medium, color: colors.muted },
+  lowLink: { fontFamily: font.extraBold, color: colors.blue, textDecorationLine: 'underline' },
   messages: { padding: 20, paddingTop: 8, gap: 14, ...WIDE },
   examples: { marginRight: 66 },
   examplesLabel: { fontFamily: font.bold, fontSize: 13, color: colors.muted },

@@ -55,7 +55,10 @@ function useFitVisibleArea() {
     const root = Platform.OS === 'web' ? document.getElementById('root') : null;
     if (!viewport || !root) return;
     const fit = () => {
-      root.style.height = `${viewport.height}px`;
+      // Only the keyboard needs a measured height. Otherwise the page's own 100% height follows the
+      // browser's toolbars as they hide and show, where a measured one leaves a gap under the tab bar.
+      const keyboard = window.innerHeight - viewport.height > 100;
+      root.style.height = keyboard ? `${viewport.height}px` : '';
       window.scrollTo(0, 0);
     };
     // Chrome on iPhone reports the size while the keyboard is still closing, which leaves the app
@@ -68,11 +71,13 @@ function useFitVisibleArea() {
     fit();
     viewport.addEventListener('resize', fit);
     viewport.addEventListener('scroll', fit);
+    window.addEventListener('resize', fit);
     document.addEventListener('focusout', afterKeyboard);
     return () => {
       clearTimeout(later);
       viewport.removeEventListener('resize', fit);
       viewport.removeEventListener('scroll', fit);
+      window.removeEventListener('resize', fit);
       document.removeEventListener('focusout', afterKeyboard);
     };
   }, []);
