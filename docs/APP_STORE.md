@@ -23,13 +23,13 @@ accounts (Apple, Expo, Supabase), so they are done by hand.
 2. **Supabase: turn on Apple login.** Authentication → Sign In / Providers → Apple → enable, and put the app's
    bundle ID `com.testtogame.app` in **Client IDs**. For the native iPhone sign-in no secret key is needed.
    (If you also add "Sign in with Apple" to the web later, its Services ID must be the first Client ID.)
-3. **Supabase: deploy the new and changed functions, and run the new migration.**
-   ```bash
-   supabase functions deploy delete-account
-   supabase functions deploy generate-game   # new games start private
-   supabase db push                          # runs 0011_reports_and_blocks.sql
-   ```
-   Instead of `db push`, you can paste `supabase/migrations/0011_reports_and_blocks.sql` into the SQL editor and run it.
+3. **Supabase (all on the website, no terminal):**
+   - **New tables for reports:** SQL Editor → New query → paste the whole of
+     `supabase/migrations/0011_reports_and_blocks.sql` → Run. It should finish with "Success. No rows returned".
+   - **`delete-account` function:** Edge Functions → Deploy a new function → Via Editor → name it exactly
+     `delete-account` → replace the sample code with `supabase/functions/delete-account/index.ts` → Deploy.
+   - **New games start private:** Edge Functions → `generate-game` → Code → find `is_public: true` (in the
+     `.insert(...)` line that saves a new game) → change it to `is_public: false` → Deploy.
 4. **Expo: store the app's public keys for cloud builds.** Cloud builds do not read your git-ignored `.env.local`,
    so without this the App Store build opens in demo mode. Add both as plain-text (not secret) variables for the
    `production` and `preview` environments, either at expo.dev → your project → Environment variables, or:
