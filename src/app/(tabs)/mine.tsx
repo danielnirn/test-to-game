@@ -22,7 +22,27 @@ export default function Mine() {
   const router = useRouter();
   /** A game the parent has just created, marked on its card until they leave the screen. */
   const { new: newId } = useLocalSearchParams<{ new?: string }>();
-  const { user, signOut } = useAuth();
+  const { user, signOut, deleteAccount } = useAuth();
+  /** The "delete my account" confirmation, its progress and any failure. */
+  const [deleting, setDeleting] = useState<'ask' | 'busy' | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  /** Closes the confirmation, unless the deletion is already under way. */
+  function closeDeleteAccount() {
+    if (deleting !== 'busy') setDeleting(null);
+  }
+
+  async function confirmDeleteAccount() {
+    setDeleting('busy');
+    setDeleteError(null);
+    try {
+      await deleteAccount();
+      // Signed out now: the app's layout takes the parent back to the login screen.
+    } catch (e) {
+      setDeleteError(e instanceof Error ? e.message : 'מחיקת החשבון נכשלה');
+      setDeleting('ask');
+    }
+  }
   const scroll = useRef<ScrollViewInstance>(null);
   const [mine, setMine] = useState<Test[]>([]);
   const [shared, setShared] = useState<Test[]>([]);
@@ -198,9 +218,32 @@ export default function Mine() {
         <Pressable accessibilityRole="button" onPress={() => setFeedbackOpen(true)} style={styles.feedbackLink}>
           <Text style={styles.reportText}>חוות דעת על האפליקציה</Text>
         </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => (setDeleting('ask'), setDeleteError(null))} style={styles.deleteLink}>
+          <Text style={styles.deleteLinkText}>מחיקת החשבון</Text>
+        </Pressable>
       </ScrollView>
 
       <FeedbackSheet visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
+
+      <Modal visible={!!deleting} transparent animationType="fade" onRequestClose={closeDeleteAccount}>
+        <Pressable style={styles.sheetBackdrop} onPress={closeDeleteAccount}>
+          <Pressable style={[styles.sheet, { gap: 12 }]} onPress={() => {}}>
+            <Text style={[styles.sheetTitle, rtl]}>למחוק את החשבון?</Text>
+            <Text style={[styles.installText, rtl]}>
+              החשבון יימחק לצמיתות, יחד עם כל המשחקים שיצרתם, המשחקים ששותפו איתכם, דוחות התוצאות ומכסת המשחקים. משחקים שפרסמתם במאגר הכללי יוסרו ממנו. אי אפשר לבטל את המחיקה.
+            </Text>
+            {deleteError && <Text style={[styles.message, rtl]}>{deleteError}</Text>}
+            <Button
+              title={deleting === 'busy' ? 'מוחקים…' : 'כן, למחוק את החשבון'}
+              variant="danger"
+              big
+              disabled={deleting === 'busy'}
+              onPress={confirmDeleteAccount}
+            />
+            <Button title="ביטול" variant="soft" big disabled={deleting === 'busy'} onPress={() => setDeleting(null)} />
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <Modal visible={!!menuTest} transparent animationType="fade" onRequestClose={closeMenu}>
         <Pressable style={styles.sheetBackdrop} onPress={closeMenu}>
@@ -302,5 +345,7 @@ const styles = StyleSheet.create({
   feedbackTitle: { fontSize: 18, fontFamily: font.black, color: colors.text },
   feedbackClose: { position: 'absolute', top: 12, left: 12, zIndex: 1 },
   feedbackLink: { alignItems: 'center', paddingVertical: 14 },
+  deleteLink: { alignItems: 'center', paddingVertical: 10 },
+  deleteLinkText: { fontSize: 14, fontFamily: font.medium, color: colors.danger, textDecorationLine: 'underline' },
   userRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, marginTop: 18 },
 });

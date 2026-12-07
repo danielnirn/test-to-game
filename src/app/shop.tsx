@@ -1,11 +1,11 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FeedbackGift } from '../components/FeedbackForm';
 import { Background, cardStyle, colors, edge, font, Icon, IconButton, Mascot, rtl } from '../components/ui';
-import { PACKS } from '../lib/packs';
+import { canBuyPacks, PACKS } from '../lib/packs';
 import { store } from '../lib/store';
 
 /** Where the web version of the app lives, for PayPal's return link from the native app. */
@@ -18,8 +18,13 @@ function shopUrl(): string {
 
 const PERKS = ['כל העולמות וכל סוגי המשחק', 'דוח התקדמות אחרי כל משחק', 'שליחה לכמה ילדים בלי הגבלה'];
 
+/** The iPhone and iPad app sells nothing (see canBuyPacks), so a link that reaches the shop there goes home. */
+export default function ShopScreen() {
+  return canBuyPacks() ? <Shop /> : <Redirect href="/" />;
+}
+
 /** Where a parent buys more games, paying on PayPal's page; PayPal sends them back here with the order. */
-export default function Shop() {
+function Shop() {
   const router = useRouter();
   const { token, cancelled } = useLocalSearchParams<{ token?: string; cancelled?: string }>();
   const [notice, setNotice] = useState<{ text: string; ok?: boolean } | null>(null);

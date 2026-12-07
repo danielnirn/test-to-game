@@ -19,6 +19,7 @@ import {
 import { FeedbackGift } from '../../components/FeedbackForm';
 import { Background, Button, cardStyle, colors, edge, font, Icon, IconButton, Mascot, rtl, ScreenHeader, shadow } from '../../components/ui';
 import { ltrMath } from '../../lib/bidi';
+import { canBuyPacks } from '../../lib/packs';
 import { findSimilar } from '../../lib/similar';
 import { firstRequest } from '../../lib/request';
 import { listLibraryWithBuiltins, store } from '../../lib/store';
@@ -198,16 +199,21 @@ export default function Create() {
   return (
     <Background>
       <ScreenHeader title="משחק חדש">
-        {remaining !== null && (
-          // Reads as a button to buy more, not only as a count.
-          <Pressable accessibilityRole="button" accessibilityLabel={`נשארו ${remaining} משחקים. לקנות עוד`} onPress={() => router.push('/shop')} style={[styles.quotaPill, shadow]}>
-            <Text style={styles.quota}>נשארו {remaining}</Text>
-            <View style={[styles.quotaMore, edge(colors.yellowDark, 2)]}>
-              <Icon name="plus" size={14} color={colors.yellowInk} />
-              <Text style={styles.quotaMoreText}>עוד משחקים</Text>
+        {remaining !== null &&
+          (CAN_BUY ? (
+            // Reads as a button to buy more, not only as a count.
+            <Pressable accessibilityRole="button" accessibilityLabel={`נשארו ${remaining} משחקים. לקנות עוד`} onPress={() => router.push('/shop')} style={[styles.quotaPill, shadow]}>
+              <Text style={styles.quota}>נשארו {remaining}</Text>
+              <View style={[styles.quotaMore, edge(colors.yellowDark, 2)]}>
+                <Icon name="plus" size={14} color={colors.yellowInk} />
+                <Text style={styles.quotaMoreText}>עוד משחקים</Text>
+              </View>
+            </Pressable>
+          ) : (
+            <View accessibilityLabel={`נשארו ${remaining} משחקים`} style={[styles.quotaPill, styles.quotaOnly, shadow]}>
+              <Text style={styles.quota}>נשארו {remaining}</Text>
             </View>
-          </Pressable>
-        )}
+          ))}
       </ScreenHeader>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={60}>
         {bubbles.length > 0 && (
@@ -347,7 +353,7 @@ export default function Create() {
           <View style={styles.bottom}>
             <Text style={styles.limit}>הגעתם למכסה של {quota!.limit} משחקונים. אפשר להמשיך לשחק במשחקונים שיצרתם ובמאגר המוכן.</Text>
             <FeedbackGift onSent={refreshQuota} />
-            <Button title="רוצה עוד משחקים ✨" variant="create" big onPress={() => router.push('/shop')} />
+            {CAN_BUY && <Button title="רוצה עוד משחקים ✨" variant="create" big onPress={() => router.push('/shop')} />}
           </View>
         ) : (
           <View style={styles.bottom}>
@@ -379,9 +385,15 @@ export default function Create() {
               <Button title="השאלות טובות · בוחרים עולם" variant="go" big onPress={() => setChoosing(true)} />
             )}
             {remaining !== null && remaining > 0 && remaining <= 2 && bubbles.length === 0 && (
-              <Pressable accessibilityRole="button" onPress={() => router.push('/shop')} style={styles.low}>
+              <Pressable accessibilityRole={CAN_BUY ? 'button' : 'text'} disabled={!CAN_BUY} onPress={() => router.push('/shop')} style={styles.low}>
                 <Text style={[styles.lowText, rtl]}>
-                  {remaining === 1 ? 'נשאר לכם משחק אחד' : `נשארו לכם ${remaining} משחקים`} · <Text style={styles.lowLink}>לקבלת עוד</Text>
+                  {remaining === 1 ? 'נשאר לכם משחק אחד' : `נשארו לכם ${remaining} משחקים`}
+                  {CAN_BUY && (
+                    <>
+                      {' · '}
+                      <Text style={styles.lowLink}>לקבלת עוד</Text>
+                    </>
+                  )}
                 </Text>
               </Pressable>
             )}
@@ -536,6 +548,9 @@ function QuestionList({ preview }: { preview: GamePreview }) {
 }
 
 // The browser's focus ring; the pill already frames the input.
+/** False on iPhone and iPad, where the app offers no purchases (see canBuyPacks). */
+const CAN_BUY = canBuyPacks();
+
 const NO_OUTLINE = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
 const WIDE = { width: '100%', maxWidth: 600, alignSelf: 'center' } as const;
 
@@ -559,6 +574,7 @@ const STYLE_INFO: Record<string, { title: string; sub: string; icon: 'map' | 'li
 const styles = StyleSheet.create({
   topBar: { flexDirection: 'row-reverse', alignItems: 'center', paddingHorizontal: 20, ...WIDE },
   quotaPill: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: 9999, paddingRight: 12, padding: 4 },
+  quotaOnly: { paddingHorizontal: 14, paddingVertical: 8 },
   quota: { color: colors.text, fontSize: 14, fontFamily: font.bold },
   quotaMore: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4, backgroundColor: colors.yellow, borderRadius: 9999, paddingHorizontal: 10, paddingVertical: 6 },
   quotaMoreText: { color: colors.yellowInk, fontSize: 13, fontFamily: font.extraBold },

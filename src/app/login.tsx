@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, colors, font, Mascot, rtl } from '../components/ui';
+import { appleSignInAvailable } from '../lib/appleSignIn';
 import { useAuth } from '../lib/auth';
 
 /** Little stars scattered over the purple sky: [left %, top px, size, yellow]. */
@@ -11,9 +13,14 @@ const STARS: [number, number, number, boolean][] = [
 ];
 
 export default function Login() {
-  const { signIn, signInWithEmail, resetPassword, demoMode } = useAuth();
+  const { signIn, signInWithApple, signInWithEmail, resetPassword, demoMode } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Sign in with Apple: offered on iPhone and iPad, next to Google, as the App Store requires. */
+  const [apple, setApple] = useState(false);
+  useEffect(() => {
+    if (!demoMode) appleSignInAvailable().then(setApple);
+  }, [demoMode]);
   /** The email form, for parents who would rather not use Google; `isNew` switches it to creating an account. */
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -67,6 +74,15 @@ export default function Login() {
           <View style={styles.sheet}>
             <Text style={styles.hello}>דף עבודה? הופכים אותו למשחק.</Text>
             <Text style={styles.pitch}>לפני מבחן, לחיזוק נושא או סתם לתרגל בכיף: מצלמים דף עבודה או כותבים נושא, ותוך דקה או שתיים הילד יוצא למסע, צובר כוכבים ולומד. ואתם רואים איפה כדאי לחזק.</Text>
+            {apple && (
+              <AppleAuthentication.AppleAuthenticationButton
+                buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+                cornerRadius={16}
+                style={[styles.apple, busy && { opacity: 0.5 }]}
+                onPress={() => !busy && run(signInWithApple)}
+              />
+            )}
             <Button
               title={demoMode ? 'כניסה במצב דמו' : 'כניסה עם Google'}
               icon={demoMode ? undefined : 'google'}
@@ -143,6 +159,7 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: colors.card, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 24, paddingTop: 28, paddingBottom: 26, gap: 14, marginTop: 16 },
   hello: { fontSize: 26, lineHeight: 32, fontFamily: font.black, color: colors.text, textAlign: 'right', writingDirection: 'rtl' },
   pitch: { fontSize: 16, lineHeight: 24, fontFamily: font.regular, color: colors.muted, textAlign: 'right', writingDirection: 'rtl' },
+  apple: { width: '100%', height: 58, marginTop: 6 },
   note: { fontSize: 13, lineHeight: 19, fontFamily: font.regular, color: colors.muted, textAlign: 'center' },
   or: { fontSize: 14, fontFamily: font.bold, color: colors.muted, textAlign: 'center', marginTop: 4 },
   input: { borderWidth: 2, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, fontFamily: font.regular, color: colors.text, backgroundColor: colors.card },

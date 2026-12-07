@@ -9,7 +9,11 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.testtogame.app"
+      "bundleIdentifier": "com.testtogame.app",
+      "usesAppleSignIn": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.testtogame.app",
@@ -33,10 +37,12 @@
         "expo-image-picker",
         {
           "photosPermission": "האפליקציה צריכה גישה לתמונות כדי לצרף דף עבודה או הנחיות למבחן.",
-          "cameraPermission": "האפליקציה צריכה גישה למצלמה כדי לצלם דף עבודה או הנחיות למבחן."
+          "cameraPermission": "האפליקציה צריכה גישה למצלמה כדי לצלם דף עבודה או הנחיות למבחן.",
+          "microphonePermission": false
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-apple-authentication"
     ]
   }
 }
