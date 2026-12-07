@@ -43,7 +43,18 @@
       ],
       "expo-sharing",
       "expo-apple-authentication",
-      "expo-iap"
+      "expo-iap",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": [
+              "he"
+            ]
+          },
+          "supportsRTL": false
+        }
+      ]
     ],
     "extra": {
       "router": {

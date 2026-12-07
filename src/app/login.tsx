@@ -1,7 +1,7 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, ScrollViewInstance, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, colors, font, Mascot, rtl } from '../components/ui';
@@ -23,6 +23,9 @@ export default function Login() {
   useEffect(() => {
     if (!demoMode) appleSignInAvailable().then(setApple);
   }, [demoMode]);
+  /** The email form sits at the bottom of the page: once the keyboard opens, bring it up above the keyboard. */
+  const scroll = useRef<ScrollViewInstance>(null);
+  const showForm = () => setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 250);
   /** The email form, for parents who would rather not use Google; `isNew` switches it to creating an account. */
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -63,90 +66,94 @@ export default function Login() {
         <View style={[styles.hill, styles.hillFront]} />
       </View>
       <SafeAreaView style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.hero}>
-            <View style={styles.pill}>
-              <Text style={styles.pillText}>משחקי לימוד לילדים · בעברית</Text>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <ScrollView ref={scroll} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+            <View style={styles.hero}>
+              <View style={styles.pill}>
+                <Text style={styles.pillText}>משחקי לימוד לילדים · בעברית</Text>
+              </View>
+              <Text style={styles.logoTop}>הצילו</Text>
+              <Text style={styles.logoBottom}>מבחן!</Text>
+              <Mascot size={170} />
             </View>
-            <Text style={styles.logoTop}>הצילו</Text>
-            <Text style={styles.logoBottom}>מבחן!</Text>
-            <Mascot size={170} />
-          </View>
 
-          <View style={styles.sheet}>
-            <Text style={styles.hello}>דף עבודה? הופכים אותו למשחק.</Text>
-            <Text style={styles.pitch}>לפני מבחן, לחיזוק נושא או סתם לתרגל בכיף: מצלמים דף עבודה או כותבים נושא, ותוך דקה או שתיים הילד יוצא למסע, צובר כוכבים ולומד. ואתם רואים איפה כדאי לחזק.</Text>
-            {apple && (
-              <AppleAuthentication.AppleAuthenticationButton
-                buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-                cornerRadius={16}
-                style={[styles.apple, busy && { opacity: 0.5 }]}
-                onPress={() => !busy && run(signInWithApple)}
+            <View style={styles.sheet}>
+              <Text style={styles.hello}>דף עבודה? הופכים אותו למשחק.</Text>
+              <Text style={styles.pitch}>לפני מבחן, לחיזוק נושא או סתם לתרגל בכיף: מצלמים דף עבודה או כותבים נושא, ותוך דקה או שתיים הילד יוצא למסע, צובר כוכבים ולומד. ואתם רואים איפה כדאי לחזק.</Text>
+              {apple && (
+                <AppleAuthentication.AppleAuthenticationButton
+                  buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                  buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+                  cornerRadius={16}
+                  style={[styles.apple, busy && { opacity: 0.5 }]}
+                  onPress={() => !busy && run(signInWithApple)}
+                />
+              )}
+              <Button
+                title={demoMode ? 'כניסה במצב דמו' : 'כניסה עם Google'}
+                icon={demoMode ? undefined : 'google'}
+                variant="create"
+                big
+                onPress={() => run(signIn)}
+                disabled={busy}
+                style={{ marginTop: 6 }}
               />
-            )}
-            <Button
-              title={demoMode ? 'כניסה במצב דמו' : 'כניסה עם Google'}
-              icon={demoMode ? undefined : 'google'}
-              variant="create"
-              big
-              onPress={() => run(signIn)}
-              disabled={busy}
-              style={{ marginTop: 6 }}
-            />
-            {demoMode ? (
-              <Text style={styles.note}>מצב דמו: השרת עדיין לא מוגדר, ולכן הנתונים נשמרים במכשיר בלבד ויצירת משחקון מחזירה משחקון לדוגמה.</Text>
-            ) : (
-              <>
-                <Text style={styles.or}>או עם מייל וסיסמה</Text>
-                <TextInput
-                  style={[styles.input, rtl]}
-                  value={email}
-                  onChangeText={setEmail}
-                  placeholder="מייל"
-                  placeholderTextColor={colors.muted}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoComplete="email"
-                />
-                <TextInput
-                  style={[styles.input, rtl]}
-                  value={password}
-                  onChangeText={setPassword}
-                  placeholder={isNew ? 'סיסמה חדשה (לפחות 6 תווים)' : 'סיסמה'}
-                  placeholderTextColor={colors.muted}
-                  secureTextEntry
-                  autoComplete={isNew ? 'new-password' : 'current-password'}
-                  onSubmitEditing={() => run(() => signInWithEmail(email, password, isNew))}
-                />
-                <Button
-                  title={isNew ? 'יצירת חשבון' : 'כניסה'}
-                  variant="primary"
-                  onPress={() => run(() => signInWithEmail(email, password, isNew))}
-                  disabled={busy || !email.trim() || !password}
-                />
-                {!isNew && (
-                  <Pressable accessibilityRole="button" onPress={forgot} disabled={busy}>
-                    <Text style={styles.forgot}>שכחתי סיסמה</Text>
+              {demoMode ? (
+                <Text style={styles.note}>מצב דמו: השרת עדיין לא מוגדר, ולכן הנתונים נשמרים במכשיר בלבד ויצירת משחקון מחזירה משחקון לדוגמה.</Text>
+              ) : (
+                <>
+                  <Text style={styles.or}>או עם מייל וסיסמה</Text>
+                  <TextInput
+                    style={[styles.input, rtl]}
+                    value={email}
+                    onChangeText={setEmail}
+                    placeholder="מייל"
+                    placeholderTextColor={colors.muted}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoComplete="email"
+                    onFocus={showForm}
+                  />
+                  <TextInput
+                    style={[styles.input, rtl]}
+                    value={password}
+                    onChangeText={setPassword}
+                    placeholder={isNew ? 'סיסמה חדשה (לפחות 6 תווים)' : 'סיסמה'}
+                    placeholderTextColor={colors.muted}
+                    secureTextEntry
+                    autoComplete={isNew ? 'new-password' : 'current-password'}
+                    onFocus={showForm}
+                    onSubmitEditing={() => run(() => signInWithEmail(email, password, isNew))}
+                  />
+                  <Button
+                    title={isNew ? 'יצירת חשבון' : 'כניסה'}
+                    variant="primary"
+                    onPress={() => run(() => signInWithEmail(email, password, isNew))}
+                    disabled={busy || !email.trim() || !password}
+                  />
+                  {!isNew && (
+                    <Pressable accessibilityRole="button" onPress={forgot} disabled={busy}>
+                      <Text style={styles.forgot}>שכחתי סיסמה</Text>
+                    </Pressable>
+                  )}
+                  <Pressable accessibilityRole="button" onPress={() => (setIsNew(!isNew), setError(null))}>
+                    <Text style={styles.switch}>{isNew ? 'כבר יש לכם חשבון? כניסה' : 'אין לכם חשבון? הרשמה עם מייל'}</Text>
                   </Pressable>
-                )}
-                <Pressable accessibilityRole="button" onPress={() => (setIsNew(!isNew), setError(null))}>
-                  <Text style={styles.switch}>{isNew ? 'כבר יש לכם חשבון? כניסה' : 'אין לכם חשבון? הרשמה עם מייל'}</Text>
+                </>
+              )}
+              {sent && <Text style={styles.sent}>{sent}</Text>}
+              {error && <Text style={styles.error}>{error}</Text>}
+              <View style={styles.footer}>
+                <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')}>
+                  <Text style={styles.forgot}>מדיניות פרטיות</Text>
                 </Pressable>
-              </>
-            )}
-            {sent && <Text style={styles.sent}>{sent}</Text>}
-            {error && <Text style={styles.error}>{error}</Text>}
-            <View style={styles.footer}>
-              <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')}>
-                <Text style={styles.forgot}>מדיניות פרטיות</Text>
-              </Pressable>
-              <Pressable accessibilityRole="link" onPress={() => router.push('/support')}>
-                <Text style={styles.forgot}>עזרה ויצירת קשר</Text>
-              </Pressable>
+                <Pressable accessibilityRole="link" onPress={() => router.push('/support')}>
+                  <Text style={styles.forgot}>עזרה ויצירת קשר</Text>
+                </Pressable>
+              </View>
             </View>
-          </View>
-        </ScrollView>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </View>
   );
