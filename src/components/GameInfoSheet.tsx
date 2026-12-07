@@ -5,7 +5,7 @@ import { ltrMath } from '../lib/bidi';
 import { GameInfo, gameInfo } from '../lib/gameInfo';
 import { loadTest } from '../lib/store';
 import { gameLook, SUBJECT_LABELS, Test } from '../lib/types';
-import { Button, colors, font, Icon, rtl } from './ui';
+import { Button, colors, font, Icon, rtl, pressedStyle } from './ui';
 
 /** A bottom sheet about a library game: what it practises and one of its questions. */
 export function GameInfoSheet({ test, onClose, onPlay }: { test: Test | null; onClose: () => void; onPlay: (test: Test) => void }) {
@@ -29,7 +29,7 @@ export function GameInfoSheet({ test, onClose, onPlay }: { test: Test | null; on
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={() => {}}>
-          <Pressable accessibilityRole="button" accessibilityLabel="סגירה" hitSlop={8} onPress={onClose} style={styles.close}>
+          <Pressable accessibilityRole="button" accessibilityLabel="סגירה" hitSlop={8} onPress={onClose} style={({ pressed }) => [styles.close, pressed && pressedStyle]}>
             <Icon name="close" size={18} color={colors.muted} />
           </Pressable>
           <ScrollView contentContainerStyle={{ gap: 12 }}>

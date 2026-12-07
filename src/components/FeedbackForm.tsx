@@ -4,7 +4,7 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 
 import { getFeedbackPrompt, setFeedbackPrompt } from '../lib/feedback';
 import { store } from '../lib/store';
-import { Button, colors, edge, font, Icon, Mascot, rtl } from './ui';
+import { Button, colors, edge, font, Icon, Mascot, rtl, pressedStyle } from './ui';
 
 /**
  * 1-5 stars and optional words, sent to the app owner. Once sent, the thank-you (and the games the
@@ -69,7 +69,7 @@ export function FeedbackForm({ onSent, onDone }: { onSent?: (added: number) => v
     <View style={styles.form}>
       <View style={styles.stars}>
         {[1, 2, 3, 4, 5].map((n) => (
-          <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} כוכבים`} hitSlop={6} onPress={() => setRating(n)}>
+          <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} כוכבים`} hitSlop={6} onPress={() => setRating(n)} style={({ pressed }) => pressed && pressedStyle}>
             <Icon name="starSolid" size={40} color={n <= rating ? colors.yellow : colors.border} />
           </Pressable>
         ))}
@@ -101,7 +101,7 @@ export function FeedbackSheet({ visible, onClose, onSent, gift }: { visible: boo
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
       <Pressable style={styles.backdrop} onPress={close}>
         <Pressable style={styles.sheet} onPress={() => {}}>
-          <Pressable accessibilityRole="button" accessibilityLabel="סגירה" hitSlop={8} onPress={close} style={styles.close}>
+          <Pressable accessibilityRole="button" accessibilityLabel="סגירה" hitSlop={8} onPress={close} style={({ pressed }) => [styles.close, pressed && pressedStyle]}>
             <Icon name="close" size={18} color={colors.muted} />
           </Pressable>
           {!done && <Text style={styles.sheetTitle}>מה דעתכם על האפליקציה?</Text>}
@@ -141,7 +141,7 @@ export function FeedbackGift({ onSent }: { onSent?: (added: number) => void }) {
         accessibilityRole="button"
         accessibilityLabel="קבלו 2 משחקים במתנה על חוות דעת"
         onPress={() => setOpen(true)}
-        style={({ pressed }) => [styles.banner, edge(colors.yellowDark, 5), pressed && { opacity: 0.85 }]}>
+        style={({ pressed }) => [styles.banner, edge(colors.yellowDark, 5), pressed && pressedStyle]}>
         <Icon name="starSolid" size={32} color={colors.yellowInk} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[styles.bannerTitle, rtl]}>קבלו 2 משחקים במתנה</Text>

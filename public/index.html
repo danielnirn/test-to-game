@@ -8,7 +8,7 @@
     <!-- The icon and name a phone uses when the site is added to the home screen. -->
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#5B3DF5" />
+    <meta name="theme-color" content="#F7F4EE" />
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
       /* These styles make the body full-height */
@@ -25,6 +25,10 @@
         display: flex;
         height: 100%;
         flex: 1;
+      }
+      /* No grey flash over a tapped button: each button shows its own pressed state. */
+      * {
+        -webkit-tap-highlight-color: transparent;
       }
     </style>
   </head>

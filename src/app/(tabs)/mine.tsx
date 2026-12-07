@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, ScrollViewInstance, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { FeedbackForm, FeedbackGift, FeedbackSheet } from '../../components/FeedbackForm';
-import { APP_NAME, Background, Button, cardStyle, colors, font, Icon, IconName, Mascot, rtl, ScreenHeader, TestCard } from '../../components/ui';
+import { APP_NAME, Background, Button, cardStyle, colors, font, Icon, IconName, Mascot, rtl, ScreenHeader, TestCard, pressedStyle } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { getFeedbackPrompt, setFeedbackPrompt, shouldAskFeedback } from '../../lib/feedback';
 import { ltrMath } from '../../lib/bidi';
@@ -110,7 +110,7 @@ export default function Mine() {
       <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={styles.content}>
         {askFeedback && (
           <View style={[cardStyle, styles.feedbackCard]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="סגירה" hitSlop={8} onPress={dismissFeedback} style={styles.feedbackClose}>
+            <Pressable accessibilityRole="button" accessibilityLabel="סגירה" hitSlop={8} onPress={dismissFeedback} style={({ pressed }) => [styles.feedbackClose, pressed && pressedStyle]}>
               <Icon name="close" size={18} color={colors.muted} />
             </Pressable>
             <View style={styles.feedbackHead}>
@@ -126,7 +126,7 @@ export default function Mine() {
         {!askFeedback && <FeedbackGift />}
         {install && !askFeedback && (
           <View style={[cardStyle, styles.feedbackCard]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="סגירה" hitSlop={8} onPress={closeInstall} style={styles.feedbackClose}>
+            <Pressable accessibilityRole="button" accessibilityLabel="סגירה" hitSlop={8} onPress={closeInstall} style={({ pressed }) => [styles.feedbackClose, pressed && pressedStyle]}>
               <Icon name="close" size={18} color={colors.muted} />
             </Pressable>
             <View style={styles.feedbackHead}>
@@ -148,11 +148,11 @@ export default function Mine() {
               <View style={styles.actions}>
                 <Button title="שליחה לילד" variant="create" style={styles.action} onPress={() => sendToKid(t)} />
                 <Button title="לשחק כאן" variant="soft" style={styles.action} onPress={() => router.push(`/play/${t.id}`)} />
-                <Pressable accessibilityRole="button" accessibilityLabel="עוד פעולות" onPress={() => setMenuId(t.id)} style={styles.more}>
+                <Pressable accessibilityRole="button" accessibilityLabel="עוד פעולות" onPress={() => setMenuId(t.id)} style={({ pressed }) => [styles.more, pressed && pressedStyle]}>
                   <Icon name="dots" size={20} />
                 </Pressable>
               </View>
-              <Pressable accessibilityRole="button" onPress={() => router.push(`/report/${t.id}`)} style={styles.reportLink}>
+              <Pressable accessibilityRole="button" onPress={() => router.push(`/report/${t.id}`)} style={({ pressed }) => [styles.reportLink, pressed && pressedStyle]}>
                 <Icon name="chart" size={18} color={colors.blue} />
                 <Text style={styles.reportText}>צפייה בדוח תוצאות</Text>
               </Pressable>
@@ -195,7 +195,7 @@ export default function Mine() {
           <Text style={[styles.small, rtl, { flex: 1 }]}>{user?.name}</Text>
           <Button title="התנתקות" variant="soft" onPress={signOut} />
         </View>
-        <Pressable accessibilityRole="button" onPress={() => setFeedbackOpen(true)} style={styles.feedbackLink}>
+        <Pressable accessibilityRole="button" onPress={() => setFeedbackOpen(true)} style={({ pressed }) => [styles.feedbackLink, pressed && pressedStyle]}>
           <Text style={styles.reportText}>חוות דעת על האפליקציה</Text>
         </Pressable>
       </ScrollView>
@@ -267,7 +267,7 @@ async function askOnce(games: Test[], sc: Scores): Promise<boolean> {
 
 function MenuItem({ label, icon, onPress, danger }: { label: string; icon: IconName; onPress: () => void; danger?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.menuItem, pressed && { opacity: 0.6 }]}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.menuItem, pressed && pressedStyle]}>
       <Icon name={icon} size={22} color={danger ? colors.danger : colors.blue} />
       <Text style={[styles.menuText, rtl, { flex: 1 }, danger && { color: colors.danger }]}>{label}</Text>
     </Pressable>

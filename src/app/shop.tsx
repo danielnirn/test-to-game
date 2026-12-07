@@ -4,7 +4,7 @@ import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FeedbackGift } from '../components/FeedbackForm';
-import { Background, cardStyle, colors, edge, font, Icon, IconButton, Mascot, rtl } from '../components/ui';
+import { Background, cardStyle, colors, edge, font, Icon, IconButton, Mascot, rtl, pressedStyle } from '../components/ui';
 import { PACKS } from '../lib/packs';
 import { store } from '../lib/store';
 
@@ -92,7 +92,7 @@ export default function Shop() {
                   <Text style={[styles.packTitle, rtl, hot && { color: '#fff' }]}>{p.tests} משחקים</Text>
                   <Text style={[styles.packMeta, rtl, hot && { color: 'rgba(255,255,255,0.92)' }]}>{Number((p.price / p.tests).toFixed(1))} ₪ למשחק</Text>
                 </View>
-                <Pressable accessibilityRole="button" accessibilityLabel={`קנייה של ${p.tests} משחקים ב-${p.price} ₪`} disabled={!!busy} onPress={() => buy(p.id)} style={[styles.price, edge(colors.yellowDark, 5)]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`קנייה של ${p.tests} משחקים ב-${p.price} ₪`} disabled={!!busy} onPress={() => buy(p.id)} style={({ pressed }) => [[styles.price, edge(colors.yellowDark, 5)], pressed && pressedStyle]}>
                   {busy === p.id ? <ActivityIndicator color={colors.yellowInk} /> : <Text style={styles.priceText}>{p.price} ₪</Text>}
                 </Pressable>
               </View>

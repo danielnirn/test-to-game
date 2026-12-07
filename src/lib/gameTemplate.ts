@@ -66,7 +66,7 @@ button:active{transform:translateY(3px)}
 .dot:empty::before{content:'';width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--a)}
 .dot.here{font-size:27px;animation:bob 1s ease-in-out infinite}
 .bar{height:14px;background:rgba(255,255,255,.35);border-radius:999px;overflow:hidden;margin-top:8px}
-.bar i{display:block;height:100%;background:#FFC531;border-radius:999px;transition:width .3s}
+.bar i{display:block;height:100%;background:#FFC531;border-radius:999px}
 .owl{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .owl svg{width:64px;height:64px;flex-shrink:0}
 .say{background:#fff;color:#1E1B4B;border-radius:18px 18px 4px 18px;padding:10px 14px;font-size:17px;font-weight:800}
@@ -79,7 +79,7 @@ button:active{transform:translateY(3px)}
 .v1 .opt:nth-child(4n+2),.v2 .opt:nth-child(4n+2){background:#DB2777;box-shadow:0 7px 0 #9D174D}
 .v1 .opt:nth-child(4n+3),.v2 .opt:nth-child(4n+3){background:#FFC531;box-shadow:0 7px 0 #D98E00;color:#3A2300}
 .v1 .opt:nth-child(4n),.v2 .opt:nth-child(4n){background:#6D4DF6;box-shadow:0 7px 0 #3B22C9}
-.v1 .opt{border-radius:999px;animation:float 2.6s ease-in-out infinite}
+.v1 .opt{border-radius:999px}
 .v2 .opt{border-radius:24px}\n.sm .opt{font-size:21px}
 .passage{background:#FFFBEB;border-radius:16px;padding:12px;font-size:17px;line-height:1.6;max-height:30vh;overflow:auto;white-space:pre-line;margin-bottom:12px}
 .speak{background:#FFF1D0;font-size:22px;padding:8px 14px;margin:4px auto;display:block;border-radius:14px}
@@ -87,7 +87,7 @@ button:active{transform:translateY(3px)}
 .hint{background:#FFF1D0;color:#3A2300;border-radius:16px;padding:10px 14px;font-size:17px;line-height:1.5;margin-top:8px}
 .msg{text-align:center;font-size:19px;font-weight:800;min-height:26px;margin-top:6px;color:#B91C1C}
 .fb{display:none;position:fixed;left:0;right:0;bottom:0;z-index:5;background:#DCFCE7;border-radius:28px 28px 0 0;padding:20px 20px 24px;box-shadow:0 -6px 24px rgba(18,12,56,.2)}
-.fb.show{display:block;animation:up .3s ease-out}
+.fb.show{display:block;animation:up .3s cubic-bezier(.32,.72,0,1)}
 .fb>*{max-width:520px;margin-left:auto;margin-right:auto}
 .fb b{display:block;font-size:22px;font-weight:900;color:#15803D}
 .fb p{font-size:17px;margin:8px auto 14px;color:#1E1B4B;line-height:1.5}
@@ -114,11 +114,11 @@ button:active{transform:translateY(3px)}
 .node.lock small{background:rgba(255,255,255,.35);color:#fff}
 .cf{position:fixed;top:-34px;font-size:24px;pointer-events:none;z-index:9;animation:fall 1.4s linear forwards}
 @keyframes bob{50%{transform:translateY(-6px)}}
-@keyframes float{50%{transform:translateY(-7px)}}
 @keyframes pop{0%{transform:scale(.92)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
 @keyframes shake{25%{transform:translateX(6px)}75%{transform:translateX(-6px)}}
 @keyframes up{from{transform:translateY(100%)}}
 @keyframes fall{to{transform:translateY(112vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.bounce,.dot.here,.opt.ok,.opt.bad,.fb.show{animation:none}.cf{display:none}}
 `;
 
 const SCRIPT = `
@@ -230,7 +230,6 @@ function showQ(){
         if(hb){hint.style.display='block';hb.style.display='none';}
       }
     });
-    b.style.animationDelay=(idx*.3)+'s';
     opts.appendChild(b);
   });
   box.appendChild(opts);box.appendChild(msg);if(hb)box.appendChild(hb);box.appendChild(hint);box.appendChild(fb);root.appendChild(box);

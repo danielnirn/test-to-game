@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 
 import { FeedbackGift } from '../../components/FeedbackForm';
-import { Background, Button, cardStyle, colors, edge, font, Icon, IconButton, Mascot, rtl, ScreenHeader, shadow } from '../../components/ui';
+import { Background, Button, cardStyle, colors, edge, font, Icon, IconButton, Mascot, rtl, ScreenHeader, shadow, pressedStyle } from '../../components/ui';
 import { ltrMath } from '../../lib/bidi';
 import { findSimilar } from '../../lib/similar';
 import { firstRequest } from '../../lib/request';
@@ -200,7 +200,7 @@ export default function Create() {
       <ScreenHeader title="משחק חדש">
         {remaining !== null && (
           // Reads as a button to buy more, not only as a count.
-          <Pressable accessibilityRole="button" accessibilityLabel={`נשארו ${remaining} משחקים. לקנות עוד`} onPress={() => router.push('/shop')} style={[styles.quotaPill, shadow]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`נשארו ${remaining} משחקים. לקנות עוד`} onPress={() => router.push('/shop')} style={({ pressed }) => [[styles.quotaPill, shadow], pressed && pressedStyle]}>
             <Text style={styles.quota}>נשארו {remaining}</Text>
             <View style={[styles.quotaMore, edge(colors.yellowDark, 2)]}>
               <Icon name="plus" size={14} color={colors.yellowInk} />
@@ -247,7 +247,7 @@ export default function Create() {
                     accessibilityRole="button"
                     onPress={() => send(ex)}
                     disabled={!!busy}
-                    style={({ pressed }) => [styles.example, pressed && { opacity: 0.6 }]}>
+                    style={({ pressed }) => [styles.example, pressed && pressedStyle]}>
                     <Text style={styles.exampleText}>{ex}</Text>
                   </Pressable>
                 ))}
@@ -284,7 +284,7 @@ export default function Create() {
                         key={g.id}
                         accessibilityRole="button"
                         onPress={() => router.push(`/play/${g.id}`)}
-                        style={({ pressed }) => [styles.similar, pressed && { opacity: 0.6 }]}>
+                        style={({ pressed }) => [styles.similar, pressed && pressedStyle]}>
                         <Icon name="play" size={18} color={colors.blue} />
                         <Text style={[styles.similarText, rtl]}>{ltrMath(g.title)}</Text>
                       </Pressable>
@@ -335,7 +335,7 @@ export default function Create() {
         {attached.length > 0 && (
           <View style={[styles.thumbRow, styles.pending]}>
             {attached.map((img, j) => (
-              <Pressable key={j} onPress={() => setAttached((prev) => prev.filter((_, k) => k !== j))}>
+              <Pressable key={j} onPress={() => setAttached((prev) => prev.filter((_, k) => k !== j))} style={({ pressed }) => pressed && pressedStyle}>
                 <Image source={{ uri: `data:${img.mediaType};base64,${img.base64}` }} style={styles.thumb} />
                 <Text style={styles.remove}>✕</Text>
               </Pressable>
@@ -361,7 +361,7 @@ export default function Create() {
                     accessibilityLabel={`כיתה ${g}`}
                     accessibilityState={{ selected: grade === g }}
                     onPress={() => setGrade(grade === g ? null : g)}
-                    style={[styles.grade, grade === g && [styles.gradeOn, edge(colors.yellowDark, 3)]]}>
+                    style={({ pressed }) => [[styles.grade, grade === g && [styles.gradeOn, edge(colors.yellowDark, 3)]], pressed && pressedStyle]}>
                     <Text style={[styles.gradeText, grade === g && { color: colors.yellowInk, fontFamily: font.bold }]}>{g}׳</Text>
                   </Pressable>
                 ))}
@@ -370,7 +370,7 @@ export default function Create() {
                   accessibilityLabel="משחק מנוקד"
                   accessibilityState={{ checked: vowels }}
                   onPress={() => setVowels(!vowels)}
-                  style={[styles.grade, styles.vowels, vowels && [styles.gradeOn, edge(colors.yellowDark, 3)]]}>
+                  style={({ pressed }) => [[styles.grade, styles.vowels, vowels && [styles.gradeOn, edge(colors.yellowDark, 3)]], pressed && pressedStyle]}>
                   <Text style={[styles.gradeText, vowels && { color: colors.yellowInk, fontFamily: font.bold }]}>מְנֻקָּד</Text>
                 </Pressable>
               </View>
@@ -379,7 +379,7 @@ export default function Create() {
               <Button title="השאלות טובות · בוחרים עולם" variant="go" big onPress={() => setChoosing(true)} />
             )}
             {remaining !== null && remaining > 0 && remaining <= 2 && bubbles.length === 0 && (
-              <Pressable accessibilityRole="button" onPress={() => router.push('/shop')} style={styles.low}>
+              <Pressable accessibilityRole="button" onPress={() => router.push('/shop')} style={({ pressed }) => [styles.low, pressed && pressedStyle]}>
                 <Text style={[styles.lowText, rtl]}>
                   {remaining === 1 ? 'נשאר לכם משחק אחד' : `נשארו לכם ${remaining} משחקים`} · <Text style={styles.lowLink}>לקבלת עוד</Text>
                 </Text>
@@ -392,7 +392,7 @@ export default function Create() {
               </View>
             )}
             <View style={styles.inputRow}>
-              <Pressable accessibilityLabel="שליחה" onPress={() => send()} disabled={!!busy} style={[styles.send, edge(colors.blueDark), busy && { opacity: 0.5 }]}>
+              <Pressable accessibilityLabel="שליחה" onPress={() => send()} disabled={!!busy} style={({ pressed }) => [[styles.send, edge(colors.blueDark), busy && { opacity: 0.5 }], pressed && pressedStyle]}>
                 <Icon name="send" size={24} color="#fff" />
               </Pressable>
               <View style={[styles.inputPill, firstTime && styles.inputPillTip]}>
@@ -408,11 +408,11 @@ export default function Create() {
                 />
               </View>
               {Platform.OS !== 'web' && (
-                <Pressable accessibilityLabel="צילום" onPress={() => pick(true)} disabled={!!busy} style={styles.iconBtn}>
+                <Pressable accessibilityLabel="צילום" onPress={() => pick(true)} disabled={!!busy} style={({ pressed }) => [styles.iconBtn, pressed && pressedStyle]}>
                   <Icon name="camera" size={24} color={colors.blue} />
                 </Pressable>
               )}
-              <Pressable accessibilityLabel="צירוף תמונה" onPress={() => pick(false)} disabled={!!busy} style={styles.iconBtn}>
+              <Pressable accessibilityLabel="צירוף תמונה" onPress={() => pick(false)} disabled={!!busy} style={({ pressed }) => [styles.iconBtn, pressed && pressedStyle]}>
                 <Icon name="clip" size={24} color={colors.blue} />
               </Pressable>
             </View>
@@ -436,7 +436,7 @@ export default function Create() {
                     accessibilityState={{ selected: on }}
                     accessibilityLabel={name.join(' ')}
                     onPress={() => setTheme(o.id)}
-                    style={[styles.world, { backgroundColor: look.bg }, edge(on ? colors.yellowDark : look.edge, 5), on && styles.worldOn]}>
+                    style={({ pressed }) => [[styles.world, { backgroundColor: look.bg }, edge(on ? colors.yellowDark : look.edge, 5), on && styles.worldOn], pressed && pressedStyle]}>
                     <Text style={styles.worldEmoji}>{emoji}</Text>
                     <View style={styles.worldName}>
                       <Text style={styles.worldNameText}>{name.join(' ')}</Text>
@@ -460,7 +460,7 @@ export default function Create() {
                   accessibilityRole="button"
                   accessibilityState={{ selected: on }}
                   onPress={() => setStyle(o.id)}
-                  style={[styles.way, on && styles.wayOn, on && edge('#C9C2FB')]}>
+                  style={({ pressed }) => [[styles.way, on && styles.wayOn, on && edge('#C9C2FB')], pressed && pressedStyle]}>
                   <View style={[styles.wayIcon, { backgroundColor: on ? colors.blue : info.soft }]}>
                     <Icon name={info.icon} size={24} color={on ? '#fff' : info.ink} />
                   </View>
@@ -528,7 +528,7 @@ function QuestionList({ preview }: { preview: GamePreview }) {
             ))}
         </View>
       ))}
-      <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} style={styles.more}>
+      <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} style={({ pressed }) => [styles.more, pressed && pressedStyle]}>
         <Text style={styles.moreText}>{open ? 'תצוגה מקוצרת ▴' : `כל ${count} השאלות והתשובות ▾`}</Text>
       </Pressable>
     </View>

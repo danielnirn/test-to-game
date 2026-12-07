@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, colors, font, Mascot, rtl } from '../components/ui';
+import { Button, colors, font, Mascot, rtl, pressedStyle } from '../components/ui';
 import { useAuth } from '../lib/auth';
 
 /** Little stars scattered over the purple sky: [left %, top px, size, yellow]. */
@@ -108,11 +108,11 @@ export default function Login() {
                   disabled={busy || !email.trim() || !password}
                 />
                 {!isNew && (
-                  <Pressable accessibilityRole="button" onPress={forgot} disabled={busy}>
+                  <Pressable accessibilityRole="button" onPress={forgot} disabled={busy} style={({ pressed }) => pressed && pressedStyle}>
                     <Text style={styles.forgot}>שכחתי סיסמה</Text>
                   </Pressable>
                 )}
-                <Pressable accessibilityRole="button" onPress={() => (setIsNew(!isNew), setError(null))}>
+                <Pressable accessibilityRole="button" onPress={() => (setIsNew(!isNew), setError(null))} style={({ pressed }) => pressed && pressedStyle}>
                   <Text style={styles.switch}>{isNew ? 'כבר יש לכם חשבון? כניסה' : 'אין לכם חשבון? הרשמה עם מייל'}</Text>
                 </Pressable>
               </>

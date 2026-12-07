@@ -92,6 +92,9 @@ export function edge(color: string = colors.border, height = 4): ViewStyle {
 
 export const shadow: ViewStyle = edge();
 
+/** What a pressed tappable does: it gives a little under the finger. `Button` sinks onto its edge instead. */
+export const pressedStyle: ViewStyle = { transform: [{ scale: 0.97 }] };
+
 /** White container used across the app: 22px corners and a solid lavender edge. */
 export const cardStyle: ViewStyle = {
   backgroundColor: colors.card,
@@ -116,7 +119,7 @@ export function IconButton({ icon, label, onPress, dark }: { icon: IconName; lab
       accessibilityLabel={label}
       onPress={onPress}
       hitSlop={6}
-      style={({ pressed }) => [styles.iconButton, dark ? styles.iconButtonDark : shadow, pressed && { opacity: 0.6 }]}>
+      style={({ pressed }) => [styles.iconButton, dark ? styles.iconButtonDark : shadow, pressed && pressedStyle]}>
       <Icon name={icon} size={20} color={dark ? '#fff' : colors.text} />
     </Pressable>
   );

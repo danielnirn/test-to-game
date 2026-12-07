@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { GameInfoSheet } from '../../components/GameInfoSheet';
-import { Background, Button, colors, font, rtl, ScreenHeader, TestCard } from '../../components/ui';
+import { Background, Button, colors, font, rtl, ScreenHeader, TestCard, pressedStyle } from '../../components/ui';
 import { BUILTIN_TESTS } from '../../lib/builtinGames';
 import { getScores, Scores } from '../../lib/scores';
 import { listLibraryWithBuiltins } from '../../lib/store';
@@ -43,7 +43,7 @@ export default function Library() {
             accessibilityRole="button"
             accessibilityState={{ selected: filter === f }}
             onPress={() => setFilter(f)}
-            style={[styles.filter, filter === f && styles.filterOn]}>
+            style={({ pressed }) => [[styles.filter, filter === f && styles.filterOn], pressed && pressedStyle]}>
             <Text numberOfLines={1} style={[styles.filterText, filter === f && styles.filterTextOn]}>
               {FILTER_LABELS[f] ?? SUBJECT_LABELS[f as Subject]}
             </Text>
