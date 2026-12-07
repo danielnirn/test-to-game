@@ -58,7 +58,7 @@ export default function Play() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bgTop },
   header: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 8 },
-  title: { flex: 1, fontSize: 18, fontFamily: font.black, color: colors.text },
+  title: { flex: 1, fontSize: 18, fontFamily: font.bold, color: colors.text },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   failed: { fontSize: 16, fontFamily: font.regular, color: colors.muted },
 });

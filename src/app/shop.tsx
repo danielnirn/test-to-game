@@ -4,7 +4,7 @@ import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FeedbackGift } from '../components/FeedbackForm';
-import { Background, cardStyle, colors, edge, font, Icon, IconButton, Mascot, rtl } from '../components/ui';
+import { Background, cardStyle, colors, edge, font, Icon, IconButton, Mascot, rtl, pressedStyle } from '../components/ui';
 import { PACKS } from '../lib/packs';
 import { store } from '../lib/store';
 
@@ -36,7 +36,7 @@ export default function Shop() {
         setNotice(
           tests === null
             ? { text: 'התשלום בוטל, לא חויבתם.' }
-            : { ok: true, text: tests ? `תודה! נוספו ${tests} משחקים למכסה שלכם 🎉` : 'התשלום הזה כבר נקלט 👍' },
+            : { ok: true, text: tests ? `תודה, נוספו ${tests} משחקים למכסה שלכם` : 'התשלום הזה כבר נקלט' },
         ),
       )
       .catch((e) => setNotice({ text: e instanceof Error ? e.message : 'אישור התשלום נכשל' }))
@@ -92,7 +92,7 @@ export default function Shop() {
                   <Text style={[styles.packTitle, rtl, hot && { color: '#fff' }]}>{p.tests} משחקים</Text>
                   <Text style={[styles.packMeta, rtl, hot && { color: 'rgba(255,255,255,0.92)' }]}>{Number((p.price / p.tests).toFixed(1))} ₪ למשחק</Text>
                 </View>
-                <Pressable accessibilityRole="button" accessibilityLabel={`קנייה של ${p.tests} משחקים ב-${p.price} ₪`} disabled={!!busy} onPress={() => buy(p.id)} style={[styles.price, edge(colors.yellowDark, 5)]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`קנייה של ${p.tests} משחקים ב-${p.price} ₪`} disabled={!!busy} onPress={() => buy(p.id)} style={({ pressed }) => [[styles.price, edge(colors.yellowDark, 5)], pressed && pressedStyle]}>
                   {busy === p.id ? <ActivityIndicator color={colors.yellowInk} /> : <Text style={styles.priceText}>{p.price} ₪</Text>}
                 </Pressable>
               </View>
@@ -123,21 +123,21 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', paddingHorizontal: 20, paddingTop: 14 },
   content: { padding: 20, paddingTop: 0, gap: 16 },
   hero: { alignItems: 'center', gap: 4 },
-  title: { fontSize: 28, fontFamily: font.black, color: colors.text, marginTop: 4 },
+  title: { fontSize: 28, fontFamily: font.extraBold, color: colors.text, marginTop: 4 },
   subtitle: { fontSize: 16, lineHeight: 23, fontFamily: font.regular, color: colors.muted, textAlign: 'center' },
   pack: { flexDirection: 'row-reverse', alignItems: 'center', gap: 14, padding: 16, borderRadius: 24, marginBottom: 6 },
   packHot: { backgroundColor: colors.blue, paddingTop: 22, marginTop: 8 },
   badge: { position: 'absolute', top: -12, right: 18, backgroundColor: colors.yellow, borderRadius: 9999, paddingHorizontal: 12, paddingVertical: 5 },
-  badgeText: { fontSize: 13, fontFamily: font.extraBold, color: colors.yellowInk },
+  badgeText: { fontSize: 13, fontFamily: font.bold, color: colors.yellowInk },
   tile: { width: 64, height: 64, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  packTitle: { fontSize: 20, fontFamily: font.black, color: colors.text },
+  packTitle: { fontSize: 20, fontFamily: font.bold, color: colors.text },
   packMeta: { fontSize: 14, fontFamily: font.regular, color: colors.muted },
   price: { height: 52, paddingHorizontal: 18, borderRadius: 16, backgroundColor: colors.yellow, alignItems: 'center', justifyContent: 'center' },
-  priceText: { fontSize: 18, fontFamily: font.black, color: colors.yellowInk },
+  priceText: { fontSize: 18, fontFamily: font.bold, color: colors.yellowInk },
   notice: { padding: 14 },
   noticeText: { fontSize: 15, fontFamily: font.medium, color: colors.text, textAlign: 'center' },
   perks: { backgroundColor: colors.card, borderRadius: 22, padding: 16, gap: 12 },
-  perksTitle: { fontSize: 16, fontFamily: font.extraBold, color: colors.text },
+  perksTitle: { fontSize: 16, fontFamily: font.bold, color: colors.text },
   perk: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
   perkDot: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   perkText: { flex: 1, fontSize: 15, fontFamily: font.regular, color: colors.text },

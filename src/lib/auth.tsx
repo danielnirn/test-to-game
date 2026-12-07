@@ -1,5 +1,4 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
@@ -34,6 +33,8 @@ interface AuthState {
 }
 
 const DEMO_KEY = 'ttg.demoUser';
+/** The app's URL scheme, as `scheme` in app.json. */
+const APP_SCHEME = 'testtogame';
 const DEMO_USER: AppUser = { id: 'local', name: 'הורה (מצב דמו)' };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -46,7 +47,10 @@ async function signInWithGoogle(): Promise<void> {
     await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
     return;
   }
-  const redirectTo = Linking.createURL('auth-callback');
+  // The app's own scheme, not Linking.createURL: in Expo Go that gives exp://<computer's IP>, and Supabase
+  // refuses any return address whose host is an IP, sending the parent to the website instead. On iPhone the
+  // sign-in window catches this address itself, so it also works in Expo Go.
+  const redirectTo = `${APP_SCHEME}://auth-callback`;
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo, skipBrowserRedirect: true },

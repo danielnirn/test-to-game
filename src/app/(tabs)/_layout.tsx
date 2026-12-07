@@ -30,9 +30,9 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.blue,
-        tabBarInactiveTintColor: '#6B6890',
-        tabBarLabelStyle: { fontSize: 12, fontFamily: font.extraBold },
-        tabBarStyle: { backgroundColor: colors.card, borderTopColor: '#E2E0F5', height: 76 + bottom, paddingTop: 8, paddingBottom: 8 + bottom },
+        tabBarInactiveTintColor: colors.muted,
+        tabBarLabelStyle: { fontSize: 12, fontFamily: font.bold },
+        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border, height: 76 + bottom, paddingTop: 8, paddingBottom: 8 + bottom },
       }}>
       <Tabs.Screen name="library" options={{ title: 'מאגר מוכן', tabBarIcon: icon('library') }} />
       <Tabs.Screen name="index" options={{ title: 'משחק חדש', tabBarIcon: icon('plus') }} />

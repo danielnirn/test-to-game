@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 
 import { FeedbackGift } from '../../components/FeedbackForm';
-import { Background, Button, cardStyle, colors, edge, font, Icon, IconButton, Mascot, rtl, ScreenHeader, shadow } from '../../components/ui';
+import { Background, Button, cardStyle, colors, edge, font, Icon, IconButton, Mascot, rtl, ScreenHeader, shadow, pressedStyle } from '../../components/ui';
 import { ltrMath } from '../../lib/bidi';
 import { findSimilar } from '../../lib/similar';
 import { firstRequest } from '../../lib/request';
@@ -36,16 +36,16 @@ interface Bubble extends ChatMessage {
   similar?: { games: Test[]; answered?: boolean };
 }
 
-const WELCOME = 'היי! מה נתרגל היום? זה יכול להיות חומר למבחן, או סתם נושא שרוצים לחזק אצל הילד. אפשר לכתוב לי, או לצלם דף עבודה.';
+const WELCOME = 'היי, מה נתרגל היום? זה יכול להיות חומר למבחן, או סתם נושא שרוצים לחזק אצל הילד. אפשר לכתוב לי, או לצלם דף עבודה.';
 
 const LETTERS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו'];
 
 /** Ready requests for a parent with no worksheet at hand: one tap starts the chat. */
 const EXAMPLES = [
-  ['✖️', 'לוח הכפל'],
-  ['🔤', 'אנגלית: צבעים ומספרים'],
-  ['➕', 'חיבור וחיסור עד 100'],
-  ['📖', 'הבנת הנקרא'],
+  'לוח הכפל',
+  'אנגלית: צבעים ומספרים',
+  'חיבור וחיסור עד 100',
+  'הבנת הנקרא',
 ];
 
 /** The preview as plain text, so the assistant sees in later turns what it proposed. */
@@ -117,7 +117,7 @@ export default function Create() {
 
   function showReady(next: Bubble[], test: Test) {
     knownIds.current = null;
-    setBubbles([...next, { role: 'assistant', text: `המשחקון "${test.title}" מוכן! 🎉`, test }]);
+    setBubbles([...next, { role: 'assistant', text: `המשחקון "${test.title}" מוכן.`, test }]);
   }
 
   /** Sends the conversation so far. With `confirm`, asks for the game itself to be built. */
@@ -200,7 +200,7 @@ export default function Create() {
       <ScreenHeader title="משחק חדש">
         {remaining !== null && (
           // Reads as a button to buy more, not only as a count.
-          <Pressable accessibilityRole="button" accessibilityLabel={`נשארו ${remaining} משחקים. לקנות עוד`} onPress={() => router.push('/shop')} style={[styles.quotaPill, shadow]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`נשארו ${remaining} משחקים. לקנות עוד`} onPress={() => router.push('/shop')} style={({ pressed }) => [[styles.quotaPill, shadow], pressed && pressedStyle]}>
             <Text style={styles.quota}>נשארו {remaining}</Text>
             <View style={[styles.quotaMore, edge(colors.yellowDark, 2)]}>
               <Icon name="plus" size={14} color={colors.yellowInk} />
@@ -241,14 +241,14 @@ export default function Create() {
             <View style={styles.examples}>
               <View style={styles.exampleRow}>
                 <Text style={styles.examplesLabel}>למשל:</Text>
-                {EXAMPLES.map(([emoji, ex]) => (
+                {EXAMPLES.map((ex) => (
                   <Pressable
                     key={ex}
                     accessibilityRole="button"
                     onPress={() => send(ex)}
                     disabled={!!busy}
-                    style={({ pressed }) => [styles.example, pressed && { opacity: 0.6 }]}>
-                    <Text style={styles.exampleText}>{`${emoji} ${ex}`}</Text>
+                    style={({ pressed }) => [styles.example, pressed && pressedStyle]}>
+                    <Text style={styles.exampleText}>{ex}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -276,7 +276,7 @@ export default function Create() {
                       {b.similar
                         ? 'יש כבר במאגר משחק שמתאים לזה. אפשר לשחק בו מיד, בלי להשתמש במשחק מהמכסה:'
                         : b.preview
-                          ? 'מעולה! הנה השאלות שהכנתי. רוצים לשנות משהו? כתבו לי.'
+                          ? 'הנה השאלות שהכנתי. רוצים לשנות משהו? כתבו לי.'
                           : ltrMath(b.text)}
                     </Text>
                     {b.similar?.games.map((g) => (
@@ -284,7 +284,7 @@ export default function Create() {
                         key={g.id}
                         accessibilityRole="button"
                         onPress={() => router.push(`/play/${g.id}`)}
-                        style={({ pressed }) => [styles.similar, pressed && { opacity: 0.6 }]}>
+                        style={({ pressed }) => [styles.similar, pressed && pressedStyle]}>
                         <Icon name="play" size={18} color={colors.blue} />
                         <Text style={[styles.similarText, rtl]}>{ltrMath(g.title)}</Text>
                       </Pressable>
@@ -320,7 +320,7 @@ export default function Create() {
                 <ActivityIndicator color={colors.blue} />
                 <Text style={[styles.bubbleText, rtl, { flexShrink: 1 }]}>
                   {busy === 'game'
-                    ? 'בונה את המשחק במיוחד בשבילכם... קצת סבלנות 🙏'
+                    ? 'בונה את המשחק במיוחד בשבילכם... קצת סבלנות'
                     : busy === 'check'
                       ? 'החיבור נקטע. בודק אם המשחק כבר מוכן...'
                       : 'חושב על השאלות...'}
@@ -329,13 +329,13 @@ export default function Create() {
             </View>
           )}
           {error && <Text style={[styles.error, rtl]}>{error}</Text>}
-          {failed && !busy && <Button title="נסו שוב 🔄" variant="primary" onPress={() => ask(failed.next, failed.confirm)} />}
+          {failed && !busy && <Button title="נסו שוב" icon="refresh" variant="primary" onPress={() => ask(failed.next, failed.confirm)} />}
         </ScrollView>
 
         {attached.length > 0 && (
           <View style={[styles.thumbRow, styles.pending]}>
             {attached.map((img, j) => (
-              <Pressable key={j} onPress={() => setAttached((prev) => prev.filter((_, k) => k !== j))}>
+              <Pressable key={j} onPress={() => setAttached((prev) => prev.filter((_, k) => k !== j))} style={({ pressed }) => pressed && pressedStyle}>
                 <Image source={{ uri: `data:${img.mediaType};base64,${img.base64}` }} style={styles.thumb} />
                 <Text style={styles.remove}>✕</Text>
               </Pressable>
@@ -347,7 +347,7 @@ export default function Create() {
           <View style={styles.bottom}>
             <Text style={styles.limit}>הגעתם למכסה של {quota!.limit} משחקונים. אפשר להמשיך לשחק במשחקונים שיצרתם ובמאגר המוכן.</Text>
             <FeedbackGift onSent={refreshQuota} />
-            <Button title="רוצה עוד משחקים ✨" variant="create" big onPress={() => router.push('/shop')} />
+            <Button title="רוצה עוד משחקים" icon="plus" variant="create" big onPress={() => router.push('/shop')} />
           </View>
         ) : (
           <View style={styles.bottom}>
@@ -361,8 +361,8 @@ export default function Create() {
                     accessibilityLabel={`כיתה ${g}`}
                     accessibilityState={{ selected: grade === g }}
                     onPress={() => setGrade(grade === g ? null : g)}
-                    style={[styles.grade, grade === g && [styles.gradeOn, edge(colors.yellowDark, 3)]]}>
-                    <Text style={[styles.gradeText, grade === g && { color: colors.yellowInk, fontFamily: font.extraBold }]}>{g}׳</Text>
+                    style={({ pressed }) => [[styles.grade, grade === g && [styles.gradeOn, edge(colors.yellowDark, 3)]], pressed && pressedStyle]}>
+                    <Text style={[styles.gradeText, grade === g && { color: colors.yellowInk, fontFamily: font.bold }]}>{g}׳</Text>
                   </Pressable>
                 ))}
                 <Pressable
@@ -370,8 +370,8 @@ export default function Create() {
                   accessibilityLabel="משחק מנוקד"
                   accessibilityState={{ checked: vowels }}
                   onPress={() => setVowels(!vowels)}
-                  style={[styles.grade, styles.vowels, vowels && [styles.gradeOn, edge(colors.yellowDark, 3)]]}>
-                  <Text style={[styles.gradeText, vowels && { color: colors.yellowInk, fontFamily: font.extraBold }]}>מְנֻקָּד</Text>
+                  style={({ pressed }) => [[styles.grade, styles.vowels, vowels && [styles.gradeOn, edge(colors.yellowDark, 3)]], pressed && pressedStyle]}>
+                  <Text style={[styles.gradeText, vowels && { color: colors.yellowInk, fontFamily: font.bold }]}>מְנֻקָּד</Text>
                 </Pressable>
               </View>
             )}
@@ -379,7 +379,7 @@ export default function Create() {
               <Button title="השאלות טובות · בוחרים עולם" variant="go" big onPress={() => setChoosing(true)} />
             )}
             {remaining !== null && remaining > 0 && remaining <= 2 && bubbles.length === 0 && (
-              <Pressable accessibilityRole="button" onPress={() => router.push('/shop')} style={styles.low}>
+              <Pressable accessibilityRole="button" onPress={() => router.push('/shop')} style={({ pressed }) => [styles.low, pressed && pressedStyle]}>
                 <Text style={[styles.lowText, rtl]}>
                   {remaining === 1 ? 'נשאר לכם משחק אחד' : `נשארו לכם ${remaining} משחקים`} · <Text style={styles.lowLink}>לקבלת עוד</Text>
                 </Text>
@@ -387,12 +387,12 @@ export default function Create() {
             )}
             {firstTime && (
               <View style={styles.tip}>
-                <Text style={[styles.tipText, rtl]}>✍️ כתבו כאן מה הילד לומד, ואני אהפוך את זה למשחק</Text>
+                <Text style={[styles.tipText, rtl]}>כתבו כאן מה הילד לומד, ואני אהפוך את זה למשחק</Text>
                 <View style={styles.tipArrow} />
               </View>
             )}
             <View style={styles.inputRow}>
-              <Pressable accessibilityLabel="שליחה" onPress={() => send()} disabled={!!busy} style={[styles.send, edge(colors.blueDark), busy && { opacity: 0.5 }]}>
+              <Pressable accessibilityLabel="שליחה" onPress={() => send()} disabled={!!busy} style={({ pressed }) => [[styles.send, edge(colors.blueDark), busy && { opacity: 0.5 }], pressed && pressedStyle]}>
                 <Icon name="send" size={24} color="#fff" />
               </Pressable>
               <View style={[styles.inputPill, firstTime && styles.inputPillTip]}>
@@ -408,11 +408,11 @@ export default function Create() {
                 />
               </View>
               {Platform.OS !== 'web' && (
-                <Pressable accessibilityLabel="צילום" onPress={() => pick(true)} disabled={!!busy} style={styles.iconBtn}>
+                <Pressable accessibilityLabel="צילום" onPress={() => pick(true)} disabled={!!busy} style={({ pressed }) => [styles.iconBtn, pressed && pressedStyle]}>
                   <Icon name="camera" size={24} color={colors.blue} />
                 </Pressable>
               )}
-              <Pressable accessibilityLabel="צירוף תמונה" onPress={() => pick(false)} disabled={!!busy} style={styles.iconBtn}>
+              <Pressable accessibilityLabel="צירוף תמונה" onPress={() => pick(false)} disabled={!!busy} style={({ pressed }) => [styles.iconBtn, pressed && pressedStyle]}>
                 <Icon name="clip" size={24} color={colors.blue} />
               </Pressable>
             </View>
@@ -436,7 +436,7 @@ export default function Create() {
                     accessibilityState={{ selected: on }}
                     accessibilityLabel={name.join(' ')}
                     onPress={() => setTheme(o.id)}
-                    style={[styles.world, { backgroundColor: look.bg }, edge(on ? colors.yellowDark : look.edge, 5), on && styles.worldOn]}>
+                    style={({ pressed }) => [[styles.world, { backgroundColor: look.bg }, edge(on ? colors.yellowDark : look.edge, 5), on && styles.worldOn], pressed && pressedStyle]}>
                     <Text style={styles.worldEmoji}>{emoji}</Text>
                     <View style={styles.worldName}>
                       <Text style={styles.worldNameText}>{name.join(' ')}</Text>
@@ -460,7 +460,7 @@ export default function Create() {
                   accessibilityRole="button"
                   accessibilityState={{ selected: on }}
                   onPress={() => setStyle(o.id)}
-                  style={[styles.way, on && styles.wayOn, on && edge('#C9C2FB')]}>
+                  style={({ pressed }) => [[styles.way, on && styles.wayOn, on && edge('#C9C2FB')], pressed && pressedStyle]}>
                   <View style={[styles.wayIcon, { backgroundColor: on ? colors.blue : info.soft }]}>
                     <Icon name={info.icon} size={24} color={on ? '#fff' : info.ink} />
                   </View>
@@ -528,7 +528,7 @@ function QuestionList({ preview }: { preview: GamePreview }) {
             ))}
         </View>
       ))}
-      <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} style={styles.more}>
+      <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} style={({ pressed }) => [styles.more, pressed && pressedStyle]}>
         <Text style={styles.moreText}>{open ? 'תצוגה מקוצרת ▴' : `כל ${count} השאלות והתשובות ▾`}</Text>
       </Pressable>
     </View>
@@ -561,10 +561,10 @@ const styles = StyleSheet.create({
   quotaPill: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: 9999, paddingRight: 12, padding: 4 },
   quota: { color: colors.text, fontSize: 14, fontFamily: font.bold },
   quotaMore: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4, backgroundColor: colors.yellow, borderRadius: 9999, paddingHorizontal: 10, paddingVertical: 6 },
-  quotaMoreText: { color: colors.yellowInk, fontSize: 13, fontFamily: font.extraBold },
+  quotaMoreText: { color: colors.yellowInk, fontSize: 13, fontFamily: font.bold },
   low: { alignSelf: 'center' },
   lowText: { fontSize: 14, fontFamily: font.medium, color: colors.muted },
-  lowLink: { fontFamily: font.extraBold, color: colors.blue, textDecorationLine: 'underline' },
+  lowLink: { fontFamily: font.bold, color: colors.blue, textDecorationLine: 'underline' },
   messages: { padding: 20, paddingTop: 8, gap: 14, ...WIDE },
   examples: { marginRight: 66 },
   examplesLabel: { fontFamily: font.bold, fontSize: 13, color: colors.muted },
@@ -579,7 +579,7 @@ const styles = StyleSheet.create({
   bubbleText: { fontSize: 17, lineHeight: 24, fontFamily: font.bold, color: colors.text },
   userText: { color: '#fff', fontFamily: font.medium },
   preview: { paddingVertical: 14, paddingHorizontal: 16 },
-  previewTitle: { fontFamily: font.black, fontSize: 17, color: colors.text },
+  previewTitle: { fontFamily: font.bold, fontSize: 17, color: colors.text },
   previewCount: { fontFamily: font.regular, fontSize: 14, color: colors.muted, marginBottom: 6 },
   more: { alignSelf: 'stretch', alignItems: 'center', paddingTop: 10, borderTopWidth: 1, borderColor: colors.bgTop },
   moreText: { fontFamily: font.bold, fontSize: 15, color: colors.blue },
@@ -598,13 +598,13 @@ const styles = StyleSheet.create({
   worldOn: { borderWidth: 4, borderColor: colors.yellow },
   worldEmoji: { fontSize: 38, lineHeight: 46, marginBottom: 16 },
   worldName: { position: 'absolute', bottom: 8, right: 8, backgroundColor: '#fff', borderRadius: 9999, paddingHorizontal: 10, paddingVertical: 4 },
-  worldNameText: { fontFamily: font.extraBold, fontSize: 15, color: colors.text },
+  worldNameText: { fontFamily: font.bold, fontSize: 15, color: colors.text },
   worldCheck: { position: 'absolute', top: 8, left: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: colors.yellow, alignItems: 'center', justifyContent: 'center' },
-  chooseTitle: { fontFamily: font.black, fontSize: 17, color: colors.text, marginTop: 6 },
+  chooseTitle: { fontFamily: font.bold, fontSize: 17, color: colors.text, marginTop: 6 },
   way: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, minHeight: 66, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.card },
   wayOn: { borderWidth: 3, borderColor: colors.blue, marginBottom: 4 },
   wayIcon: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  wayTitle: { fontFamily: font.extraBold, fontSize: 17, color: colors.text },
+  wayTitle: { fontFamily: font.bold, fontSize: 17, color: colors.text },
   waySub: { fontFamily: font.regular, fontSize: 14, color: colors.muted },
   chooseBottom: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, ...WIDE },
   grades: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },

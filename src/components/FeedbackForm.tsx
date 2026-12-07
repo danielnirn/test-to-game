@@ -4,7 +4,7 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 
 import { getFeedbackPrompt, setFeedbackPrompt } from '../lib/feedback';
 import { store } from '../lib/store';
-import { Button, colors, edge, font, Icon, Mascot, rtl } from './ui';
+import { Button, colors, edge, font, Icon, Mascot, rtl, pressedStyle } from './ui';
 
 /**
  * 1-5 stars and optional words, sent to the app owner. Once sent, the thank-you (and the games the
@@ -39,10 +39,10 @@ export function FeedbackForm({ onSent, onDone }: { onSent?: (added: number) => v
     return (
       <View style={styles.done}>
         <Mascot size={84} />
-        <Text style={styles.doneTitle}>תודה! 💜</Text>
+        <Text style={styles.doneTitle}>תודה</Text>
         {added > 0 ? (
           <View style={styles.giftBox}>
-            <Text style={styles.giftBig}>🎁 +{added} משחקים</Text>
+            <Text style={styles.giftBig}>עוד {added} משחקים</Text>
             <Text style={styles.giftSmall}>הוספנו אותם לחשבון שלכם</Text>
           </View>
         ) : (
@@ -69,7 +69,7 @@ export function FeedbackForm({ onSent, onDone }: { onSent?: (added: number) => v
     <View style={styles.form}>
       <View style={styles.stars}>
         {[1, 2, 3, 4, 5].map((n) => (
-          <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} כוכבים`} hitSlop={6} onPress={() => setRating(n)}>
+          <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} כוכבים`} hitSlop={6} onPress={() => setRating(n)} style={({ pressed }) => pressed && pressedStyle}>
             <Icon name="starSolid" size={40} color={n <= rating ? colors.yellow : colors.border} />
           </Pressable>
         ))}
@@ -101,11 +101,11 @@ export function FeedbackSheet({ visible, onClose, onSent, gift }: { visible: boo
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
       <Pressable style={styles.backdrop} onPress={close}>
         <Pressable style={styles.sheet} onPress={() => {}}>
-          <Pressable accessibilityRole="button" accessibilityLabel="סגירה" hitSlop={8} onPress={close} style={styles.close}>
+          <Pressable accessibilityRole="button" accessibilityLabel="סגירה" hitSlop={8} onPress={close} style={({ pressed }) => [styles.close, pressed && pressedStyle]}>
             <Icon name="close" size={18} color={colors.muted} />
           </Pressable>
           {!done && <Text style={styles.sheetTitle}>מה דעתכם על האפליקציה?</Text>}
-          {gift && !done && <Text style={styles.sheetGift}>🎁 על חוות הדעת הראשונה מקבלים 2 משחקים במתנה</Text>}
+          {gift && !done && <Text style={styles.sheetGift}>על חוות הדעת הראשונה מקבלים 2 משחקים במתנה</Text>}
           {/* A fresh form each time the sheet opens. */}
           {visible && (
             <FeedbackForm
@@ -141,8 +141,8 @@ export function FeedbackGift({ onSent }: { onSent?: (added: number) => void }) {
         accessibilityRole="button"
         accessibilityLabel="קבלו 2 משחקים במתנה על חוות דעת"
         onPress={() => setOpen(true)}
-        style={({ pressed }) => [styles.banner, edge(colors.yellowDark, 5), pressed && { opacity: 0.85 }]}>
-        <Text style={styles.bannerEmoji}>🎁</Text>
+        style={({ pressed }) => [styles.banner, edge(colors.yellowDark, 5), pressed && pressedStyle]}>
+        <Icon name="starSolid" size={32} color={colors.yellowInk} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[styles.bannerTitle, rtl]}>קבלו 2 משחקים במתנה</Text>
           <Text style={[styles.bannerText, rtl]}>ספרו לנו מה דעתכם, זה לוקח חצי דקה</Text>
@@ -171,18 +171,17 @@ const styles = StyleSheet.create({
   input: { minHeight: 76, borderWidth: 2, borderColor: colors.border, borderRadius: 14, padding: 12, fontSize: 15, fontFamily: font.regular, color: colors.text, backgroundColor: colors.card, textAlignVertical: 'top' },
   error: { color: colors.danger, fontSize: 14, fontFamily: font.regular },
   done: { alignItems: 'center', gap: 12, paddingTop: 4 },
-  doneTitle: { fontSize: 26, fontFamily: font.black, color: colors.text },
+  doneTitle: { fontSize: 26, fontFamily: font.extraBold, color: colors.text },
   doneText: { fontSize: 16, fontFamily: font.regular, color: colors.muted, textAlign: 'center' },
   giftBox: { alignSelf: 'stretch', alignItems: 'center', backgroundColor: '#E7F8EE', borderRadius: 20, paddingVertical: 14, gap: 2 },
-  giftBig: { fontSize: 24, fontFamily: font.black, color: colors.greenDark },
+  giftBig: { fontSize: 24, fontFamily: font.extraBold, color: colors.greenDark },
   giftSmall: { fontSize: 14, fontFamily: font.bold, color: colors.greenDark },
-  backdrop: { flex: 1, backgroundColor: 'rgba(30,27,75,0.55)', justifyContent: 'flex-end' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(31,27,22,0.5)', justifyContent: 'flex-end' },
   sheet: { width: '100%', maxWidth: 600, alignSelf: 'center', backgroundColor: colors.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: 26, gap: 14 },
-  sheetTitle: { fontSize: 20, fontFamily: font.black, color: colors.text, textAlign: 'center', paddingHorizontal: 28 },
+  sheetTitle: { fontSize: 20, fontFamily: font.bold, color: colors.text, textAlign: 'center', paddingHorizontal: 28 },
   sheetGift: { fontSize: 15, fontFamily: font.bold, color: colors.yellowInk, textAlign: 'center', marginTop: -8 },
   close: { position: 'absolute', top: 16, left: 16, zIndex: 1 },
   banner: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, backgroundColor: colors.yellow, borderRadius: 22, padding: 14, marginBottom: 16 },
-  bannerEmoji: { fontSize: 34 },
-  bannerTitle: { fontSize: 17, fontFamily: font.black, color: colors.yellowInk },
+  bannerTitle: { fontSize: 17, fontFamily: font.bold, color: colors.yellowInk },
   bannerText: { fontSize: 14, fontFamily: font.bold, color: colors.yellowInk },
 });

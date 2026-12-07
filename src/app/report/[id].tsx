@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Background, cardStyle, colors, font, IconButton, rtl } from '../../components/ui';
+import { Background, cardStyle, colors, font, Icon, IconButton, rtl } from '../../components/ui';
 import { ltrMath } from '../../lib/bidi';
 import { Attempt, isWeak, summarize } from '../../lib/report';
 import { store } from '../../lib/store';
@@ -66,7 +66,7 @@ export default function ReportScreen() {
               <Stat value={String(attempts.length)} label="משחקים" color={colors.blue} />
             </View>
             <View style={[cardStyle, styles.card]}>
-              <Text style={[styles.section, rtl]}>{weak.length > 0 ? '💪 כדאי לחזק' : '🎉 כל הכבוד!'}</Text>
+              <Text style={[styles.section, rtl]}>{weak.length > 0 ? 'כדאי לחזק' : 'כל הכבוד'}</Text>
               {!detailed ? (
                 <Text style={[styles.note, rtl]}>המשחק הזה נוצר לפני שנוסף הדוח המפורט, ולכן מוצגים רק הציונים.</Text>
               ) : weak.length === 0 ? (
@@ -129,9 +129,12 @@ export default function ReportScreen() {
                   <Text style={[styles.topicName, rtl]}>
                     {a.playerName} · {when(a.createdAt)}
                   </Text>
-                  <Text style={styles.topicCount}>
-                    ⭐ {a.score}/{a.total}
-                  </Text>
+                  <View style={styles.scoreRow}>
+                    <Icon name="star" size={14} />
+                    <Text style={styles.topicCount}>
+                      {a.score}/{a.total}
+                    </Text>
+                  </View>
                 </View>
               ))}
             </View>
@@ -165,16 +168,16 @@ function Stat({ value, label, color }: { value: string; label: string; color: st
 const styles = StyleSheet.create({
   wide: { width: '100%', maxWidth: 600, alignSelf: 'center' },
   header: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 14, width: '100%', maxWidth: 600, alignSelf: 'center' },
-  title: { fontSize: 22, fontFamily: font.black, color: colors.text },
+  title: { fontSize: 22, fontFamily: font.extraBold, color: colors.text },
   content: { padding: 20, paddingTop: 4, gap: 14 },
   stats: { flexDirection: 'row-reverse', gap: 8 },
   stat: { flex: 1, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 6, alignItems: 'center' },
-  statValue: { fontSize: 24, fontFamily: font.black },
+  statValue: { fontSize: 24, fontFamily: font.extraBold },
   statLabel: { fontSize: 13, fontFamily: font.regular, color: colors.muted, textAlign: 'center' },
   alone: { width: 'auto', marginHorizontal: 20 },
   hard: { backgroundColor: '#FFF4EC', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12 },
   card: { padding: 16, gap: 10, marginHorizontal: 0 },
-  section: { fontSize: 17, fontFamily: font.black, color: colors.text },
+  section: { fontSize: 17, fontFamily: font.bold, color: colors.text },
   hint: { fontSize: 13, fontFamily: font.regular, color: colors.muted },
   note: { fontSize: 15, lineHeight: 22, fontFamily: font.regular, color: colors.muted, padding: 4 },
   weak: { fontSize: 16, fontFamily: font.bold, color: colors.text, backgroundColor: '#FFF4EC', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, overflow: 'hidden' },
@@ -182,6 +185,7 @@ const styles = StyleSheet.create({
   topicRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
   topicName: { flex: 1, fontSize: 15, lineHeight: 21, fontFamily: font.regular, color: colors.text },
   topicCount: { fontSize: 14, fontFamily: font.medium, color: colors.muted },
+  scoreRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4 },
   track: { height: 12, borderRadius: 6, backgroundColor: colors.bgTop, flexDirection: 'row-reverse', overflow: 'hidden' },
   fill: { height: 12, borderRadius: 6 },
 });

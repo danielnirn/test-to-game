@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, colors, font, Mascot, rtl } from '../components/ui';
+import { Button, colors, font, Mascot, rtl, pressedStyle } from '../components/ui';
 import { useAuth } from '../lib/auth';
 
 /** Little stars scattered over the purple sky: [left %, top px, size, yellow]. */
@@ -12,6 +12,8 @@ const STARS: [number, number, number, boolean][] = [
 
 export default function Login() {
   const { signIn, signInWithEmail, resetPassword, demoMode } = useAuth();
+  // The white panel runs under the home indicator, so nothing of the green hill shows below it.
+  const { bottom } = useSafeAreaInsets();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   /** The email form, for parents who would rather not use Google; `isNew` switches it to creating an account. */
@@ -53,8 +55,8 @@ export default function Login() {
         <View style={[styles.hill, styles.hillBack]} />
         <View style={[styles.hill, styles.hillFront]} />
       </View>
-      <SafeAreaView style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={styles.scroll}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={styles.scroll} bounces={false}>
           <View style={styles.hero}>
             <View style={styles.pill}>
               <Text style={styles.pillText}>משחקי לימוד לילדים · בעברית</Text>
@@ -64,7 +66,7 @@ export default function Login() {
             <Mascot size={170} />
           </View>
 
-          <View style={styles.sheet}>
+          <View style={[styles.sheet, { paddingBottom: 26 + bottom }]}>
             <Text style={styles.hello}>דף עבודה? הופכים אותו למשחק.</Text>
             <Text style={styles.pitch}>לפני מבחן, לחיזוק נושא או סתם לתרגל בכיף: מצלמים דף עבודה או כותבים נושא, ותוך דקה או שתיים הילד יוצא למסע, צובר כוכבים ולומד. ואתם רואים איפה כדאי לחזק.</Text>
             <Button
@@ -108,11 +110,11 @@ export default function Login() {
                   disabled={busy || !email.trim() || !password}
                 />
                 {!isNew && (
-                  <Pressable accessibilityRole="button" onPress={forgot} disabled={busy}>
+                  <Pressable accessibilityRole="button" onPress={forgot} disabled={busy} style={({ pressed }) => pressed && pressedStyle}>
                     <Text style={styles.forgot}>שכחתי סיסמה</Text>
                   </Pressable>
                 )}
-                <Pressable accessibilityRole="button" onPress={() => (setIsNew(!isNew), setError(null))}>
+                <Pressable accessibilityRole="button" onPress={() => (setIsNew(!isNew), setError(null))} style={({ pressed }) => pressed && pressedStyle}>
                   <Text style={styles.switch}>{isNew ? 'כבר יש לכם חשבון? כניסה' : 'אין לכם חשבון? הרשמה עם מייל'}</Text>
                 </Pressable>
               </>
@@ -141,7 +143,7 @@ const styles = StyleSheet.create({
   logoTop: { fontSize: 68, lineHeight: 74, fontFamily: font.black, color: '#fff', marginTop: 14, ...SHADOW_INK },
   logoBottom: { fontSize: 80, lineHeight: 88, fontFamily: font.black, color: colors.yellow, transform: [{ rotate: '-3deg' }], ...SHADOW_INK },
   sheet: { backgroundColor: colors.card, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 24, paddingTop: 28, paddingBottom: 26, gap: 14, marginTop: 16 },
-  hello: { fontSize: 26, lineHeight: 32, fontFamily: font.black, color: colors.text, textAlign: 'right', writingDirection: 'rtl' },
+  hello: { fontSize: 26, lineHeight: 32, fontFamily: font.extraBold, color: colors.text, textAlign: 'right', writingDirection: 'rtl' },
   pitch: { fontSize: 16, lineHeight: 24, fontFamily: font.regular, color: colors.muted, textAlign: 'right', writingDirection: 'rtl' },
   note: { fontSize: 13, lineHeight: 19, fontFamily: font.regular, color: colors.muted, textAlign: 'center' },
   or: { fontSize: 14, fontFamily: font.bold, color: colors.muted, textAlign: 'center', marginTop: 4 },
