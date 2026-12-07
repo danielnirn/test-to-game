@@ -16,8 +16,11 @@ import {
   View,
 } from 'react-native';
 
+import { AiConsentSheet } from '../../components/AiConsentSheet';
 import { FeedbackGift } from '../../components/FeedbackForm';
 import { Background, Button, cardStyle, colors, edge, font, Icon, IconButton, Mascot, rtl, ScreenHeader, shadow } from '../../components/ui';
+import { aiConsent } from '../../lib/aiConsent';
+import { useAuth } from '../../lib/auth';
 import { ltrMath } from '../../lib/bidi';
 import { canBuyPacks } from '../../lib/packs';
 import { findSimilar } from '../../lib/similar';
@@ -81,6 +84,27 @@ export default function Create() {
     store.quota().then(setQuota).catch(() => setQuota(null));
   }, []);
   useFocusEffect(refreshQuota);
+
+  /**
+   * Permission to send the parent's words and photos to the AI, asked before the first request (App Store 5.1.2(i)).
+   * Demo mode sends nothing anywhere, so it never asks. `consentFor` holds the send waiting for an answer.
+   */
+  const { demoMode } = useAuth();
+  const [consented, setConsented] = useState(false);
+  const [consentFor, setConsentFor] = useState<{ example?: string } | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      aiConsent.granted().then(setConsented, () => setConsented(false));
+    }, []),
+  );
+
+  async function agreeToAi() {
+    const waiting = consentFor;
+    setConsentFor(null);
+    setConsented(true);
+    await aiConsent.grant().catch(() => {});
+    if (waiting) send(waiting.example, true);
+  }
 
   const remaining = quota ? Math.max(0, quota.limit - quota.used) : null;
   const outOfQuota = remaining === 0;
@@ -169,9 +193,11 @@ export default function Create() {
   }
 
   /** Sends what the parent typed, or `example` when they tapped a ready request. */
-  function send(example?: string) {
+  function send(example?: string, justAgreed = false) {
     const typed = example ?? text;
     if (busy || (!typed.trim() && attached.length === 0)) return;
+    // Nothing leaves the phone before the parent agrees; what they wrote and attached stays until then.
+    if (!demoMode && !consented && !justAgreed) return setConsentFor({ example });
     const request = bubbles.length === 0 ? firstRequest(typed, grade, vowels) : typed.trim();
     const mine: Bubble = { role: 'user', text: request, images: attached.length ? attached : undefined };
     setText('');
@@ -432,6 +458,7 @@ export default function Create() {
         )}
       </KeyboardAvoidingView>
 
+      <AiConsentSheet visible={!!consentFor} onAgree={agreeToAi} onDecline={() => setConsentFor(null)} />
       <Modal visible={choosing} animationType="slide" onRequestClose={() => setChoosing(false)}>
         <Background>
           <ScreenHeader title="באיזה עולם משחקים?" back={<IconButton icon="back" label="חזרה לשאלות" onPress={() => setChoosing(false)} />} />

@@ -5,6 +5,7 @@ import { Modal, Platform, Pressable, ScrollView, ScrollViewInstance, Share, Styl
 
 import { FeedbackForm, FeedbackGift, FeedbackSheet } from '../../components/FeedbackForm';
 import { APP_NAME, Background, Button, cardStyle, colors, font, Icon, IconName, Mascot, rtl, ScreenHeader, TestCard } from '../../components/ui';
+import { aiConsent } from '../../lib/aiConsent';
 import { useAuth } from '../../lib/auth';
 import { getFeedbackPrompt, setFeedbackPrompt, shouldAskFeedback } from '../../lib/feedback';
 import { ltrMath } from '../../lib/bidi';
@@ -26,6 +27,14 @@ export default function Mine() {
   /** The "delete my account" confirmation, its progress and any failure. */
   const [deleting, setDeleting] = useState<'ask' | 'busy' | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  /** Whether the parent agreed to send their words and photos to the AI; they can take it back here. */
+  const [aiAllowed, setAiAllowed] = useState(false);
+  const [aiWithdrawn, setAiWithdrawn] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      aiConsent.granted().then(setAiAllowed, () => setAiAllowed(false));
+    }, []),
+  );
 
   /** Closes the confirmation, unless the deletion is already under way. */
   function closeDeleteAccount() {
@@ -221,6 +230,19 @@ export default function Mine() {
         <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')} style={styles.deleteLink}>
           <Text style={styles.privacyLinkText}>מדיניות פרטיות</Text>
         </Pressable>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/support')} style={styles.deleteLink}>
+          <Text style={styles.privacyLinkText}>עזרה ויצירת קשר</Text>
+        </Pressable>
+        {aiAllowed ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => aiConsent.withdraw().then(() => (setAiAllowed(false), setAiWithdrawn(true)), () => {})}
+            style={styles.deleteLink}>
+            <Text style={styles.privacyLinkText}>ביטול ההסכמה לשליחה לבינה מלאכותית</Text>
+          </Pressable>
+        ) : (
+          aiWithdrawn && <Text style={[styles.small, styles.deleteLink, { textAlign: 'center' }]}>ההסכמה בוטלה. לפני המשחק הבא נבקש אותה שוב.</Text>
+        )}
         <Pressable accessibilityRole="button" onPress={() => (setDeleting('ask'), setDeleteError(null))} style={styles.deleteLink}>
           <Text style={styles.deleteLinkText}>מחיקת החשבון</Text>
         </Pressable>

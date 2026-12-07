@@ -137,9 +137,14 @@ export default function Login() {
             )}
             {sent && <Text style={styles.sent}>{sent}</Text>}
             {error && <Text style={styles.error}>{error}</Text>}
-            <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')}>
-              <Text style={styles.forgot}>מדיניות פרטיות</Text>
-            </Pressable>
+            <View style={styles.footer}>
+              <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')}>
+                <Text style={styles.forgot}>מדיניות פרטיות</Text>
+              </Pressable>
+              <Pressable accessibilityRole="link" onPress={() => router.push('/support')}>
+                <Text style={styles.forgot}>עזרה ויצירת קשר</Text>
+              </Pressable>
+            </View>
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -165,6 +170,7 @@ const styles = StyleSheet.create({
   hello: { fontSize: 26, lineHeight: 32, fontFamily: font.black, color: colors.text, textAlign: 'right', writingDirection: 'rtl' },
   pitch: { fontSize: 16, lineHeight: 24, fontFamily: font.regular, color: colors.muted, textAlign: 'right', writingDirection: 'rtl' },
   apple: { width: '100%', height: 58, marginTop: 6 },
+  footer: { flexDirection: 'row-reverse', justifyContent: 'center', gap: 20 },
   note: { fontSize: 13, lineHeight: 19, fontFamily: font.regular, color: colors.muted, textAlign: 'center' },
   or: { fontSize: 14, fontFamily: font.bold, color: colors.muted, textAlign: 'center', marginTop: 4 },
   input: { borderWidth: 2, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, fontFamily: font.regular, color: colors.text, backgroundColor: colors.card },

@@ -119,6 +119,10 @@ export interface DataStore {
    */
   generate(messages: ChatMessage[], confirm?: boolean, options?: GameOptions): Promise<GenerateResult>;
   setPublic(id: string, isPublic: boolean): Promise<void>;
+  /** Reports another parent's library game; it disappears from my library at once. */
+  reportTest(testId: string, reason: string): Promise<void>;
+  /** Hides every library game of this parent from me. */
+  blockOwner(ownerId: string): Promise<void>;
   redeemShare(code: string): Promise<Test>;
   deleteTest(id: string): Promise<void>;
   quota(): Promise<Quota>;

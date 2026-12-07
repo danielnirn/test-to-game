@@ -76,14 +76,16 @@ export function createSupabaseStore(client: SupabaseClient): DataStore {
     },
 
     async listLibrary() {
-      const { data, error } = await client
-        .from('tests')
-        .select(LIST_COLUMNS)
-        .eq('is_public', true)
-        .order('created_at', { ascending: false })
-        .limit(200);
-      if (error) throw error;
-      return (data as TestRow[]).map(toTest);
+      // Games I reported and parents I blocked stay out of my library. Row security returns only my own rows.
+      const [games, reported, blocked] = await Promise.all([
+        client.from('tests').select(LIST_COLUMNS).eq('is_public', true).order('created_at', { ascending: false }).limit(200),
+        client.from('test_reports').select('test_id'),
+        client.from('blocked_parents').select('blocked_id'),
+      ]);
+      if (games.error) throw games.error;
+      const hiddenGames = new Set((reported.data ?? []).map((r: { test_id: string }) => r.test_id));
+      const hiddenOwners = new Set((blocked.data ?? []).map((b: { blocked_id: string }) => b.blocked_id));
+      return (games.data as TestRow[]).filter((t) => !hiddenGames.has(t.id) && !hiddenOwners.has(t.owner_id)).map(toTest);
     },
 
     async getTest(id) {
@@ -107,7 +109,19 @@ export function createSupabaseStore(client: SupabaseClient): DataStore {
 
     async setPublic(id, isPublic) {
       const { error } = await client.from('tests').update({ is_public: isPublic }).eq('id', id);
-      if (error) throw error;
+      // P0001: the database refused to publish a game that reports took out of the library, and says why.
+      if (error) throw new Error(error.code === 'P0001' ? error.message : 'העדכון נכשל');
+    },
+
+    async reportTest(testId, reason) {
+      const { error } = await client.from('test_reports').insert({ test_id: testId, reason: reason.slice(0, 500) });
+      // 23505: reported before, which is fine.
+      if (error && error.code !== '23505') throw new Error('שליחת הדיווח נכשלה, נסו שוב');
+    },
+
+    async blockOwner(ownerId) {
+      const { error } = await client.from('blocked_parents').insert({ blocked_id: ownerId });
+      if (error && error.code !== '23505') throw new Error('ההסתרה נכשלה, נסו שוב');
     },
 
     async redeemShare(code) {

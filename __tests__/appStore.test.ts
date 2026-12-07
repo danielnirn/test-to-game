@@ -1,3 +1,7 @@
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
 import { appleFullName } from '../src/lib/appleSignIn';
 import { canBuyPacks } from '../src/lib/packs';
 
@@ -65,5 +69,78 @@ describe('privacy policy', () => {
   it('says new games stay private until published, as the server does', () => {
     expect(readFileSync('supabase/functions/generate-game/index.ts', 'utf8')).toContain('is_public: false');
     expect(all).toContain('משחק חדש הוא פרטי');
+  });
+});
+
+describe('permission to send to the AI', () => {
+  const { createAiConsent } = require('../src/lib/aiConsent') as typeof import('../src/lib/aiConsent');
+
+  it('is not given until the parent agrees, and can be taken back', async () => {
+    const map = new Map<string, string>();
+    const consent = createAiConsent({
+      getItem: async (k) => map.get(k) ?? null,
+      setItem: async (k, v) => void map.set(k, v),
+      removeItem: async (k) => void map.delete(k),
+    });
+    expect(await consent.granted()).toBe(false);
+    await consent.grant();
+    expect(await consent.granted()).toBe(true);
+    await consent.withdraw();
+    expect(await consent.granted()).toBe(false);
+  });
+
+  it('is asked before the new-game screen sends anything', () => {
+    const screen = readFileSync('src/app/(tabs)/index.tsx', 'utf8');
+    const send = screen.slice(screen.indexOf('function send('));
+    expect(send.indexOf('setConsentFor(')).toBeGreaterThan(-1);
+    // The consent check comes before the request is built and sent.
+    expect(send.indexOf('setConsentFor(')).toBeLessThan(send.indexOf('ask('));
+  });
+
+  it('tells the parent what is sent, to whom, and why', () => {
+    const { AI_CONSENT_POINTS } = require('../src/components/AiConsentSheet') as typeof import('../src/components/AiConsentSheet');
+    expect(AI_CONSENT_POINTS.map(([label]) => label)).toEqual(['מה נשלח', 'למי', 'למה']);
+    expect(JSON.stringify(AI_CONSENT_POINTS)).toContain('Anthropic');
+  });
+});
+
+describe('reporting library games', () => {
+  const migration = readFileSync('supabase/migrations/0011_reports_and_blocks.sql', 'utf8');
+
+  it('lets parents report and block only as themselves', () => {
+    expect(migration).toContain('reporter_id = auth.uid()');
+    expect(migration).toContain('blocker_id = auth.uid()');
+    expect(migration).toMatch(/enable row level security/g);
+  });
+
+  it('takes a game out of the library after enough reports, and keeps it out', () => {
+    expect(migration).toContain('reports_to_remove constant int := 3');
+    expect(migration).toContain('is_public = false, removed_by_reports = true');
+    expect(migration).toContain('before update of is_public on public.tests');
+  });
+});
+
+describe('help page', () => {
+  const { SUPPORT, SUPPORT_EMAIL } = require('../src/lib/supportPage') as typeof import('../src/lib/supportPage');
+  const all = JSON.stringify(SUPPORT);
+  const screens = ['src/app/(tabs)/mine.tsx', 'src/app/(tabs)/library.tsx', 'src/components/GameInfoSheet.tsx'].map((f) => readFileSync(f, 'utf8')).join('\n');
+
+  it('gives the contact address', () => {
+    expect(all).toContain(SUPPORT_EMAIL);
+  });
+
+  it('names the buttons the app really has', () => {
+    for (const label of ['מידע נוסף', 'דיווח על המשחק', 'הסתרת המשחקים של ההורה הזה', 'שליחה לילד', 'צפייה בדוח תוצאות', 'מחיקת החשבון']) {
+      expect(all).toContain(label);
+      expect(screens).toContain(label);
+    }
+  });
+
+  it('says nothing about buying, since the iPhone app shows it too', () => {
+    expect(all).not.toMatch(/קנ|לרכוש|רכישה|תשלום|₪|PayPal|חבילה/);
+  });
+
+  it('opens without signing in', () => {
+    expect(readFileSync('src/app/_layout.tsx', 'utf8')).toContain("segments[0] === 'support'");
   });
 });

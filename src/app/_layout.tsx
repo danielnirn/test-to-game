@@ -16,8 +16,8 @@ function Gate() {
   const segments = useSegments();
   const router = useRouter();
   const onLogin = segments[0] === 'login';
-  // A child opens a game from a link, without an account; the privacy policy is open to everyone too.
-  const isPublic = segments[0] === 'k' || segments[0] === 'privacy';
+  // A child opens a game from a link, without an account; the privacy policy and help are open to everyone too.
+  const isPublic = segments[0] === 'k' || segments[0] === 'privacy' || segments[0] === 'support';
 
   useEffect(() => {
     if (loading) return;
@@ -42,6 +42,7 @@ function Gate() {
       <Stack.Screen name="shop" />
       <Stack.Screen name="new-password" />
       <Stack.Screen name="privacy" />
+      <Stack.Screen name="support" />
     </Stack>
   );
 }
