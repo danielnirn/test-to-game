@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, colors, font, Mascot, rtl, pressedStyle } from '../components/ui';
 import { useAuth } from '../lib/auth';
@@ -12,6 +12,8 @@ const STARS: [number, number, number, boolean][] = [
 
 export default function Login() {
   const { signIn, signInWithEmail, resetPassword, demoMode } = useAuth();
+  // The white panel runs under the home indicator, so nothing of the green hill shows below it.
+  const { bottom } = useSafeAreaInsets();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   /** The email form, for parents who would rather not use Google; `isNew` switches it to creating an account. */
@@ -53,8 +55,8 @@ export default function Login() {
         <View style={[styles.hill, styles.hillBack]} />
         <View style={[styles.hill, styles.hillFront]} />
       </View>
-      <SafeAreaView style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={styles.scroll}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={styles.scroll} bounces={false}>
           <View style={styles.hero}>
             <View style={styles.pill}>
               <Text style={styles.pillText}>משחקי לימוד לילדים · בעברית</Text>
@@ -64,7 +66,7 @@ export default function Login() {
             <Mascot size={170} />
           </View>
 
-          <View style={styles.sheet}>
+          <View style={[styles.sheet, { paddingBottom: 26 + bottom }]}>
             <Text style={styles.hello}>דף עבודה? הופכים אותו למשחק.</Text>
             <Text style={styles.pitch}>לפני מבחן, לחיזוק נושא או סתם לתרגל בכיף: מצלמים דף עבודה או כותבים נושא, ותוך דקה או שתיים הילד יוצא למסע, צובר כוכבים ולומד. ואתם רואים איפה כדאי לחזק.</Text>
             <Button
