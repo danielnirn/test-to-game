@@ -40,3 +40,30 @@ describe('the name Apple shares', () => {
     expect(appleFullName({ givenName: null, familyName: null })).toBeNull();
   });
 });
+
+describe('privacy policy', () => {
+  const { POLICY, PRIVACY_EMAIL } = require('../src/lib/privacyPolicy') as typeof import('../src/lib/privacyPolicy');
+  const all = JSON.stringify(POLICY);
+  const mine = readFileSync('src/app/(tabs)/mine.tsx', 'utf8');
+
+  it('gives a contact address', () => {
+    expect(PRIVACY_EMAIL).toMatch(/^[^@\s]+@[^@\s]+\.[a-z]+$/);
+    expect(all).toContain(PRIVACY_EMAIL);
+  });
+
+  it('names the buttons the app really has', () => {
+    for (const label of ['מחיקת החשבון', 'פרסום במאגר הכללי']) {
+      expect(all).toContain(label);
+      expect(mine).toContain(label);
+    }
+  });
+
+  it('opens without signing in', () => {
+    expect(readFileSync('src/app/_layout.tsx', 'utf8')).toContain("segments[0] === 'privacy'");
+  });
+
+  it('says new games are published by default, as the server does', () => {
+    expect(readFileSync('supabase/functions/generate-game/index.ts', 'utf8')).toContain('is_public: true');
+    expect(all).toContain('כברירת מחדל במאגר הכללי');
+  });
+});

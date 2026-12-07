@@ -45,9 +45,10 @@ The upload lands in TestFlight first. Try it on an iPhone there, then submit it 
 
 ## App Store Connect checklist
 
-- **Privacy policy URL** (required). It should say what is collected: email and name for the account, photos and
-  text the parent sends to create a game (processed by AI), and children's game results shown to the parent.
-- **App Privacy answers** to match the policy. No tracking, no ads.
+- **Privacy policy URL** (required): `https://hatzilu.app/privacy`, once this branch is deployed to the website.
+  The text lives in `src/lib/privacyPolicy.ts`; the page opens without signing in.
+- **App Privacy answers** to match the policy: contact info (email, name) and user content (photos, text,
+  children's game results), used for app functionality only and linked to the account. No tracking, no ads.
 - **Age rating** questionnaire. List the app under **Education**, aimed at parents. Choosing the **Kids** category
   brings much stricter rules.
 - **Review notes and a test account.** Login is required, so give Apple an email + password account that has free

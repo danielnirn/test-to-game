@@ -1,4 +1,5 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,6 +14,7 @@ const STARS: [number, number, number, boolean][] = [
 ];
 
 export default function Login() {
+  const router = useRouter();
   const { signIn, signInWithApple, signInWithEmail, resetPassword, demoMode } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -135,6 +137,9 @@ export default function Login() {
             )}
             {sent && <Text style={styles.sent}>{sent}</Text>}
             {error && <Text style={styles.error}>{error}</Text>}
+            <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')}>
+              <Text style={styles.forgot}>מדיניות פרטיות</Text>
+            </Pressable>
           </View>
         </ScrollView>
       </SafeAreaView>

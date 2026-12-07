@@ -218,6 +218,9 @@ export default function Mine() {
         <Pressable accessibilityRole="button" onPress={() => setFeedbackOpen(true)} style={styles.feedbackLink}>
           <Text style={styles.reportText}>חוות דעת על האפליקציה</Text>
         </Pressable>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')} style={styles.deleteLink}>
+          <Text style={styles.privacyLinkText}>מדיניות פרטיות</Text>
+        </Pressable>
         <Pressable accessibilityRole="button" onPress={() => (setDeleting('ask'), setDeleteError(null))} style={styles.deleteLink}>
           <Text style={styles.deleteLinkText}>מחיקת החשבון</Text>
         </Pressable>
@@ -346,6 +349,7 @@ const styles = StyleSheet.create({
   feedbackClose: { position: 'absolute', top: 12, left: 12, zIndex: 1 },
   feedbackLink: { alignItems: 'center', paddingVertical: 14 },
   deleteLink: { alignItems: 'center', paddingVertical: 10 },
+  privacyLinkText: { fontSize: 14, fontFamily: font.medium, color: colors.muted, textDecorationLine: 'underline' },
   deleteLinkText: { fontSize: 14, fontFamily: font.medium, color: colors.danger, textDecorationLine: 'underline' },
   userRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, marginTop: 18 },
 });
