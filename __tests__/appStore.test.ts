@@ -3,16 +3,37 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 import { appleFullName } from '../src/lib/appleSignIn';
-import { canBuyPacks } from '../src/lib/packs';
+import { PACKS, paysWithApple } from '../src/lib/packs';
 
 // Jest runs from the project folder; these files are read as plain text, not compiled with the app.
 const { readFileSync } = require('fs') as { readFileSync(path: string, encoding: 'utf8'): string };
 
 describe('App Store rules', () => {
-  it('sells packs on Android and the web, but not on iPhone and iPad', () => {
-    expect(canBuyPacks('ios')).toBe(false);
-    expect(canBuyPacks('android')).toBe(true);
-    expect(canBuyPacks('web')).toBe(true);
+  it('sells packs through Apple on iPhone and iPad, and through PayPal elsewhere', () => {
+    expect(paysWithApple('ios')).toBe(true);
+    expect(paysWithApple('android')).toBe(false);
+    expect(paysWithApple('web')).toBe(false);
+  });
+
+  it('credits on the server exactly the Apple products the shop sells', () => {
+    const fn = readFileSync('supabase/functions/apple-purchase/index.ts', 'utf8');
+    const credited = [...fn.matchAll(/"(com\.testtogame\.app\.games\d+)": \{ pack: "(pack-\d+)", tests: (\d+) \}/g)].map((m) => ({
+      appleProductId: m[1],
+      id: m[2],
+      tests: +m[3],
+    }));
+    expect(credited).toEqual(PACKS.map(({ appleProductId, id, tests }) => ({ appleProductId, id, tests })));
+  });
+
+  it('credits an Apple purchase only to its buyer, after asking Apple, and finishes it only after crediting', () => {
+    const fn = readFileSync('supabase/functions/apple-purchase/index.ts', 'utf8');
+    expect(fn).toContain('/inApps/v1/transactions/');
+    expect(fn).toContain('tx.appAccountToken.toLowerCase() === user.id.toLowerCase()');
+    expect(fn).toContain('credit_purchase');
+    const app = readFileSync('src/lib/applePurchases.ts', 'utf8');
+    const handle = app.slice(app.indexOf('async function handle('));
+    expect(handle.indexOf('await credit(')).toBeLessThan(handle.indexOf('finishTransaction('));
+    expect(app).toContain('appAccountToken: userId');
   });
 
   it('turns on Sign in with Apple in the app config', () => {

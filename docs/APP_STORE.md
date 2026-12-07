@@ -8,7 +8,7 @@ accounts (Apple, Expo, Supabase), so they are done by hand.
 | App Store rule | Change |
 | --- | --- |
 | 4.8 Login services: an app with Google login must also offer a privacy-friendly login | **Sign in with Apple** on the login screen (iPhone and iPad only), via `expo-apple-authentication` and Supabase `signInWithIdToken`. |
-| 3.1.1 In-app purchase: digital content must be sold through Apple, and the app may not point to other ways to pay | On **iOS only**, the app shows no prices and no buy buttons; the shop screen redirects home. PayPal still works on Android and the web. Free games for feedback stay. See `canBuyPacks()` in `src/lib/packs.ts`. |
+| 3.1.1 In-app purchase: digital content must be sold through Apple, and the app may not point to other ways to pay | On **iOS**, the shop sells the same 4 packs as **Apple in-app purchases** (consumables), at the prices set in App Store Connect, and never mentions PayPal. The new `apple-purchase` function asks Apple for each transaction, checks it belongs to this parent, and credits it once; the app finishes the transaction only after that, so an interrupted purchase is credited on the next launch. PayPal still works on Android and the web. See `src/lib/applePurchases.ts` and `paysWithApple()` in `src/lib/packs.ts`. |
 | 5.1.1(v) Account deletion: apps with account sign-up must let people delete their account in the app | **"מחיקת החשבון"** at the bottom of "המשחקים שלי", backed by the new `delete-account` edge function. Every table cascades from `auth.users`, so all of the parent's data goes with the account. |
 | 5.1.2(i) Third-party AI: tell people what is sent to an AI service and to whom, and get permission first | A one-time **consent sheet** on "משחק חדש" before anything is sent: what (text, grade, photos), to whom (Anthropic's Claude) and why. Nothing is sent without it; it can be withdrawn at the bottom of "המשחקים שלי". Demo mode never asks, since it sends nothing. See `src/lib/aiConsent.ts` and `src/components/AiConsentSheet.tsx`. |
 | 1.2 User-generated content: report content, block users, publish contact details | In the library, **"מידע נוסף" → "דיווח על המשחק"** (with a reason) or **"הסתרת המשחקים של ההורה הזה"**. Either hides it for that parent at once. After 3 reports the database takes the game out of the library and the owner cannot republish it. New games are private until the parent publishes them. Contact details are on `/support` and `/privacy`. Migration `0011_reports_and_blocks.sql`. |
@@ -38,6 +38,37 @@ accounts (Apple, Expo, Supabase), so they are done by hand.
    npx eas-cli@latest env:set --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value <publishable key> --environment production --visibility plaintext
    ```
    Repeat both with `--environment preview` if you also make internal test builds with the `preview` profile.
+
+## Selling game packs on iPhone (one-time setup)
+
+Everything here is on the App Store Connect and Supabase websites.
+
+1. **Paid Apps Agreement** (needs the Account Holder): App Store Connect → **Business** → sign the Paid Apps
+   Agreement, then fill in bank and tax details. Until it is **Active**, Apple shows no products, not even in tests.
+2. **Create the 4 products**: your app → **Monetization → In-App Purchases** → **+** → type **Consumable**.
+   The Product IDs must be exactly these (they are in the code):
+
+   | Product ID | Games | Suggested price (PayPal price today) |
+   | --- | --- | --- |
+   | `com.testtogame.app.games5` | 5 | ₪9.90 (₪9) |
+   | `com.testtogame.app.games15` | 15 | ₪19.90 (₪19) |
+   | `com.testtogame.app.games30` | 30 | ₪32.90 (₪32) |
+   | `com.testtogame.app.games60` | 60 | ₪59.90 (₪59) |
+
+   For each one: pick a price, add a Hebrew display name and description (e.g. "5 משחקים" / "5 משחקים חדשים
+   ליצירה מכל חומר לימודי"), and upload a review screenshot of the shop screen. The app shows whatever price you
+   set here, in each parent's own currency. Apple keeps 15% if you join the App Store Small Business Program.
+3. **In-App Purchase key**: **Users and Access → Integrations → In-App Purchase** → generate a key → download the
+   `.p8` file (Apple lets you download it only once) and note the **Key ID** and the **Issuer ID** shown on that page.
+4. **Supabase secrets**: Edge Functions → **Secrets** → add
+   `APPLE_IAP_ISSUER_ID`, `APPLE_IAP_KEY_ID`, and `APPLE_IAP_PRIVATE_KEY` (open the `.p8` file in a text editor and
+   paste all of it, including the BEGIN and END lines).
+5. **Deploy the function**: Edge Functions → Deploy a new function → Via Editor → name it exactly `apple-purchase` →
+   paste `supabase/functions/apple-purchase/index.ts` → Deploy.
+6. **Test it**: buy a pack in a TestFlight build. Purchases there run in Apple's test environment and are not
+   charged; the games should appear right away, and a row `apple:<number>` appears in the `purchases` table.
+7. **Submit the products with the app**: your first in-app purchases must be submitted together with an app
+   version, so on the version page add all 4 products under "In-App Purchases and Subscriptions" before submitting.
 
 ## Build and submit
 
@@ -72,7 +103,7 @@ The upload lands in TestFlight first. Try it on an iPhone there, then submit it 
   > ("דיווח על המשחק") or hide all of that parent's games ("הסתרת המשחקים של ההורה הזה"). Reports are reviewed
   > within 24 hours; 3 reports remove a game automatically. Contact: hatzilu.app@gmail.com.
   > Account deletion: "המשחקים שלי" → scroll down → "מחיקת החשבון".
-  > The iOS app offers no purchases.
+  > Extra games are sold as consumable in-app purchases (4 packs) in the shop: tap "עוד משחקים" on "משחק חדש".
 
   Report and hide links appear only on games made by other parents, so make sure the library has at least one
   game published by a different account before review.
@@ -84,8 +115,6 @@ The upload lands in TestFlight first. Try it on an iPhone there, then submit it 
 
 ## Not done yet (possible follow-ups)
 
-- **Selling games on iPhone.** Currently iOS users can't buy more games. Selling there needs Apple in-app purchase
-  (products in App Store Connect plus server-side receipt checks), and Apple takes its commission.
 - **Revoking Apple tokens on account deletion.** Apple asks apps with Sign in with Apple to revoke the user's
   Apple token when the account is deleted. That needs a Sign in with Apple key (.p8) stored as a Supabase secret.
   Deletion itself already works without it.

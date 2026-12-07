@@ -150,6 +150,10 @@ export function createLocalStore(kv: KV): DataStore {
       return 0;
     },
 
+    async creditApplePurchase() {
+      throw new Error('במצב דמו אין תשלום');
+    },
+
     async sendFeedback(rating, text) {
       const all = await read<{ rating: number; text: string; createdAt: string }[]>(FEEDBACK_KEY, []);
       await kv.setItem(FEEDBACK_KEY, JSON.stringify([...all, { rating, text: text.trim().slice(0, 2000), createdAt: new Date().toISOString() }]));

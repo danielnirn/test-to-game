@@ -100,6 +100,14 @@ export class QuotaError extends Error {
   }
 }
 
+/** The server checked a purchase with Apple and will never credit it (wrong buyer, refunded, unknown product). */
+export class PurchaseRefusedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PurchaseRefusedError';
+  }
+}
+
 /** The request never got an answer (no network, or the phone went to sleep); the server may still have finished it. */
 export class ConnectionError extends Error {
   constructor() {
@@ -140,4 +148,10 @@ export interface DataStore {
   startPurchase(packId: string, returnUrl: string): Promise<string>;
   /** After PayPal sends the parent back: takes the payment and returns the games added (0 if added before). */
   finishPurchase(orderId: string): Promise<number>;
+  /**
+   * After an Apple in-app purchase: the server checks the transaction with Apple and returns the games added
+   * (0 if added before). Throws PurchaseRefusedError when Apple's record rules it out; any other error means
+   * "try again later", and the transaction must stay unfinished until then.
+   */
+  creditApplePurchase(transactionId: string): Promise<number>;
 }

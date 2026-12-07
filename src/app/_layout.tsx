@@ -5,13 +5,22 @@ import { useEffect } from 'react';
 import { ActivityIndicator, I18nManager, Platform, View } from 'react-native';
 
 import { colors } from '../components/ui';
+import { startApplePurchases } from '../lib/applePurchases';
 import { AuthProvider, useAuth } from '../lib/auth';
+import { store } from '../lib/store';
 
 // Layout direction is set explicitly in styles, so keep the engine itself LTR on every device.
 I18nManager.allowRTL(false);
 
 function Gate() {
-  const { user, loading } = useAuth();
+  const { user, loading, demoMode } = useAuth();
+  // While a parent is signed in on iPhone or iPad, Apple purchases are credited to them, including any left open
+  // last time (the app closed before the games were added). Does nothing on Android and the web.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId || demoMode) return;
+    return startApplePurchases((transactionId) => store.creditApplePurchase(transactionId));
+  }, [userId, demoMode]);
   const [fontsLoaded] = useFonts({ Rubik_400Regular, Rubik_500Medium, Rubik_700Bold, Rubik_800ExtraBold, Rubik_900Black });
   const segments = useSegments();
   const router = useRouter();

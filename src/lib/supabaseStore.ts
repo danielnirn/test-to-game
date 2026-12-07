@@ -2,7 +2,7 @@ import { FunctionsHttpError, SupabaseClient } from '@supabase/supabase-js';
 
 import { storedGameHtml } from './gameTemplate';
 import { Attempt, parseAnswers } from './report';
-import { ChatMessage, ConnectionError, DataStore, GameOptions, GenerateResult, QuotaError, Subject, Test, TEST_LIMIT } from './types';
+import { ChatMessage, ConnectionError, DataStore, GameOptions, GenerateResult, PurchaseRefusedError, QuotaError, Subject, Test, TEST_LIMIT } from './types';
 
 const LIST_COLUMNS = 'id, owner_id, title, subject, grade, style, theme, is_public, share_code, created_at';
 
@@ -193,6 +193,19 @@ export function createSupabaseStore(client: SupabaseClient): DataStore {
     async startPurchase(packId, returnUrl) {
       const data = await invokePaypal({ action: 'create', pack: packId, returnUrl }, 'פתיחת התשלום נכשלה, נסו שוב');
       return data.url as string;
+    },
+
+    async creditApplePurchase(transactionId) {
+      const { data, error } = await client.functions.invoke('apple-purchase', { body: { transactionId } });
+      if (error) {
+        if (error instanceof FunctionsHttpError) {
+          const body = await error.context.json().catch(() => null);
+          if (error.context.status === 422) throw new PurchaseRefusedError(body?.error ?? 'הרכישה לא אומתה');
+          throw new Error(body?.error ?? 'אימות הרכישה נכשל, ננסה שוב');
+        }
+        throw new ConnectionError();
+      }
+      return Number(data?.tests) || 0;
     },
 
     async finishPurchase(orderId) {

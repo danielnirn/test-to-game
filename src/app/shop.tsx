@@ -1,11 +1,13 @@
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FeedbackGift } from '../components/FeedbackForm';
 import { Background, cardStyle, colors, edge, font, Icon, IconButton, Mascot, rtl } from '../components/ui';
-import { canBuyPacks, PACKS } from '../lib/packs';
+import { applePrices, buyApplePack, onAppleResult } from '../lib/applePurchases';
+import { useAuth } from '../lib/auth';
+import { PACKS, paysWithApple } from '../lib/packs';
 import { store } from '../lib/store';
 
 /** Where the web version of the app lives, for PayPal's return link from the native app. */
@@ -18,14 +20,18 @@ function shopUrl(): string {
 
 const PERKS = ['כל העולמות וכל סוגי המשחק', 'דוח התקדמות אחרי כל משחק', 'שליחה לכמה ילדים בלי הגבלה'];
 
-/** The iPhone and iPad app sells nothing (see canBuyPacks), so a link that reaches the shop there goes home. */
-export default function ShopScreen() {
-  return canBuyPacks() ? <Shop /> : <Redirect href="/" />;
-}
+/** On iPhone and iPad packs are sold through Apple; everywhere else through PayPal (see paysWithApple). */
+const APPLE = paysWithApple();
 
-/** Where a parent buys more games, paying on PayPal's page; PayPal sends them back here with the order. */
-function Shop() {
+/**
+ * Where a parent buys more games. On the web and Android they pay on PayPal's page, and PayPal sends them back here
+ * with the order. On iPhone and iPad they pay with Apple's payment sheet, at the price set in App Store Connect.
+ */
+export default function Shop() {
   const router = useRouter();
+  const { user, demoMode } = useAuth();
+  /** Apple's price for each pack, in the parent's own currency; undefined until the App Store answers. */
+  const [prices, setPrices] = useState<Record<string, string> | undefined>(APPLE ? undefined : {});
   const { token, cancelled } = useLocalSearchParams<{ token?: string; cancelled?: string }>();
   const [notice, setNotice] = useState<{ text: string; ok?: boolean } | null>(null);
   /** The pack being opened on PayPal, or 'finish' while taking a payment PayPal sent back. */
@@ -48,8 +54,28 @@ function Shop() {
       .finally(() => setBusy(null));
   }, [token, cancelled]);
 
+  // Apple's prices, and what happened to a purchase (credited, cancelled or failed), arrive from the App Store.
+  useEffect(() => {
+    if (!APPLE) return;
+    applePrices().then(setPrices, () => setPrices({}));
+    return onAppleResult((result) => {
+      setBusy(null);
+      if (result.kind === 'credited') setNotice({ ok: true, text: result.tests ? `תודה! נוספו ${result.tests} משחקים למכסה שלכם 🎉` : 'התשלום הזה כבר נקלט 👍' });
+      else if (result.kind === 'failed') setNotice({ text: result.message });
+    });
+  }, []);
+
   async function buy(packId: string) {
     setNotice(null);
+    if (APPLE) {
+      if (demoMode || !user) return setNotice({ text: 'במצב דמו אין תשלום' });
+      setBusy(packId);
+      // Apple's sheet takes over; the result comes back through onAppleResult above.
+      return buyApplePack(packId, user.id).catch(() => {
+        setBusy(null);
+        setNotice({ text: 'פתיחת התשלום נכשלה, נסו שוב' });
+      });
+    }
     setBusy(packId);
     try {
       const url = await store.startPurchase(packId, shopUrl());
@@ -81,7 +107,16 @@ function Shop() {
               <Text style={[rtl, styles.noticeText]}>{notice.text}</Text>
             </View>
           )}
+          {APPLE && prices === undefined && <ActivityIndicator color={colors.blue} />}
+          {APPLE && prices && Object.keys(prices).length === 0 && (
+            <View style={[cardStyle, styles.notice]}>
+              <Text style={[rtl, styles.noticeText]}>החבילות לא זמינות כרגע. נסו שוב מאוחר יותר.</Text>
+            </View>
+          )}
           {PACKS.map((p) => {
+            // On iPhone and iPad, only packs the App Store offers, at its price in the parent's currency.
+            const price = APPLE ? prices?.[p.id] : `${p.price} ₪`;
+            if (!price) return null;
             const hot = !!p.badge;
             return (
               <View key={p.id} style={[styles.pack, hot ? [styles.packHot, edge(colors.blueDark, 6)] : [cardStyle, edge(colors.border, 5)]]}>
@@ -95,10 +130,10 @@ function Shop() {
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={[styles.packTitle, rtl, hot && { color: '#fff' }]}>{p.tests} משחקים</Text>
-                  <Text style={[styles.packMeta, rtl, hot && { color: 'rgba(255,255,255,0.92)' }]}>{Number((p.price / p.tests).toFixed(1))} ₪ למשחק</Text>
+                  {!APPLE && <Text style={[styles.packMeta, rtl, hot && { color: 'rgba(255,255,255,0.92)' }]}>{Number((p.price / p.tests).toFixed(1))} ₪ למשחק</Text>}
                 </View>
-                <Pressable accessibilityRole="button" accessibilityLabel={`קנייה של ${p.tests} משחקים ב-${p.price} ₪`} disabled={!!busy} onPress={() => buy(p.id)} style={[styles.price, edge(colors.yellowDark, 5)]}>
-                  {busy === p.id ? <ActivityIndicator color={colors.yellowInk} /> : <Text style={styles.priceText}>{p.price} ₪</Text>}
+                <Pressable accessibilityRole="button" accessibilityLabel={`קנייה של ${p.tests} משחקים ב-${price}`} disabled={!!busy} onPress={() => buy(p.id)} style={[styles.price, edge(colors.yellowDark, 5)]}>
+                  {busy === p.id ? <ActivityIndicator color={colors.yellowInk} /> : <Text style={styles.priceText}>{price}</Text>}
                 </Pressable>
               </View>
             );
@@ -116,7 +151,9 @@ function Shop() {
               </View>
             ))}
           </View>
-          <Text style={styles.small}>תשלום חד-פעמי ב-PayPal, בלי מנוי. המשחקים שקניתם נשארים שלכם.</Text>
+          <Text style={styles.small}>
+            {APPLE ? 'תשלום חד-פעמי דרך Apple, בלי מנוי.' : 'תשלום חד-פעמי ב-PayPal, בלי מנוי.'} המשחקים שקניתם נשארים שלכם.
+          </Text>
         </ScrollView>
       </SafeAreaView>
     </Background>
