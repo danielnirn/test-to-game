@@ -67,10 +67,17 @@ async function handle(purchase: IAP.Purchase, credit: (transactionId: string) =>
 export function startApplePurchases(credit: (transactionId: string) => Promise<number>): () => void {
   if (!paysWithApple()) return () => {};
   let stopped = false;
-  const updates = IAP.purchaseUpdatedListener((purchase) => void handle(purchase, credit));
-  const errors = IAP.purchaseErrorListener((error) =>
-    emit(IAP.isUserCancelledError(error) ? { kind: 'cancelled' } : { kind: 'failed', message: 'הרכישה לא הושלמה. לא חויבתם.' }),
-  );
+  let updates: { remove(): void };
+  let errors: { remove(): void };
+  try {
+    updates = IAP.purchaseUpdatedListener((purchase) => void handle(purchase, credit));
+    errors = IAP.purchaseErrorListener((error) =>
+      emit(IAP.isUserCancelledError(error) ? { kind: 'cancelled' } : { kind: 'failed', message: 'הרכישה לא הושלמה. לא חויבתם.' }),
+    );
+  } catch {
+    // No store module in this build (Expo Go): nothing can be bought here, so there is nothing to listen for.
+    return () => {};
+  }
   connect()
     .then(() => (stopped ? [] : IAP.getAvailablePurchases()))
     .then((open) => open.forEach((purchase) => void handle(purchase, credit)))
