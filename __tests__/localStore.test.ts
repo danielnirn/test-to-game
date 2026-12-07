@@ -42,16 +42,17 @@ describe('local store', () => {
     expect(await store.listMine()).toHaveLength(TEST_LIMIT - 1);
   });
 
-  it('puts a new game in the shared library until the parent makes it private', async () => {
+  it('keeps a new game private until the parent publishes it to the shared library', async () => {
     const store = createLocalStore(memoryKV());
     const { test } = await store.generate(ask, true);
-    expect((await store.listLibrary()).map((t) => t.id)).toEqual([test!.id]);
-
-    await store.setPublic(test!.id, false);
+    expect(test!.isPublic).toBe(false);
     expect(await store.listLibrary()).toHaveLength(0);
 
     await store.setPublic(test!.id, true);
     expect((await store.listLibrary()).map((t) => t.id)).toEqual([test!.id]);
+
+    await store.setPublic(test!.id, false);
+    expect(await store.listLibrary()).toHaveLength(0);
   });
 
   it('adds a game by share code and rejects unknown codes', async () => {

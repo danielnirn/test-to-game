@@ -294,7 +294,7 @@ export default function Create() {
                     )}
                     {b.test && (
                       <>
-                        <Text style={[styles.readyText, rtl]}>אפשר לשחק בו ולשלוח אותו לילד מהמשחקים שלי. הוא נוסף גם למאגר הכללי, ושם (בתפריט ⋮) אפשר להשאיר אותו פרטי.</Text>
+                        <Text style={[styles.readyText, rtl]}>אפשר לשחק בו ולשלוח אותו לילד מהמשחקים שלי. הוא פרטי, ורק אתם רואים אותו. כדי לשתף אותו עם הורים אחרים, אפשר לפרסם אותו במאגר הכללי מהתפריט ⋮.</Text>
                         <Button
                           title="למשחקים שלי"
                           icon="starSolid"
