@@ -33,7 +33,7 @@ export default function NewPassword() {
       <SafeAreaView style={{ flex: 1 }}>
         <View style={styles.content}>
           <Mascot size={110} />
-          <Text style={styles.title}>{done ? 'הסיסמה עודכנה 🎉' : 'בחירת סיסמה חדשה'}</Text>
+          <Text style={styles.title}>{done ? 'הסיסמה עודכנה' : 'בחירת סיסמה חדשה'}</Text>
           <View style={[cardStyle, styles.card]}>
             {done ? (
               <Button title="להמשיך לאפליקציה" variant="primary" onPress={() => router.replace('/')} />
@@ -62,7 +62,7 @@ export default function NewPassword() {
 
 const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: 520, alignSelf: 'center', padding: 20, paddingTop: 40, alignItems: 'center', gap: 8 },
-  title: { fontSize: 26, fontFamily: font.black, color: colors.text, marginBottom: 8 },
+  title: { fontSize: 26, fontFamily: font.extraBold, color: colors.text, marginBottom: 8 },
   card: { alignSelf: 'stretch', padding: 18, gap: 14 },
   input: { borderWidth: 2, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, fontFamily: font.regular, color: colors.text, backgroundColor: colors.card },
   error: { color: colors.danger, fontSize: 14, fontFamily: font.medium, textAlign: 'center' },

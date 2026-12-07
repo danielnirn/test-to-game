@@ -71,17 +71,17 @@ export function GameInfoSheet({ test, onClose, onPlay }: { test: Test | null; on
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(30,27,75,0.55)', justifyContent: 'flex-end' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(31,27,22,0.5)', justifyContent: 'flex-end' },
   sheet: { width: '100%', maxWidth: 600, maxHeight: '85%', alignSelf: 'center', backgroundColor: colors.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: 26, gap: 14 },
   close: { position: 'absolute', top: 16, left: 16, zIndex: 1 },
-  title: { fontSize: 20, fontFamily: font.black, color: colors.text, paddingLeft: 28 },
+  title: { fontSize: 20, fontFamily: font.bold, color: colors.text, paddingLeft: 28 },
   meta: { fontSize: 14, fontFamily: font.medium, color: colors.muted, marginTop: -6 },
   topics: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 6 },
   topic: { backgroundColor: '#ECE8FF', borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10 },
   topicText: { fontSize: 13, fontFamily: font.bold, color: colors.blue },
-  sample: { backgroundColor: '#F5F3FF', borderRadius: 18, padding: 14, gap: 8 },
+  sample: { backgroundColor: colors.bgTop, borderRadius: 18, padding: 14, gap: 8 },
   sampleLabel: { fontSize: 13, fontFamily: font.bold, color: colors.muted },
-  sampleQ: { fontSize: 17, fontFamily: font.extraBold, color: colors.text },
+  sampleQ: { fontSize: 17, fontFamily: font.bold, color: colors.text },
   option: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1.5, borderColor: colors.border, paddingVertical: 8, paddingHorizontal: 12 },
   optionRight: { borderColor: colors.green, backgroundColor: '#E7F8EE' },
   optionText: { flex: 1, fontSize: 15, fontFamily: font.regular, color: colors.text },

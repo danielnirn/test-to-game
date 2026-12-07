@@ -117,7 +117,7 @@ export default function Mine() {
               <Mascot size={56} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={[styles.feedbackTitle, rtl]}>איך היה המשחק? נשמח לשמוע</Text>
-                <Text style={[styles.giftLine, rtl]}>🎁 על חוות הדעת הראשונה מקבלים 2 משחקים במתנה</Text>
+                <Text style={[styles.giftLine, rtl]}>על חוות הדעת הראשונה מקבלים 2 משחקים במתנה</Text>
               </View>
             </View>
             <FeedbackForm onDone={() => setAskFeedback(false)} />
@@ -130,7 +130,7 @@ export default function Mine() {
               <Icon name="close" size={18} color={colors.muted} />
             </Pressable>
             <View style={styles.feedbackHead}>
-              <Text style={{ fontSize: 32 }}>📲</Text>
+              <Icon name="share" size={28} color={colors.blue} />
               <Text style={[styles.feedbackTitle, rtl, { flex: 1 }]}>רוצים את האפליקציה במסך הבית?</Text>
             </View>
             <Text style={[styles.installText, rtl]}>{INSTALL_TEXT[install]}</Text>
@@ -284,9 +284,9 @@ const styles = StyleSheet.create({
   more: { width: 46, height: 46, borderRadius: 14, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   reportLink: { flexDirection: 'row-reverse', gap: 6, paddingTop: 10, borderTopWidth: 1, borderColor: colors.bgTop, alignItems: 'center', justifyContent: 'center' },
   reportText: { fontSize: 15, fontFamily: font.bold, color: colors.blue },
-  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(30,27,75,0.55)', justifyContent: 'flex-end' },
+  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(31,27,22,0.5)', justifyContent: 'flex-end' },
   sheet: { width: '100%', maxWidth: 600, alignSelf: 'center', backgroundColor: colors.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: 26 },
-  sheetTitle: { fontSize: 18, fontFamily: font.black, color: colors.text, marginBottom: 6 },
+  sheetTitle: { fontSize: 18, fontFamily: font.bold, color: colors.text, marginBottom: 6 },
   menuItem: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, minHeight: 56, borderBottomWidth: 1, borderColor: colors.bgTop },
   menuText: { fontSize: 16, fontFamily: font.bold, color: colors.text },
   small: { fontSize: 13, fontFamily: font.regular, color: colors.muted },
@@ -299,7 +299,7 @@ const styles = StyleSheet.create({
   feedbackHead: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingLeft: 24 },
   installText: { fontSize: 15, lineHeight: 22, fontFamily: font.regular, color: colors.text },
   giftLine: { fontSize: 14, fontFamily: font.bold, color: colors.yellowInk },
-  feedbackTitle: { fontSize: 18, fontFamily: font.black, color: colors.text },
+  feedbackTitle: { fontSize: 18, fontFamily: font.bold, color: colors.text },
   feedbackClose: { position: 'absolute', top: 12, left: 12, zIndex: 1 },
   feedbackLink: { alignItems: 'center', paddingVertical: 14 },
   userRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, marginTop: 18 },

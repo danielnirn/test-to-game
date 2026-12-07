@@ -72,7 +72,7 @@ export default function KidPlay() {
               maxLength={40}
               onSubmitEditing={() => name.trim() && start()}
             />
-            <Button title="מתחילים! 🚀" variant="go" big disabled={!name.trim()} onPress={start} />
+            <Button title="מתחילים" icon="play" variant="go" big disabled={!name.trim()} onPress={start} />
           </View>
         )}
       </SafeAreaView>

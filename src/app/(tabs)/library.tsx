@@ -77,11 +77,11 @@ export default function Library() {
 const styles = StyleSheet.create({
   // One row of equal segments, like a switch between subjects.
   filtersWrap: { paddingHorizontal: 16, paddingBottom: 12, width: '100%', maxWidth: 600, alignSelf: 'center' },
-  filters: { flexDirection: 'row-reverse', padding: 4, borderRadius: 14, backgroundColor: '#E4E0FA' },
+  filters: { flexDirection: 'row-reverse', padding: 4, borderRadius: 14, backgroundColor: colors.raised },
   filter: { flex: 1, paddingVertical: 8, borderRadius: 10, alignItems: 'center' },
-  filterOn: { backgroundColor: colors.card, shadowColor: '#1E1B4B', shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
+  filterOn: { backgroundColor: colors.card, shadowColor: colors.text, shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
   filterText: { fontSize: 13, fontFamily: font.medium, color: colors.muted },
-  filterTextOn: { fontFamily: font.extraBold, color: colors.blue },
+  filterTextOn: { fontFamily: font.bold, color: colors.blue },
   actions: { flexDirection: 'row-reverse', gap: 8 },
   content: { paddingHorizontal: 16, paddingBottom: 40, width: '100%', maxWidth: 600, alignSelf: 'center' },
   empty: { color: colors.muted, fontSize: 15, fontFamily: font.regular, marginTop: 20 },

@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
   logoTop: { fontSize: 68, lineHeight: 74, fontFamily: font.black, color: '#fff', marginTop: 14, ...SHADOW_INK },
   logoBottom: { fontSize: 80, lineHeight: 88, fontFamily: font.black, color: colors.yellow, transform: [{ rotate: '-3deg' }], ...SHADOW_INK },
   sheet: { backgroundColor: colors.card, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 24, paddingTop: 28, paddingBottom: 26, gap: 14, marginTop: 16 },
-  hello: { fontSize: 26, lineHeight: 32, fontFamily: font.black, color: colors.text, textAlign: 'right', writingDirection: 'rtl' },
+  hello: { fontSize: 26, lineHeight: 32, fontFamily: font.extraBold, color: colors.text, textAlign: 'right', writingDirection: 'rtl' },
   pitch: { fontSize: 16, lineHeight: 24, fontFamily: font.regular, color: colors.muted, textAlign: 'right', writingDirection: 'rtl' },
   note: { fontSize: 13, lineHeight: 19, fontFamily: font.regular, color: colors.muted, textAlign: 'center' },
   or: { fontSize: 14, fontFamily: font.bold, color: colors.muted, textAlign: 'center', marginTop: 4 },

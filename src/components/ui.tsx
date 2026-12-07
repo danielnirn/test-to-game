@@ -49,12 +49,15 @@ export const icons = {
 export type IconName = keyof typeof icons;
 
 export const colors = {
-  bgTop: '#EEF2FF',
-  bgBottom: '#EEF2FF',
+  /** Notebook paper. */
+  bgTop: '#F7F4EE',
+  bgBottom: '#F7F4EE',
   card: '#FFFFFF',
-  border: '#D4D2F0',
-  text: '#1E1B4B',
-  muted: '#4B4869',
+  border: '#E4DDD1',
+  /** A raised surface on paper: tiles, segmented controls. */
+  raised: '#EFE9DF',
+  text: '#1F1B16',
+  muted: '#5E554A',
   /** The app's accent (purple). */
   blue: '#5B3DF5',
   blueDark: '#3B22C9',
@@ -194,16 +197,17 @@ export function Mascot({ size = 44 }: { size?: number }) {
   return <Image source={images.mascot} style={{ width: size, height: size }} resizeMode="contain" />;
 }
 
-const SUBJECT_STYLE: Record<Subject, { bg: string; icon?: ImageSourcePropType; emoji?: string }> = {
-  math: { bg: '#5B3DF5', icon: images.math },
-  language: { bg: '#FF9F43', icon: images.book },
-  english: { bg: '#0EA5E9', emoji: '🔤' },
-  reading: { bg: '#15994A', icon: images.book },
-  other: { bg: '#F472B6', emoji: '⭐' },
+/** Each subject's picture: a drawn illustration, or a line icon where there is none. */
+const SUBJECT_STYLE: Record<Subject, { icon?: ImageSourcePropType; line?: IconName }> = {
+  math: { icon: images.math },
+  language: { icon: images.book },
+  english: { line: 'globe' },
+  reading: { icon: images.book },
+  other: { line: 'starSolid' },
 };
 
 /**
- * White card for a game: a coloured subject tile, the title, and its best score.
+ * White card for a game: a subject tile, the title, and its best score.
  * Without children it carries its own play button; with them, the actions are the caller's.
  */
 export function TestCard({
@@ -226,17 +230,19 @@ export function TestCard({
   const s = SUBJECT_STYLE[test.subject] ?? SUBJECT_STYLE.other;
   const look = gameLook(test);
   return (
-    <View style={[cardStyle, styles.testCard, isNew && [styles.testNew, edge(colors.yellowDark, 5)]]}>
+    <View style={[cardStyle, styles.testCard, isNew && styles.testNew]}>
       {isNew && (
-        <View style={styles.newPill}>
-          <Text style={styles.newText}>חדש!</Text>
+        <View style={styles.newStar} accessibilityLabel="חדש">
+          <Icon name="starSolid" size={30} color={colors.yellow} />
         </View>
       )}
       <View style={styles.testTop}>
-        <View style={[styles.testIconTile, { backgroundColor: s.bg }]}>
-          <View style={styles.testIconInner}>
-            {s.icon ? <Image source={s.icon} style={{ width: 36, height: 36 }} resizeMode="contain" /> : <Text style={{ fontSize: 26 }}>{s.emoji}</Text>}
-          </View>
+        <View style={styles.testIconTile}>
+          {s.icon ? (
+            <Image source={s.icon} style={{ width: 40, height: 40 }} resizeMode="contain" />
+          ) : (
+            <Icon name={s.line!} size={30} color={s.line === 'starSolid' ? colors.yellowDark : colors.text} />
+          )}
         </View>
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={[styles.testTitle, rtl]}>{ltrMath(test.title)}</Text>
@@ -262,22 +268,20 @@ export function TestCard({
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 12, width: '100%', maxWidth: 600, alignSelf: 'center' },
-  headerTitle: { flex: 1, fontFamily: font.black, fontSize: 24, color: colors.text },
+  headerTitle: { flex: 1, fontFamily: font.extraBold, fontSize: 24, color: colors.text },
   iconButton: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   iconButtonDark: { backgroundColor: '#3A2F86' },
   button: { flexDirection: 'row-reverse', gap: 8, borderRadius: 14, minHeight: 46, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   buttonBig: { alignSelf: 'stretch', borderRadius: 20, minHeight: 60, marginBottom: 6 },
-  buttonText: { fontSize: 16, fontFamily: font.extraBold },
+  buttonText: { fontSize: 16, fontFamily: font.bold },
   googleBadge: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   buttonTextBig: { fontSize: 20 },
   testCard: { padding: 14, gap: 12, marginBottom: 16 },
-  testNew: { borderWidth: 3, borderColor: colors.yellow, marginTop: 10 },
-  newPill: { position: 'absolute', top: -13, right: 16, backgroundColor: colors.yellow, borderRadius: 9999, paddingHorizontal: 12, paddingVertical: 4, zIndex: 1 },
-  newText: { fontFamily: font.extraBold, fontSize: 13, color: colors.yellowInk },
+  testNew: { borderWidth: 2, borderColor: colors.yellow, marginTop: 8 },
+  newStar: { position: 'absolute', top: -14, left: 12, zIndex: 1 },
   testTop: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
-  testIconTile: { width: 60, height: 60, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  testIconInner: { width: 46, height: 46, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },
-  testTitle: { fontFamily: font.extraBold, fontSize: 17, color: colors.text },
+  testIconTile: { width: 60, height: 60, borderRadius: 16, backgroundColor: colors.raised, alignItems: 'center', justifyContent: 'center' },
+  testTitle: { fontFamily: font.bold, fontSize: 17, color: colors.text },
   testMeta: { fontFamily: font.regular, fontSize: 14, color: colors.muted },
   badge: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4, alignSelf: 'flex-end', borderRadius: 9999, paddingHorizontal: 10, paddingVertical: 3, marginTop: 2 },
   badgeNew: { backgroundColor: '#FFF1D0' },
