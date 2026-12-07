@@ -62,8 +62,8 @@ describe('privacy policy', () => {
     expect(readFileSync('src/app/_layout.tsx', 'utf8')).toContain("segments[0] === 'privacy'");
   });
 
-  it('says new games are published by default, as the server does', () => {
-    expect(readFileSync('supabase/functions/generate-game/index.ts', 'utf8')).toContain('is_public: true');
-    expect(all).toContain('כברירת מחדל במאגר הכללי');
+  it('says new games stay private until published, as the server does', () => {
+    expect(readFileSync('supabase/functions/generate-game/index.ts', 'utf8')).toContain('is_public: false');
+    expect(all).toContain('משחק חדש הוא פרטי');
   });
 });
