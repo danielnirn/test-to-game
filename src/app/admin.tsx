@@ -1,6 +1,6 @@
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Background, Button, cardStyle, colors, font, IconButton, pressedStyle, rtl, ScreenHeader } from '../components/ui';
 import { DayStats, demoStats, parseStats, PERIODS, shortDate, summarize } from '../lib/adminStats';
@@ -15,8 +15,15 @@ async function fetchStats(days: number): Promise<Load> {
   return { state: 'ready', days: parseStats(data) };
 }
 
-/** The owner's dashboard: sign-ups, games and use per day. Not linked from the app; admin_stats lets only admins in. */
-export default function Admin() {
+/**
+ * The owner's dashboard: sign-ups, games and use per day. Not linked from the app; admin_stats lets only admins in.
+ * Web only (hatzilu.app/admin): the store apps leave it out, so app review never meets a hidden screen.
+ */
+export default function AdminRoute() {
+  return Platform.OS === 'web' ? <Admin /> : <Redirect href="/" />;
+}
+
+function Admin() {
   const router = useRouter();
   const [period, setPeriod] = useState<number>(30);
   const [load, setLoad] = useState<Load>({ state: 'loading' });
