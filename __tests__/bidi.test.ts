@@ -71,4 +71,11 @@ describe('ltrMath', () => {
   it('reads a comma list of exercises as one left-to-right run', () => {
     expect(ltrMath('זוגות: 1+9, 2+8, 3+7')).toBe('זוגות: ⁦1+9, 2+8, 3+7⁩');
   });
+
+  it('keeps a lone negative number in one piece, minus on the left', () => {
+    expect(ltrMath('-3')).toBe('⁦-3⁩');
+    expect(ltrMath('-3 נמצא שמאלה יותר, ולכן הוא קטן יותר מ--1.')).toBe('⁦-3⁩ נמצא שמאלה יותר, ולכן הוא קטן יותר מ-⁦-1⁩.');
+    expect(ltrMath('קטן מ-−1')).toBe('קטן מ-⁦−1⁩');
+    expect(ltrMath('ב-5 ימים')).toBe('ב-⁦5⁩ ימים');
+  });
 });
