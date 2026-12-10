@@ -2,17 +2,29 @@ import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Background, Button, cardStyle, colors, font, IconButton, pressedStyle, rtl, ScreenHeader } from '../components/ui';
-import { DayStats, demoStats, parseStats, PERIODS, shortDate, summarize } from '../lib/adminStats';
+import { Background, Button, cardStyle, colors, font, Icon, IconButton, pressedStyle, rtl, ScreenHeader } from '../components/ui';
+import { DayStats, demoExtras, demoStats, Extras, parseExtras, parseStats, PERIODS, shortDate, summarize } from '../lib/adminStats';
+import { ltrMath } from '../lib/bidi';
+import { getBuiltinTest } from '../lib/builtinGames';
 import { supabase } from '../lib/supabase';
 
-type Load = { state: 'loading' } | { state: 'denied' } | { state: 'failed' } | { state: 'ready'; days: DayStats[] };
+/** `extras` is null when admin_extras could not be read; the rest of the page still shows. */
+type Load = { state: 'loading' } | { state: 'denied' } | { state: 'failed' } | { state: 'ready'; days: DayStats[]; extras: Extras | null };
 
 async function fetchStats(days: number): Promise<Load> {
-  if (!supabase) return { state: 'ready', days: demoStats(days) };
-  const { data, error } = await supabase.rpc('admin_stats', { p_days: days });
-  if (error) return { state: error.code === '42501' ? 'denied' : 'failed' };
-  return { state: 'ready', days: parseStats(data) };
+  if (!supabase) {
+    const demo = demoStats(days);
+    return { state: 'ready', days: demo, extras: demoExtras(demo) };
+  }
+  const [stats, extras] = await Promise.all([supabase.rpc('admin_stats', { p_days: days }), supabase.rpc('admin_extras', { p_days: days })]);
+  if (stats.error) return { state: stats.error.code === '42501' ? 'denied' : 'failed' };
+  return { state: 'ready', days: parseStats(stats.data), extras: extras.error ? null : parseExtras(extras.data) };
+}
+
+/** "8.12.2026" in Israel time. */
+function fullDate(iso: string): string {
+  const [y, m, d] = new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }).split('-');
+  return `${Number(d)}.${Number(m)}.${y}`;
 }
 
 /**
@@ -50,6 +62,8 @@ function Admin() {
   const days = load.state === 'ready' ? load.days : [];
   const day = days.find((d) => d.day === picked) ?? days[days.length - 1];
   const t = summarize(days);
+  const extras = load.state === 'ready' ? load.extras : null;
+  const opens = extras ? extras.daily.reduce((s, d) => s + d.opens, 0) : 0;
 
   return (
     <Background>
@@ -118,6 +132,54 @@ function Admin() {
             <Chart title="משחקים חדשים" days={days} value={(d) => d.tests} picked={day?.day} onPick={setPicked} />
             <Chart title="שיחות" days={days} value={(d) => d.chats} picked={day?.day} onPick={setPicked} />
             <Chart title="ילדים שסיימו משחק" days={days} value={(d) => d.attempts} picked={day?.day} onPick={setPicked} />
+
+            {extras && (
+              <>
+                <Text style={[rtl, styles.section]}>המאגר</Text>
+                <View style={styles.tiles}>
+                  <Tile label="משחקים שנפתחו מהמאגר" value={opens} sub={`על ידי ${extras.library.parents} הורים`} />
+                  <Tile label="מההורים האלה קנו" value={extras.library.buyers} sub={`${extras.library.outOfGames} גמרו את המשחקים שלהם`} />
+                </View>
+                <Chart
+                  title="משחקים שנפתחו מהמאגר"
+                  legend="החלק הכהה: הצעה מהצ'אט במקום משחק חדש"
+                  days={extras.daily}
+                  value={(d) => d.opens}
+                  inner={(d) => d.suggested}
+                  picked={day?.day}
+                  onPick={setPicked}
+                />
+                {extras.top.length > 0 && (
+                  <View style={[cardStyle, styles.card]}>
+                    <Text style={[rtl, styles.cardTitle]}>הכי נפתחו</Text>
+                    {extras.top.map((g) => (
+                      <View key={g.gameId} style={styles.row}>
+                        <Text style={[rtl, styles.rowText]} numberOfLines={1}>
+                          {ltrMath(g.title ?? getBuiltinTest(g.gameId)?.title ?? 'משחק שכבר לא במאגר')}
+                        </Text>
+                        <Text style={styles.rowCount}>{g.opens}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+
+                <Text style={[rtl, styles.section]}>חוות דעת ({extras.feedback.length})</Text>
+                {extras.feedback.length === 0 && <Text style={[rtl, styles.note]}>לא התקבלו חוות דעת בתקופה הזו.</Text>}
+                {extras.feedback.map((f, i) => (
+                  <View key={`${f.createdAt}-${i}`} style={[cardStyle, styles.card, styles.feedback]}>
+                    <View style={styles.chartHead}>
+                      <View style={styles.stars} accessibilityLabel={`${f.rating} כוכבים`}>
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <Icon key={n} name="starSolid" size={16} color={n <= f.rating ? colors.yellow : colors.border} />
+                        ))}
+                      </View>
+                      <Text style={styles.axis}>{fullDate(f.createdAt)}</Text>
+                    </View>
+                    <Text style={[rtl, f.text ? styles.feedbackText : styles.note]}>{f.text || 'בלי מילים, רק כוכבים'}</Text>
+                  </View>
+                ))}
+              </>
+            )}
           </>
         )}
       </ScrollView>
@@ -147,8 +209,9 @@ function DayFigure({ label, value }: { label: string; value: number | string }) 
 const CHART_HEIGHT = 120;
 
 /** Daily bars, oldest on the right as Hebrew reads. `inner` draws a second, darker count inside each bar. */
-function Chart({
+function Chart<T extends { day: string }>({
   title,
+  legend = 'החלק הכהה: מי שיצרו משחק',
   days,
   value,
   inner,
@@ -156,9 +219,11 @@ function Chart({
   onPick,
 }: {
   title: string;
-  days: DayStats[];
-  value: (d: DayStats) => number;
-  inner?: (d: DayStats) => number;
+  /** Says what the darker part of each bar counts. */
+  legend?: string;
+  days: T[];
+  value: (d: T) => number;
+  inner?: (d: T) => number;
   picked?: string;
   onPick: (day: string) => void;
 }) {
@@ -170,7 +235,7 @@ function Chart({
         <Text style={[rtl, styles.cardTitle, { flex: 1 }]}>{title}</Text>
         <Text style={styles.note}>שיא {max}</Text>
       </View>
-      {inner && <Text style={[rtl, styles.note]}>החלק הכהה: מי שיצרו משחק</Text>}
+      {inner && <Text style={[rtl, styles.note]}>{legend}</Text>}
       <View style={[styles.bars, { gap }]}>
         {days.map((d) => {
           const on = d.day === picked;
@@ -224,5 +289,12 @@ const styles = StyleSheet.create({
   barOuter: { backgroundColor: '#CFC6FF' },
   barOuterOn: { backgroundColor: '#A99BFF' },
   barInner: { backgroundColor: colors.blue },
+  section: { fontFamily: font.extraBold, fontSize: 20, color: colors.text, marginTop: 10 },
+  row: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
+  rowText: { flex: 1, fontFamily: font.regular, fontSize: 15, color: colors.text },
+  rowCount: { fontFamily: font.bold, fontSize: 15, color: colors.text },
+  feedback: { gap: 8 },
+  stars: { flexDirection: 'row-reverse', gap: 2 },
+  feedbackText: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: colors.text },
   axis: { fontFamily: font.regular, fontSize: 12, color: colors.muted },
 });

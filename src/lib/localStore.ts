@@ -1,6 +1,6 @@
 import { buildDemoGame, buildDemoPreview } from './builtinGames';
 import { Attempt } from './report';
-import { ChatMessage, DataStore, GameOptions, GenerateResult, QuotaError, Quota, Test, TEST_LIMIT } from './types';
+import { ChatMessage, DataStore, FEEDBACK_MIN_CHARS, feedbackCharsMissing, GameOptions, GenerateResult, QuotaError, Quota, Test, TEST_LIMIT } from './types';
 
 /** Minimal key-value storage (AsyncStorage-compatible). */
 export interface KV {
@@ -135,12 +135,15 @@ export function createLocalStore(kv: KV): DataStore {
     },
 
     async sendFeedback(rating, text) {
+      if (feedbackCharsMissing(text)) throw new Error(`כתבו לפחות ${FEEDBACK_MIN_CHARS} תווים`);
       const all = await read<{ rating: number; text: string; createdAt: string }[]>(FEEDBACK_KEY, []);
       await kv.setItem(FEEDBACK_KEY, JSON.stringify([...all, { rating, text: text.trim().slice(0, 2000), createdAt: new Date().toISOString() }]));
       if (all.length > 0) return 0;
       await kv.setItem(BONUS_KEY, JSON.stringify((await read<number>(BONUS_KEY, 0)) + FEEDBACK_REWARD));
       return FEEDBACK_REWARD;
     },
+
+    async logLibraryPlay() {},
 
     async deleteTest(id) {
       await kv.setItem(TESTS_KEY, JSON.stringify((await readTests()).filter((t) => t.id !== id)));

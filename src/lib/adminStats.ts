@@ -114,3 +114,42 @@ export function demoStats(days: number, today = new Date()): DayStats[] {
   }
   return out;
 }
+
+/** What `admin_extras` adds: library use, its most opened games, and every feedback's words. */
+export interface Extras {
+  daily: { day: string; opens: number; suggested: number }[];
+  library: { parents: number; buyers: number; outOfGames: number };
+  top: { gameId: string; title: string | null; opens: number }[];
+  feedback: { rating: number; text: string; createdAt: string }[];
+}
+
+type Json = Record<string, unknown>;
+const list = (v: unknown): Json[] => (Array.isArray(v) ? (v as Json[]) : []);
+
+export function parseExtras(raw: unknown): Extras {
+  const r = (raw ?? {}) as Json;
+  const lib = (r.library ?? {}) as Json;
+  return {
+    daily: list(r.daily).map((d) => ({ day: String(d.day), opens: num(d.opens), suggested: num(d.suggested) })),
+    library: { parents: num(lib.parents), buyers: num(lib.buyers), outOfGames: num(lib.out_of_games) },
+    top: list(r.top).map((g) => ({ gameId: String(g.game_id), title: typeof g.title === 'string' ? g.title : null, opens: num(g.opens) })),
+    feedback: list(r.feedback).map((f) => ({ rating: num(f.rating), text: String(f.text ?? ''), createdAt: String(f.created_at) })),
+  };
+}
+
+/** Demo-mode extras that line up with `demoStats` for the same days. */
+export function demoExtras(days: DayStats[]): Extras {
+  const texts = ['הילדה ביקשה לשחק שוב, תודה', 'היה קצת קשה לכיתה ב׳', '', 'מעולה לפני מבחן בחשבון'];
+  return {
+    daily: days.map((d) => ({ day: d.day, opens: d.attempts + 2, suggested: d.signups % 3 })),
+    library: { parents: Math.round(days.length * 1.5), buyers: Math.round(days.length / 10), outOfGames: Math.round(days.length / 4) },
+    top: [
+      { gameId: 'builtin-math', title: null, opens: days.length * 2 },
+      { gameId: 'demo-2', title: 'שברים פשוטים לכיתה ד׳', opens: days.length },
+    ],
+    feedback: days
+      .filter((d) => d.feedback)
+      .reverse()
+      .map((d, i) => ({ rating: Math.round(d.ratingSum / d.feedback), text: texts[i % texts.length], createdAt: `${d.day}T09:30:00Z` })),
+  };
+}

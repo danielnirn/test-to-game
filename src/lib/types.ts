@@ -136,4 +136,14 @@ export interface DataStore {
   startPurchase(packId: string, returnUrl: string): Promise<string>;
   /** After PayPal sends the parent back: takes the payment and returns the games added (0 if added before). */
   finishPurchase(orderId: string): Promise<number>;
+  /** Notes that I opened a library game, from the library tab or the chat's suggestion; my own games are not counted. Never fails. */
+  logLibraryPlay(gameId: string, source: 'library' | 'suggested'): Promise<void>;
+}
+
+/** The fewest characters a feedback's words may have, not counting spaces at the ends. The server checks it too. */
+export const FEEDBACK_MIN_CHARS = 5;
+
+/** How many more characters the words need before the feedback can be sent; 0 when they are long enough. */
+export function feedbackCharsMissing(text: string): number {
+  return Math.max(0, FEEDBACK_MIN_CHARS - text.trim().length);
 }

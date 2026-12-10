@@ -1,4 +1,4 @@
-import { demoStats, parseStats, shortDate, summarize } from '../src/lib/adminStats';
+import { demoExtras, demoStats, parseExtras, parseStats, shortDate, summarize } from '../src/lib/adminStats';
 
 const { readFileSync } = require('fs') as { readFileSync(path: string, encoding: 'utf8'): string };
 
@@ -50,5 +50,40 @@ describe('admin stats', () => {
     expect(sql).toMatch(/if not exists \(select 1 from public\.admins a where a\.user_id = auth\.uid\(\)\)/);
     expect(sql).toMatch(/revoke all on public\.admins from anon, authenticated/);
     expect(sql).toMatch(/revoke execute on function public\.admin_stats\(int\) from public, anon/);
+  });
+});
+
+describe('admin extras', () => {
+  it('reads the JSON from admin_extras', () => {
+    const e = parseExtras({
+      daily: [{ day: '2026-12-08', opens: 5, suggested: 2 }],
+      library: { parents: 9, buyers: 1, out_of_games: 3 },
+      top: [{ game_id: 'builtin-math', title: null, opens: 7 }, { game_id: 'a1', title: 'שברים', opens: 2 }],
+      feedback: [{ rating: 5, text: 'תודה', created_at: '2026-12-08T09:30:00Z' }],
+    });
+    expect(e.daily).toEqual([{ day: '2026-12-08', opens: 5, suggested: 2 }]);
+    expect(e.library).toEqual({ parents: 9, buyers: 1, outOfGames: 3 });
+    expect(e.top[0]).toEqual({ gameId: 'builtin-math', title: null, opens: 7 });
+    expect(e.feedback[0]).toEqual({ rating: 5, text: 'תודה', createdAt: '2026-12-08T09:30:00Z' });
+  });
+
+  it('copes with nothing at all', () => {
+    expect(parseExtras(null)).toEqual({ daily: [], library: { parents: 0, buyers: 0, outOfGames: 0 }, top: [], feedback: [] });
+  });
+
+  it('gives demo mode one feedback per demo day that has one, newest first', () => {
+    const days = demoStats(30, new Date(2026, 11, 8));
+    const e = demoExtras(days);
+    expect(e.daily).toHaveLength(30);
+    expect(e.feedback).toHaveLength(days.filter((d) => d.feedback).length);
+    const dates = e.feedback.map((f) => f.createdAt);
+    expect([...dates].sort().reverse()).toEqual(dates);
+  });
+
+  it('counts only other parents\' games, for admins only', () => {
+    const sql = readFileSync('supabase/migrations/0012_library_plays.sql', 'utf8');
+    expect(sql).toMatch(/t\.owner_id = auth\.uid\(\)/);
+    expect(sql).toMatch(/if not exists \(select 1 from public\.admins a where a\.user_id = auth\.uid\(\)\)/);
+    expect(sql).toMatch(/revoke execute on function public\.admin_extras\(int\) from public, anon/);
   });
 });

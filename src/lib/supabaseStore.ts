@@ -176,6 +176,13 @@ export function createSupabaseStore(client: SupabaseClient): DataStore {
       return Number(data) || 0;
     },
 
+    async logLibraryPlay(gameId, source) {
+      await client.from('library_plays').insert({ game_id: gameId, source }).then(
+        () => {},
+        () => {},
+      );
+    },
+
     async startPurchase(packId, returnUrl) {
       const data = await invokePaypal({ action: 'create', pack: packId, returnUrl }, 'פתיחת התשלום נכשלה, נסו שוב');
       return data.url as string;

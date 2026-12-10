@@ -4,19 +4,26 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, ScrollViewInstance, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { FeedbackForm, FeedbackGift, FeedbackSheet } from '../../components/FeedbackForm';
-import { APP_NAME, Background, Button, cardStyle, colors, font, Icon, IconName, Mascot, rtl, ScreenHeader, TestCard, pressedStyle } from '../../components/ui';
+import { APP_NAME, Background, Button, cardStyle, colors, font, Icon, IconName, Mascot, rtl, ScreenHeader, SearchBox, TestCard, pressedStyle } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { getFeedbackPrompt, setFeedbackPrompt, shouldAskFeedback } from '../../lib/feedback';
 import { ltrMath } from '../../lib/bidi';
 import { INSTALL_TEXT, installSteps, InstallSteps } from '../../lib/install';
 import { kidLink } from '../../lib/kidLink';
-import { getScores, Scores, withReported } from '../../lib/scores';
+import { getScores, Score, Scores, withReported } from '../../lib/scores';
+import { searchTests } from '../../lib/search';
 import { shareOffline } from '../../lib/shareOffline';
 import { loadTest, store } from '../../lib/store';
-import { Test } from '../../lib/types';
+import { SUBJECT_LABELS, Test } from '../../lib/types';
 
 /** Set once the parent closes the home-screen tip. */
 const INSTALL_KEY = 'ttg.installTip';
+/** '1' while the parent prefers the games as a short list. */
+const COMPACT_KEY = 'ttg.mineCompact';
+/** '1' while the parent keeps the whole list of games closed. */
+const COLLAPSED_KEY = 'ttg.mineCollapsed';
+/** From this many games, a search field helps. */
+const SEARCH_FROM = 4;
 
 export default function Mine() {
   const router = useRouter();
@@ -29,6 +36,33 @@ export default function Mine() {
   const [scores, setScores] = useState<Scores>({});
   const [code, setCode] = useState('');
   const [message, setMessage] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  /** The short list: one line per game, and the game tapped opens in full. */
+  const [compact, setCompact] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  /** The whole list closed, leaving only its heading. */
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    AsyncStorage.getItem(COMPACT_KEY).then((v) => setCompact(v === '1'), () => {});
+    AsyncStorage.getItem(COLLAPSED_KEY).then((v) => setCollapsed(v === '1'), () => {});
+  }, []);
+  function toggleCollapsed() {
+    const next = !collapsed;
+    setCollapsed(next);
+    AsyncStorage.setItem(COLLAPSED_KEY, next ? '1' : '0').catch(() => {});
+  }
+  function toggleCompact() {
+    const next = !compact;
+    setCompact(next);
+    setOpenId(null);
+    AsyncStorage.setItem(COMPACT_KEY, next ? '1' : '0').catch(() => {});
+  }
+  const shownMine = searchTests(mine, query);
+  const shownShared = searchTests(shared, query);
+  /** In the short list, a game shows in full only when tapped, or when it was just created. */
+  const full = (t: Test) => !compact || t.id === openId || t.id === newId;
+  /** A game just created opens the list, so the parent sees it. */
+  const closed = collapsed && !newId;
   /** The game whose ⋮ menu is open, and whether its delete was pressed once already. */
   const [menuId, setMenuId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -141,7 +175,40 @@ export default function Mine() {
             <Text style={styles.empty}>עדיין לא יצרתם משחקים. לחצו על &quot;משחק חדש&quot; למטה כדי ליצור את הראשון.</Text>
           </View>
         )}
-        {mine.map((t) => (
+        {mine.length + shared.length > 0 && (
+          <View style={styles.listHead}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: !closed }}
+              accessibilityLabel={closed ? 'פתיחת רשימת המשחקים' : 'סגירת רשימת המשחקים'}
+              hitSlop={6}
+              onPress={toggleCollapsed}
+              style={({ pressed }) => [styles.collapse, pressed && pressedStyle]}>
+              <View style={{ transform: [{ rotate: closed ? '0deg' : '90deg' }] }}>
+                <Icon name="back" size={16} color={colors.text} />
+              </View>
+              <Text style={[styles.section, rtl, { marginTop: 0, marginBottom: 0 }]}>משחקים ({mine.length + shared.length})</Text>
+            </Pressable>
+            {!closed && (
+              <Pressable accessibilityRole="button" hitSlop={6} onPress={toggleCompact} style={({ pressed }) => [styles.viewToggle, pressed && pressedStyle]}>
+                <Icon name={compact ? 'library' : 'list'} size={18} color={colors.blue} />
+                <Text style={styles.reportText}>{compact ? 'תצוגה מלאה' : 'רשימה מקוצרת'}</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+        {!closed && (
+          <>
+        {mine.length + shared.length >= SEARCH_FROM && (
+          <View style={{ marginBottom: 14 }}>
+            <SearchBox value={query} onChange={setQuery} />
+          </View>
+        )}
+        {!!query.trim() && shownMine.length + shownShared.length === 0 && <Text style={[styles.small, rtl, { marginBottom: 14 }]}>לא נמצאו משחקים שמתאימים לחיפוש.</Text>}
+        {shownMine.map((t) =>
+          !full(t) ? (
+            <CompactRow key={t.id} test={t} score={scores[t.id]} onPress={() => setOpenId(t.id)} />
+          ) : (
           // The tab keeps where it was scrolled to; bring a game just created into view.
           <View key={t.id} onLayout={t.id === newId ? (e) => scroll.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 16), animated: true }) : undefined}>
             <TestCard test={t} score={scores[t.id]} isNew={t.id === newId} onPlay={() => router.push(`/play/${t.id}`)}>
@@ -158,12 +225,19 @@ export default function Mine() {
               </Pressable>
             </TestCard>
           </View>
-        ))}
+          ),
+        )}
 
-        {shared.length > 0 && <Text style={[styles.section, rtl]}>שותפו איתי</Text>}
-        {shared.map((t) => (
-          <TestCard key={t.id} test={t} score={scores[t.id]} onPlay={() => router.push(`/play/${t.id}`)} />
-        ))}
+        {shownShared.length > 0 && <Text style={[styles.section, rtl]}>שותפו איתי</Text>}
+        {shownShared.map((t) =>
+          full(t) ? (
+            <TestCard key={t.id} test={t} score={scores[t.id]} onPlay={() => router.push(`/play/${t.id}`)} />
+          ) : (
+            <CompactRow key={t.id} test={t} score={scores[t.id]} onPress={() => setOpenId(t.id)} />
+          ),
+        )}
+          </>
+        )}
 
         <View style={[cardStyle, styles.codeCard]}>
           <Text style={[styles.codeTitle, rtl]}>קיבלתם קוד שיתוף מהורה אחר?</Text>
@@ -265,6 +339,26 @@ async function askOnce(games: Test[], sc: Scores): Promise<boolean> {
   return shouldAskFeedback(prompt, played);
 }
 
+/** One line for a game in the short list; tapping it shows the full card. */
+function CompactRow({ test, score, onPress }: { test: Test; score?: Score; onPress: () => void }) {
+  const meta = [SUBJECT_LABELS[test.subject] ?? SUBJECT_LABELS.other, test.grade ? `כיתה ${test.grade}` : '', score ? `ציון ${score.score}/${score.total}` : '']
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <Pressable accessibilityRole="button" accessibilityHint="פתיחת המשחק" onPress={onPress} style={({ pressed }) => [cardStyle, styles.compactRow, pressed && pressedStyle]}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[styles.compactTitle, rtl]} numberOfLines={1}>
+          {ltrMath(test.title)}
+        </Text>
+        <Text style={[styles.small, rtl]} numberOfLines={1}>
+          {meta}
+        </Text>
+      </View>
+      <Icon name="back" size={16} color={colors.muted} />
+    </Pressable>
+  );
+}
+
 function MenuItem({ label, icon, onPress, danger }: { label: string; icon: IconName; onPress: () => void; danger?: boolean }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.menuItem, pressed && pressedStyle]}>
@@ -302,5 +396,10 @@ const styles = StyleSheet.create({
   feedbackTitle: { fontSize: 18, fontFamily: font.bold, color: colors.text },
   feedbackClose: { position: 'absolute', top: 12, left: 12, zIndex: 1 },
   feedbackLink: { alignItems: 'center', paddingVertical: 14 },
+  listHead: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, marginBottom: 12 },
+  collapse: { flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 8, paddingVertical: 6 },
+  viewToggle: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, paddingVertical: 6 },
+  compactRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 16, marginBottom: 10 },
+  compactTitle: { fontSize: 16, fontFamily: font.bold, color: colors.text },
   userRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, marginTop: 18 },
 });

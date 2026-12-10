@@ -283,7 +283,10 @@ export default function Create() {
                       <Pressable
                         key={g.id}
                         accessibilityRole="button"
-                        onPress={() => router.push(`/play/${g.id}`)}
+                        onPress={() => {
+                          void store.logLibraryPlay(g.id, 'suggested');
+                          router.push(`/play/${g.id}`);
+                        }}
                         style={({ pressed }) => [styles.similar, pressed && pressedStyle]}>
                         <Icon name="play" size={18} color={colors.blue} />
                         <Text style={[styles.similarText, rtl]}>{ltrMath(g.title)}</Text>

@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
+import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, TextInput, TextStyle, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ltrMath } from '../lib/bidi';
@@ -195,6 +195,29 @@ export function Button({
   );
 }
 
+/** A search field, with a button that clears it once something is typed. */
+export function SearchBox({ value, onChange, placeholder = 'חיפוש לפי שם, נושא או כיתה' }: { value: string; onChange: (text: string) => void; placeholder?: string }) {
+  return (
+    <View style={styles.search}>
+      <TextInput
+        style={[styles.searchInput, rtl]}
+        value={value}
+        onChangeText={onChange}
+        placeholder={placeholder}
+        placeholderTextColor={colors.muted}
+        accessibilityLabel="חיפוש"
+        autoCorrect={false}
+        returnKeyType="search"
+      />
+      {!!value && (
+        <Pressable accessibilityRole="button" accessibilityLabel="ניקוי החיפוש" hitSlop={8} onPress={() => onChange('')} style={({ pressed }) => pressed && pressedStyle}>
+          <Icon name="close" size={16} color={colors.muted} />
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 /** The app's owl mascot, Chachmon, shown next to the assistant's messages. */
 export function Mascot({ size = 44 }: { size?: number }) {
   return <Image source={images.mascot} style={{ width: size, height: size }} resizeMode="contain" />;
@@ -279,6 +302,8 @@ const styles = StyleSheet.create({
   buttonText: { fontSize: 16, fontFamily: font.bold },
   googleBadge: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   buttonTextBig: { fontSize: 20 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, borderWidth: 2, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 14, backgroundColor: colors.card },
+  searchInput: { flex: 1, height: '100%', fontSize: 16, fontFamily: font.regular, color: colors.text },
   testCard: { padding: 14, gap: 12, marginBottom: 16 },
   testNew: { borderWidth: 2, borderColor: colors.yellow, marginTop: 8 },
   newStar: { position: 'absolute', top: -14, left: 12, zIndex: 1 },

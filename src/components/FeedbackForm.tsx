@@ -4,10 +4,11 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 
 import { getFeedbackPrompt, setFeedbackPrompt } from '../lib/feedback';
 import { store } from '../lib/store';
+import { feedbackCharsMissing } from '../lib/types';
 import { Button, colors, edge, font, Icon, Mascot, rtl, pressedStyle } from './ui';
 
 /**
- * 1-5 stars and optional words, sent to the app owner. Once sent, the thank-you (and the games the
+ * 1-5 stars and at least a few words, sent to the app owner. Once sent, the thank-you (and the games the
  * first feedback adds) shows right here, where the parent pressed "send". `onSent` gets the games
  * added; `onDone` closes whatever holds the form.
  */
@@ -34,6 +35,8 @@ export function FeedbackForm({ onSent, onDone }: { onSent?: (added: number) => v
       setBusy(false);
     }
   }
+
+  const missing = feedbackCharsMissing(text);
 
   if (added !== null) {
     return (
@@ -78,13 +81,19 @@ export function FeedbackForm({ onSent, onDone }: { onSent?: (added: number) => v
         style={[styles.input, rtl]}
         value={text}
         onChangeText={setText}
-        placeholder="מה אהבתם? מה היה חסר? (לא חובה)"
+        placeholder="מה אהבתם? מה היה חסר?"
         placeholderTextColor={colors.muted}
         multiline
         maxLength={2000}
       />
       {error && <Text style={[styles.error, rtl]}>{error}</Text>}
-      <Button title={rating ? 'שליחה' : 'בחרו כוכבים כדי לשלוח'} variant="primary" big disabled={!rating || busy} onPress={send} />
+      <Button
+        title={!rating ? 'בחרו כוכבים כדי לשלוח' : missing ? `כתבו עוד ${missing === 1 ? 'תו אחד' : `${missing} תווים`}` : 'שליחה'}
+        variant="primary"
+        big
+        disabled={!rating || missing > 0 || busy}
+        onPress={send}
+      />
     </View>
   );
 }
