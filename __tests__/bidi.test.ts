@@ -55,4 +55,20 @@ describe('ltrMath', () => {
   it('does not pull a sentence question mark into the expression', () => {
     expect(ltrMath('איזה מספר משלים את 6 ל-10?')).toBe('איזה מספר משלים את 6 ל-\u206610\u2069?');
   });
+
+  it('keeps a sentence colon and a prefix hyphen out of the math', () => {
+    expect(ltrMath('קודם משלימים ל-10: 8 + 2 = 10')).toBe('קודם משלימים ל-⁦10⁩: ⁦8 + 2 = 10⁩');
+    expect(ltrMath('עוד 3: 5, 6, 7')).toBe('עוד 3: ⁦5, 6, 7⁩');
+    expect(ltrMath('ב-5 + 3')).toBe('ב-⁦5 + 3⁩');
+  });
+
+  it('still reads spaced or tight division, times and negative numbers as math', () => {
+    expect(ltrMath('8 : 2 = 4')).toBe('⁦8 : 2 = 4⁩');
+    expect(ltrMath('8:30')).toBe('⁦8:30⁩');
+    expect(ltrMath('-3 + 5 = 2')).toBe('⁦-3 + 5 = 2⁩');
+  });
+
+  it('reads a comma list of exercises as one left-to-right run', () => {
+    expect(ltrMath('זוגות: 1+9, 2+8, 3+7')).toBe('זוגות: ⁦1+9, 2+8, 3+7⁩');
+  });
 });

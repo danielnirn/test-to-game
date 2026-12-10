@@ -201,10 +201,10 @@ export default function Create() {
         {remaining !== null && (
           // Reads as a button to buy more, not only as a count.
           <Pressable accessibilityRole="button" accessibilityLabel={`נשארו ${remaining} משחקים. לקנות עוד`} onPress={() => router.push('/shop')} style={({ pressed }) => [[styles.quotaPill, shadow], pressed && pressedStyle]}>
-            <Text style={styles.quota}>נשארו {remaining}</Text>
+            <Text style={styles.quota} numberOfLines={1}>נשארו {remaining}</Text>
             <View style={[styles.quotaMore, edge(colors.yellowDark, 2)]}>
               <Icon name="plus" size={14} color={colors.yellowInk} />
-              <Text style={styles.quotaMoreText}>עוד משחקים</Text>
+              <Text style={styles.quotaMoreText} numberOfLines={1}>עוד משחקים</Text>
             </View>
           </Pressable>
         )}
@@ -561,7 +561,7 @@ const STYLE_INFO: Record<string, { title: string; sub: string; icon: 'map' | 'li
 
 const styles = StyleSheet.create({
   topBar: { flexDirection: 'row-reverse', alignItems: 'center', paddingHorizontal: 20, ...WIDE },
-  quotaPill: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: 9999, paddingRight: 12, padding: 4 },
+  quotaPill: { flexShrink: 0, flexDirection: 'row-reverse', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: 9999, paddingRight: 12, padding: 4 },
   quota: { color: colors.text, fontSize: 14, fontFamily: font.bold },
   quotaMore: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4, backgroundColor: colors.yellow, borderRadius: 9999, paddingHorizontal: 10, paddingVertical: 6 },
   quotaMoreText: { color: colors.yellowInk, fontSize: 13, fontFamily: font.bold },
