@@ -14,7 +14,21 @@ export interface GameContent {
   lang?: string;
   /** Optional text shown above every question (reading comprehension). */
   passage?: string;
-  learn: { title: string; text: string; example?: string; emoji?: string; say?: string; sayLang?: string }[];
+  /** The private tutor's lesson ("מורה פרטי"), one card per step, before the quiz. */
+  learn: {
+    title: string;
+    text: string;
+    example?: string;
+    emoji?: string;
+    say?: string;
+    sayLang?: string;
+    /** A very easy practice question on this card; the child answers it before moving on. */
+    check?: { q: string; options: string[]; answer: number; explain?: string };
+  }[];
+  /** What the tutor says when the lesson opens. */
+  tutorIntro?: string;
+  /** Short tips for the parent on how to teach the material at home. */
+  parentTips?: string[];
   questions: {
     q: string;
     emoji?: string;
@@ -85,6 +99,10 @@ button:active{transform:translateY(3px)}
 .speak{background:#FFF1D0;font-size:22px;padding:8px 14px;margin:4px auto;display:block;border-radius:14px}
 .hintb{background:transparent;color:#5B3DF5;border:2px solid #D4D2F0;font-size:16px;font-weight:700;padding:10px 20px;border-radius:999px;display:block;margin:8px auto 0}
 .hint{background:#FFF1D0;color:#3A2300;border-radius:16px;padding:10px 14px;font-size:17px;line-height:1.5;margin-top:8px}
+.tcheck{border:3px dashed #D4D2F0}
+.tcheck h2{font-size:21px}
+.tipsb{background:rgba(255,255,255,.95);margin-top:14px}
+.card p.tip{background:#EEF2FF;border-radius:16px;padding:10px 14px;font-size:17px;color:#1E1B4B}
 .msg{text-align:center;font-size:19px;font-weight:800;min-height:26px;margin-top:6px;color:#B91C1C}
 .fb{display:none;position:fixed;left:0;right:0;bottom:0;z-index:5;background:#DCFCE7;border-radius:28px 28px 0 0;padding:20px 20px 24px;box-shadow:0 -6px 24px rgba(18,12,56,.2)}
 .fb.show{display:block;animation:up .3s cubic-bezier(.32,.72,0,1)}
@@ -172,24 +190,51 @@ function showIntro(){
   box.appendChild(el('h2',null,(NAME?NAME+', ':'')+(ADV?T.intro:'מוכנים?')));
   box.appendChild(el('p',null,ADV?'עונים על '+N+' שאלות, אוספים כוכבים ומגיעים עד '+T.goal:N+' שאלות, אחת אחרי השנייה. בהצלחה!'));
   root.appendChild(box);
-  if(D.learn.length)root.appendChild(btn('קודם לומדים 📖','primary',function(){card=0;showLearn();}));
+  if(D.learn.length)root.appendChild(btn('🧑‍🏫 קודם שיעור עם המורה הפרטי','primary',function(){card=0;showLearn();}));
   var row=el('div','row');row.appendChild(btn(D.learn.length?'ישר למשחק':'מתחילים! 🚀',D.learn.length?'ghost':'primary',start));root.appendChild(row);
+  if(TIPS.length)root.appendChild(btn('👨‍👩‍👧 להורים: איך להסביר את החומר','hintb tipsb',showTips));
 }
+// The private tutor: Chachmon walks the child through the lesson, card by card.
+var TIPS=D.parentTips||[],TUTOR=['בואו נמשיך!','שימו לב, זה חשוב!','עכשיו תורכם לנסות','עוד צעד קטן','אתם לומדים מהר!'];
 function showLearn(){
   clear();
-  var c=D.learn[card],box=el('div','card'),h=el('div','hud'),top=el('div','top');
-  top.appendChild(el('span','tag','📖 לומדים · '+(card+1)+' מתוך '+D.learn.length));h.appendChild(top);root.appendChild(h);
+  var c=D.learn[card],box=el('div','card'),h=el('div','hud'),top=el('div','top'),last=card===D.learn.length-1,done=!c.check;
+  top.appendChild(el('span','tag','🧑‍🏫 מורה פרטי · '+(card+1)+' מתוך '+D.learn.length));h.appendChild(top);
+  var b=el('div','bar'),bi=el('i');bi.style.width=Math.round((card+1)/D.learn.length*100)+'%';b.appendChild(bi);h.appendChild(b);root.appendChild(h);
+  var owl=svg('owl',OWL);owl.appendChild(el('div','say',card===0?(D.tutorIntro||'שלום! אני חכמון, המורה הפרטי שלכם. בואו נלמד ביחד!'):last?'כמעט סיימנו את השיעור!':TUTOR[(card-1)%TUTOR.length]));root.appendChild(owl);
   if(c.emoji)box.appendChild(el('div','big',c.emoji));
   box.appendChild(el('h2',null,c.title));
   box.appendChild(el('p',null,c.text));
-  if(c.example){var ex=el('div','ex');ex.appendChild(el('b',null,'דוגמה'));ex.appendChild(el('span',null,c.example));box.appendChild(ex);}
-  box.appendChild(btn('🔊','speak',function(){say(c.say||c.title+'. '+c.text,c.sayLang);}));
+  if(c.example){var ex=el('div','ex');ex.appendChild(el('b',null,'ככה עושים את זה'));ex.appendChild(el('span',null,c.example));box.appendChild(ex);}
+  box.appendChild(btn('🔊','speak',function(){say(c.say||c.title+'. '+c.text+(c.example?'. '+c.example:''),c.sayLang);}));
   root.appendChild(box);
+  var nb=btn(last?'למשחק! 🚀':'הבא','primary',function(){if(!done)return;if(last)start();else{card++;showLearn();}});
+  if(c.check){
+    var k=c.check,cb=el('div','card tcheck'),msg=el('div','msg',''),ok=el('div','hint',''),opts=el('div','');ok.style.display='none';
+    cb.appendChild(el('div','label','✏️ נסו בעצמכם'));cb.appendChild(el('h2',null,k.q));
+    k.options.forEach(function(o,idx){
+      var ob=btn(o,'opt',function(){
+        if(done)return;
+        if(idx===k.answer){done=true;ob.className='opt ok';beep(true);msg.textContent='';ok.textContent='✅ '+(k.explain||'נכון מאוד!');ok.style.display='block';nb.disabled=false;nb.style.opacity='';}
+        else{ob.className='opt bad';ob.disabled=true;beep(false);msg.textContent='כמעט... נסו שוב, אפשר לקרוא שוב למעלה 💪';}
+      });
+      opts.appendChild(ob);
+    });
+    cb.appendChild(opts);cb.appendChild(msg);cb.appendChild(ok);root.appendChild(cb);
+    nb.disabled=true;nb.style.opacity='.5';
+  }
   var row=el('div','row');
   if(card>0)row.appendChild(btn('הקודם','ghost',function(){card--;showLearn();}));
-  var last=card===D.learn.length-1;
-  row.appendChild(btn(last?'למשחק! 🚀':'הבא','primary',function(){if(last)start();else{card++;showLearn();}}));
+  row.appendChild(nb);
   root.appendChild(row);
+}
+function showTips(){
+  clear();var box=el('div','card');
+  box.appendChild(el('div','big','👨‍👩‍👧'));
+  box.appendChild(el('h2',null,'להורים: איך להסביר את החומר'));
+  TIPS.forEach(function(t){box.appendChild(el('p','tip',t));});
+  root.appendChild(box);
+  root.appendChild(btn('חזרה','primary',showIntro));
 }
 function start(){list=Q.map(function(_,k){return k;});pos=0;isBonus=false;score=0;stars=0;streak=0;missed=[];if(ADV&&N>S)showStage();else showQ();}
 function showQ(){
@@ -288,7 +333,7 @@ function showEnd(){
   if(tp.length)box.appendChild(el('p','again','כדאי לתרגל שוב: '+tp.join(', ')));
   root.appendChild(box);
   root.appendChild(btn('לשחק שוב','go',start));
-  if(D.learn.length){var row=el('div','row');row.appendChild(btn('ללמוד שוב','ghost',function(){card=0;showLearn();}));root.appendChild(row);}
+  if(D.learn.length){var row=el('div','row');row.appendChild(btn('🧑‍🏫 שיעור חוזר עם המורה','ghost',function(){card=0;showLearn();}));root.appendChild(row);}
   // Every finished game tells the grown-ups nearby where it came from.
   var made=el('a','made','נוצר ב-');made.href='https://hatzilu.app';made.target='_blank';made.rel='noopener';
   made.appendChild(el('b',null,'hatzilu.app'));made.appendChild(document.createTextNode(' · הכינו משחק משלכם'));root.appendChild(made);

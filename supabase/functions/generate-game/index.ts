@@ -31,11 +31,13 @@ The content of the preview is a JSON array of 8 to 12 questions, each with its a
 3. The game. Build it only after the parent approves the preview; the app sends the message "מאשרים! צרו את המשחק." when they press the confirm button. The app has ready-made game templates that handle the screens, graphics, sounds and scoring, so you write only the content. Reply with the game and nothing else, in exactly this form:
 
 <game title="short Hebrew title" emoji="one emoji that fits the topic" subject="one of: language, math, english, reading, other" grade="grade in Hebrew letters, e.g. ג, or empty">
-{"learn": [...], "questions": [...]}
+{"tutorIntro": "...", "learn": [...], "parentTips": [...], "questions": [...]}
 </game>
 
 The content between the tags is one JSON object:
-- "learn": 3 to 5 short cards that teach or review the material in small steps a child can follow, before the quiz. Each card is {"emoji": one emoji, "title": a few words, "text": two or three short sentences, "example": one worked example}.
+- "learn": the lesson of the private tutor ("מורה פרטי"), Chachmon the owl, which the child can take before the quiz. It must really teach the material to a child who has not learned it yet, not only remind them of it. 4 to 7 cards in a teaching order: what the topic is and why it matters, how to do it step by step, worked examples from easy to harder, the mistake children usually make and how to avoid it, and a short summary. Each card is {"emoji": one emoji, "title": a few words, "text": two to four short sentences that explain, in the tutor's voice, "example": a worked example written step by step, with each step on its own line, "check" (optional): a very easy question about this card only, so the child tries what they just learned}. Put a "check" on two or three of the cards. A check is {"q": the question, "options": 2 or 3 options, "answer": the zero-based index of the correct option, "explain": one sentence on why}, and it must not repeat a quiz question.
+- "tutorIntro": one or two sentences the tutor opens the lesson with, telling the child what they are going to learn today.
+- "parentTips": 2 to 4 short sentences for the parent, addressed to the parent in the plural: how to explain this material at home in simple words, an everyday example to practice with, and the mistake to watch for.
 - "questions": the questions the parent approved, in order. Each is {"q": the question, "options": the answer options, "answer": the zero-based index of the correct option, "explain": one sentence a child can understand on why that answer is correct, "hint": a nudge toward the answer that does not give it away, "topic": the skill the question tests, "emoji": one optional emoji}.
 - "topic" is a short Hebrew name of two to four words, such as "כפל ב-7" or "שם תואר". Use exactly the same string for questions that test the same skill, and three to six topics for the whole quiz: the parent gets a report grouped by topic that shows where the child needs more practice.
 - "passage" (optional): for reading comprehension, the text the questions are about; the game shows it above every question.
@@ -43,10 +45,10 @@ The content between the tags is one JSON object:
 
 Rules for the content:
 - Base it on what the parent provided: the actual words, exercises and topics from their text and photos, at the child's grade level.
-- Make sure every answer marked as correct really is correct and that no other option is also correct, since a child will learn from it.
+- Make sure every answer marked as correct, in the quiz and in the tutor's checks, really is correct and that no other option is also correct, since a child will learn from it.
 - Everything is in Hebrew unless the subject itself is another language, in which case instructions and explanations stay in Hebrew and the practiced content is in that language.
 - Address the child in the plural or in a gender-neutral way, in a warm, playful tone that suits their age.
-- If the parent asks for a vowelized game ("משחק מנוקד", or asks for ניקוד), write every Hebrew word the child sees with full, correct niqqud: in the preview and in the game, including the questions, the options, the learning cards, the hints, the explanations and the passage. Keep the title without niqqud.
+- If the parent asks for a vowelized game ("משחק מנוקד", or asks for ניקוד), write every Hebrew word the child sees with full, correct niqqud: in the preview and in the game, including the questions, the options, the tutor's lesson and its checks, the hints, the explanations and the passage. Keep the title and the parent tips without niqqud.
 - Write math as plain text such as 3 + 2 = 5; the game takes care of its direction.
 - Plain text only: no HTML and no markdown inside the JSON strings.`;
 
@@ -110,6 +112,16 @@ const str = (v: unknown, max: number): string | undefined => {
   return t || undefined;
 };
 
+// A small practice question inside a tutor card. Dropped unless it has a valid answer.
+function parseCheck(c: unknown) {
+  const x = (c ?? {}) as Record<string, unknown>;
+  const q = str(x.q, 600);
+  const options = Array.isArray(x.options) ? x.options.map((o) => str(String(o ?? ""), 240)).filter((o): o is string => !!o).slice(0, 4) : [];
+  const answer = x.answer;
+  if (!q || options.length < 2 || !Number.isInteger(answer) || (answer as number) < 0 || (answer as number) >= options.length) return undefined;
+  return { q, options, answer: answer as number, explain: str(x.explain, 600) };
+}
+
 // The game's content, checked and trimmed. Returns null when it is not a playable game.
 // The limits leave room for niqqud, which about doubles the length of Hebrew text.
 function parseGame(text: string, options: unknown) {
@@ -127,7 +139,11 @@ function parseGame(text: string, options: unknown) {
   const learn = (Array.isArray(raw.learn) ? raw.learn : [])
     .filter((c) => str(c?.title, 160) && str(c?.text, 1200))
     .slice(0, 8)
-    .map((c) => ({ emoji: str(c.emoji, 8), title: str(c.title, 160)!, text: str(c.text, 1200)!, example: str(c.example, 600), ...say(c) }));
+    .map((c) => ({ emoji: str(c.emoji, 8), title: str(c.title, 160)!, text: str(c.text, 1200)!, example: str(c.example, 1200), check: parseCheck(c.check), ...say(c) }));
+  const parentTips = (Array.isArray(raw.parentTips) ? raw.parentTips : [])
+    .map((t) => str(t, 400))
+    .filter((t): t is string => !!t)
+    .slice(0, 5);
   const questions = (Array.isArray(raw.questions) ? raw.questions : [])
     .map((q) => {
       const opts = Array.isArray(q?.options) ? q.options.map((o: unknown) => str(String(o ?? ""), 240)).filter(Boolean).slice(0, 6) : [];
@@ -157,7 +173,9 @@ function parseGame(text: string, options: unknown) {
     theme: THEMES.includes(String(o.theme)) ? String(o.theme) : THEMES[0],
     lang: /^[a-z]{2}-[A-Z]{2}$/.test(String(raw.lang)) ? String(raw.lang) : undefined,
     passage: str(raw.passage, 6000),
+    tutorIntro: str(raw.tutorIntro, 600),
     learn,
+    parentTips: parentTips.length ? parentTips : undefined,
     questions,
   };
   return {
