@@ -1,7 +1,7 @@
 import { ImageSourcePropType } from 'react-native';
 
 import { GAME_THEMES, Test } from '../lib/types';
-import { colors } from './ui';
+import { colors } from './colors';
 
 /** How each game world looks around the app: its picture, its soft tile colour, and how a game in it is called. */
 const WORLDS: Record<string, { art: ImageSourcePropType; tint: string; where: string }> = {

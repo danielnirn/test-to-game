@@ -279,7 +279,13 @@ export default function Create() {
                   </Pressable>
                 ))}
               </View>
-              <Text style={[styles.gradeLabel, rtl]}>כיתה</Text>
+              <View style={styles.gradeHead}>
+                <Text style={[styles.gradeLabel, rtl]}>כיתה</Text>
+                <View style={styles.vowels}>
+                  <Text style={[styles.vowelLabel, rtl]}>עם ניקוד</Text>
+                  <Switch accessibilityLabel="משחק מנוקד" trackColor={{ true: colors.blue, false: '#D7D1C8' }} {...WHITE_THUMB} value={vowels} onValueChange={setVowels} />
+                </View>
+              </View>
               <View style={styles.grades}>
                 {LETTERS.map((g) => (
                   <Pressable
@@ -292,10 +298,6 @@ export default function Create() {
                     <Text style={[styles.gradeText, grade === g && { color: colors.card, fontFamily: font.bold }]}>{g}׳</Text>
                   </Pressable>
                 ))}
-              </View>
-              <View style={styles.vowelRow}>
-                <Text style={[styles.gradeLabel, rtl]}>ניקוד</Text>
-                <Switch accessibilityLabel="משחק מנוקד" trackColor={{ true: colors.blue, false: '#D7D1C8' }} {...WHITE_THUMB} value={vowels} onValueChange={setVowels} />
               </View>
             </View>
           )}
@@ -585,16 +587,19 @@ const styles = StyleSheet.create({
   low: { alignSelf: 'center' },
   lowText: { fontSize: 14, fontFamily: font.medium, color: colors.muted },
   lowLink: { fontFamily: font.bold, color: colors.blue, textDecorationLine: 'underline' },
-  messages: { paddingHorizontal: 18, paddingTop: 4, paddingBottom: 18, gap: 16, ...WIDE },
-  examples: { gap: 12 },
+  messages: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 4, paddingBottom: 18, gap: 16, ...WIDE },
+  // The writing box takes the spare height, so a tall phone has no empty band above the button.
+  examples: { flexGrow: 1, gap: 12 },
   prompt: { fontSize: 33, lineHeight: 42, letterSpacing: -0.7, fontFamily: font.black, color: colors.text, textAlign: 'center' },
-  paper: { backgroundColor: colors.card, borderWidth: 1.5, borderColor: '#D5CFC6', borderRadius: 15, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 },
+  paper: { flexGrow: 1, maxHeight: 220, backgroundColor: colors.card, borderWidth: 1.5, borderColor: '#D5CFC6', borderRadius: 15, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 },
   clip: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  topic: { minHeight: 56, textAlignVertical: 'top', fontFamily: font.regular, fontSize: 17, color: colors.text },
+  topic: { flexGrow: 1, minHeight: 56, textAlignVertical: 'top', fontFamily: font.regular, fontSize: 17, color: colors.text },
   photoRow: { flexDirection: 'row-reverse', justifyContent: 'space-between' },
   photo: { flexDirection: 'row-reverse', gap: 8, alignItems: 'center', minHeight: 44 },
   photoText: { fontFamily: font.bold, fontSize: 16, color: colors.blue },
-  vowelRow: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
+  gradeHead: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, marginBottom: -6 },
+  vowels: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
+  vowelLabel: { fontFamily: font.medium, fontSize: 15, color: colors.text },
   exampleRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   example: { borderRadius: 24, minHeight: 40, justifyContent: 'center', backgroundColor: colors.blueSoft, paddingHorizontal: 12 },
   exampleText: { fontFamily: font.bold, fontSize: 14, color: colors.text },

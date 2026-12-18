@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { type ComponentRef, useRef, useState } from 'react';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, colors, font, Hero, LinkButton, rtl } from '../components/ui';
@@ -15,6 +15,14 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isNew, setIsNew] = useState(false);
+
+  /** The keyboard takes half the screen, so while typing the form moves up to the top of what is left. */
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const sheetY = useRef(0);
+  const formY = useRef(0);
+  const [typing, setTyping] = useState(false);
+  const showForm = () => scroll.current?.scrollTo({ y: Math.max(0, sheetY.current + formY.current - top - 8), animated: true });
+  const typingProps = { onFocus: () => setTyping(true), onBlur: () => setTyping(false) };
 
   /** Which email we just sent: the sign-up confirmation, or the link for choosing a new password. */
   const [sent, setSent] = useState<string | null>(null);
@@ -41,8 +49,10 @@ export default function Login() {
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: 26 + bottom }} bounces={false} keyboardShouldPersistTaps="handled">
-      <StatusBar style="light" />
+    <KeyboardAvoidingView style={styles.screen} behavior="padding">
+    {/* The list gets shorter when the keyboard opens, on every platform, so that is when the form moves. */}
+    <ScrollView ref={scroll} style={styles.screen} onLayout={() => typing && showForm()} contentContainerStyle={{ paddingBottom: 26 + bottom }} bounces={false} keyboardShouldPersistTaps="handled">
+      <StatusBar style={typing ? 'dark' : 'light'} />
       <View style={[styles.hero, { paddingTop: 26 + top }]}>
         <View style={styles.wide}>
           <Text style={styles.tagline}>משחקי לימוד בעברית</Text>
@@ -53,7 +63,7 @@ export default function Login() {
         </View>
       </View>
 
-      <View style={[styles.wide, styles.sheet]}>
+      <View style={[styles.wide, styles.sheet]} onLayout={(e) => { sheetY.current = e.nativeEvent.layout.y; }}>
         <Text style={styles.hello}>מדף עבודה למשחק</Text>
         <Text style={styles.pitch}>מצלמים דף או כותבים נושא, וחכמון מכין משחק תרגול עם דוח תוצאות להורים.</Text>
         <Button
@@ -68,9 +78,10 @@ export default function Login() {
           <Text style={styles.note}>מצב דמו: השרת עדיין לא מוגדר, ולכן הנתונים נשמרים במכשיר בלבד ויצירת משחקון מחזירה משחקון לדוגמה.</Text>
         ) : (
           <>
-            <Text style={styles.or}>או עם מייל וסיסמה</Text>
+            <Text style={styles.or} onLayout={(e) => { formY.current = e.nativeEvent.layout.y; }}>או עם מייל וסיסמה</Text>
             <TextInput
               style={[styles.input, rtl]}
+              {...typingProps}
               value={email}
               onChangeText={setEmail}
               placeholder="מייל"
@@ -81,6 +92,7 @@ export default function Login() {
             />
             <TextInput
               style={[styles.input, rtl]}
+              {...typingProps}
               value={password}
               onChangeText={setPassword}
               placeholder={isNew ? 'סיסמה חדשה (לפחות 6 תווים)' : 'סיסמה'}
@@ -106,6 +118,7 @@ export default function Login() {
         {error && <Text style={styles.error}>{error}</Text>}
       </View>
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
