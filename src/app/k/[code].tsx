@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GamePlayer } from '../../components/GamePlayer';
 import { Button, colors, font, Hero, rtl } from '../../components/ui';
-import { journey, worldSurface } from '../../components/worlds';
+import { gameSky, journey, worldSurface } from '../../components/worlds';
 import { ltrMath } from '../../lib/bidi';
 import { Answer } from '../../lib/report';
 import { Score } from '../../lib/scores';
@@ -49,9 +49,10 @@ export default function KidPlay() {
   const where = test ? journey(test) : '';
 
   if (playing && test?.html) {
+    const sky = gameSky(test);
     return (
-      <SafeAreaView style={[styles.game, { backgroundColor: look.bg }]} edges={['top']}>
-        <StatusBar style={look.dark ? 'light' : 'dark'} />
+      <SafeAreaView style={[styles.game, { backgroundColor: sky.bg }]} edges={['top']}>
+        <StatusBar style={sky.dark ? 'light' : 'dark'} />
         <GamePlayer html={test.html} playerName={name} onScore={onScore} />
       </SafeAreaView>
     );

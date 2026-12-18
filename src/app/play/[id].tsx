@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GamePlayer } from '../../components/GamePlayer';
 import { colors, font, IconButton, rtl } from '../../components/ui';
-import { journey, worldSurface } from '../../components/worlds';
+import { gameSky, journey } from '../../components/worlds';
 import { useAuth } from '../../lib/auth';
 import { ltrMath } from '../../lib/bidi';
 import { Answer } from '../../lib/report';
@@ -38,8 +38,7 @@ export default function Play() {
     [id, test, user],
   );
 
-  // The bar above the game wears the game's own colour.
-  const look = worldSurface(test);
+  const look = gameSky(test);
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: look.bg }]} edges={['top']}>
       <StatusBar style={look.dark ? 'light' : 'dark'} />

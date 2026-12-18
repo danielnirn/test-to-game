@@ -1,5 +1,6 @@
 import { ImageSourcePropType } from 'react-native';
 
+import { gameWorld, WORLD_SKY } from '../lib/gameTemplate';
 import { GAME_THEMES, Test } from '../lib/types';
 import { colors } from './colors';
 
@@ -37,7 +38,13 @@ export function journey(test: Look): string {
   return where ? `${test.style === 'quiz' ? 'משחק' : 'מסע'} ${where}` : '';
 }
 
-/** The colours around a game: night sky for space, the world's soft colour for the others. */
+/** The top of the running game's sky, so the bar above it continues the game. Paper for old games with a page of their own. */
+export function gameSky(test?: Pick<Test, 'theme' | 'html'> | null): { bg: string; ink: string; dark: boolean } {
+  if (!test?.html?.includes(',SKY=[')) return { bg: colors.bgTop, ink: colors.text, dark: false };
+  return { bg: WORLD_SKY[gameWorld(test.theme)][0], ink: '#FFFFFF', dark: true };
+}
+
+/** The colours of the child's name screen: night sky for space, the world's soft colour for the others. */
 export function worldSurface(test?: Look | null): { bg: string; ink: string; soft: string; dark: boolean } {
   if (test?.theme === 'space') return { bg: '#171044', ink: '#FFFFFF', soft: '#E5DFFF', dark: true };
   const known = !!test?.theme && test.theme in WORLDS;

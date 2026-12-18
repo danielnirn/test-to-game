@@ -23,6 +23,20 @@ describe('game template', () => {
     }
   });
 
+  it('draws the game in its own world, and in the surprise world when it names none', () => {
+    const world = (theme?: string) => buildGameHtml({ ...content, theme }).match(/var W="(\w+)"/)![1];
+    expect(world('sea')).toBe('sea');
+    expect(world(undefined)).toBe('surprise');
+    expect(world('constructor')).toBe('surprise');
+  });
+
+  it('carries only the drawings the game shows', () => {
+    const art = (theme: string, style: string) => Object.keys(JSON.parse(buildGameHtml({ ...content, theme, style }).match(/var ART=(\{.*?\});var W=/)![1]));
+    expect(art('sea', 'quiz').sort()).toEqual(['sea', 'wave', 'win', 'write']);
+    expect(art('sea', 'adventure')).not.toContain('earth');
+    expect(art('space', 'adventure')).toEqual(expect.arrayContaining(['cover', 'ground', 'earth', 'moon', 'mars', 'saturn', 'space']));
+  });
+
   it('links back to the site at the end of every game', () => {
     expect(scriptOf(buildGameHtml(content))).toContain("made.href='https://hatzilu.app'");
   });
