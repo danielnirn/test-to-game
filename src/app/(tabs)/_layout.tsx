@@ -1,9 +1,10 @@
 import { Tabs } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, font, Icon, IconName } from '../../components/ui';
 import { Welcome } from '../../components/Welcome';
+import { useKeyboardOpen } from '../../lib/useKeyboardOpen';
 
 // A short line at the top of the bar marks the open tab.
 const icon = (name: IconName) =>
@@ -24,6 +25,8 @@ const styles = StyleSheet.create({
 export default function TabsLayout() {
   // Room for the phone's home indicator, so the labels are never cut.
   const { bottom } = useSafeAreaInsets();
+  // In the app the keyboard covers the bar. In a browser the bar would sit on top of it and take the room.
+  const covered = useKeyboardOpen() && Platform.OS === 'web';
   return (
     <>
     <Welcome />
@@ -33,7 +36,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.blue,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: { fontSize: 12, fontFamily: font.bold },
-        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border, height: 76 + bottom, paddingTop: 8, paddingBottom: 8 + bottom },
+        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border, height: 76 + bottom, paddingTop: 8, paddingBottom: 8 + bottom, ...(covered && { display: 'none' }) },
       }}>
       <Tabs.Screen name="library" options={{ title: 'מאגר מוכן', tabBarIcon: icon('library') }} />
       <Tabs.Screen name="index" options={{ title: 'משחק חדש', tabBarIcon: icon('plus') }} />

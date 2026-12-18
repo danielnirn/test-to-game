@@ -20,6 +20,7 @@ import {
 import { FeedbackGift, useFirstFeedback } from '../../components/FeedbackForm';
 import { Background, Button, cardStyle, colors, edge, font, GameFeature, Hero, Icon, IconButton, LinkButton, Mascot, Pose, rtl, ScreenHeader, pressedStyle, WHITE_THUMB } from '../../components/ui';
 import { worldArt, worldName, worldTint } from '../../components/worlds';
+import { useKeyboardOpen } from '../../lib/useKeyboardOpen';
 import { ltrMath } from '../../lib/bidi';
 import { findSimilar } from '../../lib/similar';
 import { firstRequest } from '../../lib/request';
@@ -57,6 +58,8 @@ function previewAsText(reply: string | undefined, preview: GamePreview): string 
 export default function Create() {
   const router = useRouter();
   const scroll = useRef<ScrollViewInstance>(null);
+  /** While typing, only the writing box and the grade stay, so both fit above the keyboard. */
+  const typing = useKeyboardOpen();
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const [text, setText] = useState('');
   const [attached, setAttached] = useState<ChatImage[]>([]);
@@ -218,7 +221,7 @@ export default function Create() {
           </Pressable>
         )}
       </ScreenHeader>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={60}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {bubbles.length > 0 && (
           <View style={styles.topBar}>
             {ready ? (
@@ -238,10 +241,12 @@ export default function Create() {
           ref={scroll}
           style={{ flex: 1 }}
           contentContainerStyle={styles.messages}
+          // The keyboard shortens the chat: keep its last message, usually a question, in view.
+          onLayout={() => { if (typing && bubbles.length && !ready) scroll.current?.scrollToEnd({ animated: true }); }}
           keyboardShouldPersistTaps="handled" onContentSizeChange={() => { if (bubbles.length && !ready) scroll.current?.scrollToEnd({ animated: true }); }}>
           {bubbles.length === 0 && !outOfQuota && (
             <View style={styles.examples}>
-            {remaining !== null && remaining > 0 && remaining <= 2 && (
+            {!typing && remaining !== null && remaining > 0 && remaining <= 2 && (
               <Pressable accessibilityRole="button" onPress={() => router.push('/shop')} style={({ pressed }) => [styles.low, pressed && pressedStyle]}>
                 <Text style={[styles.lowText, rtl]}>
                   {remaining === 1 ? 'נשאר לכם משחק אחד' : `נשארו לכם ${remaining} משחקים`} · <Text style={styles.lowLink}>לקבלת עוד</Text>
@@ -249,8 +254,8 @@ export default function Create() {
               </Pressable>
             )}
 
-              <Hero image="writing" size={150} />
-              <Text style={styles.prompt}>מה נתרגל היום?</Text>
+              {!typing && <Hero image="writing" size={150} />}
+              {!typing && <Text style={styles.prompt}>מה נתרגל היום?</Text>}
               <View style={styles.paper}>
                 <TextInput style={[styles.topic, rtl, NO_OUTLINE]} value={text} onChangeText={setText}
                   accessibilityLabel="נושא המשחק" placeholder="למשל, חיבור וחיסור עד 20" placeholderTextColor={colors.muted} multiline editable={!busy} />
@@ -266,8 +271,8 @@ export default function Create() {
                   )}
                 </View>
               </View>
-              <Text style={[styles.gradeLabel, rtl]}>רעיונות</Text>
-              <View style={styles.exampleRow}>
+              {!typing && <Text style={[styles.gradeLabel, rtl]}>רעיונות</Text>}
+              {!typing && <View style={styles.exampleRow}>
                 {EXAMPLES.map((ex) => (
                   <Pressable
                     key={ex}
@@ -278,7 +283,7 @@ export default function Create() {
                     <Text style={styles.exampleText}>{ex}</Text>
                   </Pressable>
                 ))}
-              </View>
+              </View>}
               <View style={styles.gradeHead}>
                 <Text style={[styles.gradeLabel, rtl]}>כיתה</Text>
                 <View style={styles.vowels}>
