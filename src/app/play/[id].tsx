@@ -1,10 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GamePlayer } from '../../components/GamePlayer';
 import { colors, font, IconButton, rtl } from '../../components/ui';
+import { journey, worldSurface } from '../../components/worlds';
 import { useAuth } from '../../lib/auth';
 import { ltrMath } from '../../lib/bidi';
 import { Answer } from '../../lib/report';
@@ -36,13 +38,16 @@ export default function Play() {
     [id, test, user],
   );
 
+  // The bar above the game wears the game's own colour.
+  const look = worldSurface(test);
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
+    <SafeAreaView style={[styles.screen, { backgroundColor: look.bg }]} edges={['top']}>
+      <StatusBar style={look.dark ? 'light' : 'dark'} />
       <View style={styles.header}>
-        <Text style={[styles.title, rtl]} numberOfLines={1}>
-          {ltrMath(test?.title ?? '')}
+        <Text style={[styles.title, rtl, { color: look.ink }]} numberOfLines={1}>
+          {test ? journey(test) || ltrMath(test.title) : ''}
         </Text>
-        <IconButton icon="close" label="סגירה" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <IconButton dark={look.dark} icon="close" label="סגירה" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       </View>
       {test?.html ? (
         <GamePlayer html={test.html} onScore={onScore} />
@@ -56,9 +61,9 @@ export default function Play() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bgTop },
+  screen: { flex: 1 },
   header: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 8 },
-  title: { flex: 1, fontSize: 18, fontFamily: font.bold, color: colors.text },
+  title: { flex: 1, fontSize: 16, fontFamily: font.bold },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   failed: { fontSize: 16, fontFamily: font.regular, color: colors.muted },
 });

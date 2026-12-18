@@ -1,20 +1,20 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, ScrollViewInstance, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, ScrollViewInstance, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
-import { FeedbackForm, FeedbackGift, FeedbackSheet } from '../../components/FeedbackForm';
-import { APP_NAME, Background, Button, cardStyle, colors, font, Icon, IconName, Mascot, rtl, ScreenHeader, SearchBox, TestCard, pressedStyle } from '../../components/ui';
+import { FeedbackGift, FeedbackSheet } from '../../components/FeedbackForm';
+import { APP_NAME, Background, Button, cardStyle, colors, font, GameArt, Icon, IconName, LinkButton, rtl, ScoreBadge, ScreenHeader, SearchBox, Sheet, TestCard, pressedStyle, WHITE_THUMB } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { getFeedbackPrompt, setFeedbackPrompt, shouldAskFeedback } from '../../lib/feedback';
 import { ltrMath } from '../../lib/bidi';
 import { INSTALL_TEXT, installSteps, InstallSteps } from '../../lib/install';
-import { kidLink } from '../../lib/kidLink';
 import { getScores, Score, Scores, withReported } from '../../lib/scores';
 import { searchTests } from '../../lib/search';
+import { sendToKid } from '../../lib/sendToKid';
 import { shareOffline } from '../../lib/shareOffline';
 import { loadTest, store } from '../../lib/store';
-import { SUBJECT_LABELS, Test } from '../../lib/types';
+import { gameMeta, Test } from '../../lib/types';
 
 /** Set once the parent closes the home-screen tip. */
 const INSTALL_KEY = 'ttg.installTip';
@@ -63,6 +63,7 @@ export default function Mine() {
   const full = (t: Test) => !compact || t.id === openId || t.id === newId;
   /** A game just created opens the list, so the parent sees it. */
   const closed = collapsed && !newId;
+  const count = mine.length + shared.length;
   /** The game whose ⋮ menu is open, and whether its delete was pressed once already. */
   const [menuId, setMenuId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -125,12 +126,6 @@ export default function Mine() {
     }).catch(() => setMessage(`קוד השיתוף: ${test.shareCode}`));
   }
 
-  /** A link the child opens in a browser to play; the results come back to the parent's report. */
-  function sendToKid(test: Test) {
-    const link = kidLink(test.shareCode);
-    Share.share({ message: `משחק בשבילך: "${test.title}" 🎮\n${link}` }).catch(() => setMessage(`הקישור לילד: ${link}`));
-  }
-
   /** Sends the game itself as an HTML file that plays offline, with no app needed. */
   async function sendFile(test: Test) {
     const full = await loadTest(test.id);
@@ -140,24 +135,17 @@ export default function Mine() {
 
   return (
     <Background>
-      <ScreenHeader title="המשחקים שלי" />
+      <ScreenHeader title="המשחקים שלי">
+        {count > 0 && !closed && <LinkButton title={compact ? 'תצוגה מלאה' : 'רשימה'} icon={compact ? 'library' : 'list'} onPress={toggleCompact} />}
+      </ScreenHeader>
       <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={styles.content}>
-        {askFeedback && (
-          <View style={[cardStyle, styles.feedbackCard]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="סגירה" hitSlop={8} onPress={dismissFeedback} style={({ pressed }) => [styles.feedbackClose, pressed && pressedStyle]}>
-              <Icon name="close" size={18} color={colors.muted} />
-            </Pressable>
-            <View style={styles.feedbackHead}>
-              <Mascot size={56} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[styles.feedbackTitle, rtl]}>איך היה המשחק? נשמח לשמוע</Text>
-                <Text style={[styles.giftLine, rtl]}>על חוות הדעת הראשונה מקבלים 2 משחקים במתנה</Text>
-              </View>
-            </View>
-            <FeedbackForm onDone={() => setAskFeedback(false)} />
-          </View>
+        {message && (
+          <Text selectable style={[styles.message, rtl]}>
+            {message}
+          </Text>
         )}
-        {!askFeedback && <FeedbackGift />}
+        {/* Right after a first play the question comes before the games; otherwise it waits below them. */}
+        {askFeedback && <FeedbackGift look="card" onDismiss={dismissFeedback} onSent={() => setAskFeedback(false)} />}
         {install && !askFeedback && (
           <View style={[cardStyle, styles.feedbackCard]}>
             <Pressable accessibilityRole="button" accessibilityLabel="סגירה" hitSlop={8} onPress={closeInstall} style={({ pressed }) => [styles.feedbackClose, pressed && pressedStyle]}>
@@ -175,35 +163,26 @@ export default function Mine() {
             <Text style={styles.empty}>עדיין לא יצרתם משחקים. לחצו על &quot;משחק חדש&quot; למטה כדי ליצור את הראשון.</Text>
           </View>
         )}
-        {mine.length + shared.length > 0 && (
-          <View style={styles.listHead}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: !closed }}
-              accessibilityLabel={closed ? 'פתיחת רשימת המשחקים' : 'סגירת רשימת המשחקים'}
-              hitSlop={6}
-              onPress={toggleCollapsed}
-              style={({ pressed }) => [styles.collapse, pressed && pressedStyle]}>
-              <View style={{ transform: [{ rotate: closed ? '0deg' : '90deg' }] }}>
-                <Icon name="back" size={16} color={colors.text} />
-              </View>
-              <Text style={[styles.section, rtl, { marginTop: 0, marginBottom: 0 }]}>משחקים ({mine.length + shared.length})</Text>
-            </Pressable>
-            {!closed && (
-              <Pressable accessibilityRole="button" hitSlop={6} onPress={toggleCompact} style={({ pressed }) => [styles.viewToggle, pressed && pressedStyle]}>
-                <Icon name={compact ? 'library' : 'list'} size={18} color={colors.blue} />
-                <Text style={styles.reportText}>{compact ? 'תצוגה מלאה' : 'רשימה מקוצרת'}</Text>
-              </Pressable>
-            )}
-          </View>
-        )}
-        {!closed && (
-          <>
-        {mine.length + shared.length >= SEARCH_FROM && (
-          <View style={{ marginBottom: 14 }}>
+        {count >= SEARCH_FROM && !closed && (
+          <View style={{ marginBottom: 8 }}>
             <SearchBox value={query} onChange={setQuery} />
           </View>
         )}
+        {count > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: !closed }}
+            accessibilityLabel={closed ? 'פתיחת רשימת המשחקים' : 'סגירת רשימת המשחקים'}
+            onPress={toggleCollapsed}
+            style={({ pressed }) => [styles.collapse, pressed && pressedStyle]}>
+            <Text style={[styles.small, rtl]}>{count === 1 ? 'משחק אחד' : `${count} משחקים`}</Text>
+            <View style={{ transform: [{ rotate: closed ? '0deg' : '90deg' }] }}>
+              <Icon name="back" size={14} color={colors.muted} />
+            </View>
+          </Pressable>
+        )}
+        {!closed && (
+          <>
         {!!query.trim() && shownMine.length + shownShared.length === 0 && <Text style={[styles.small, rtl, { marginBottom: 14 }]}>לא נמצאו משחקים שמתאימים לחיפוש.</Text>}
         {shownMine.map((t) =>
           !full(t) ? (
@@ -211,18 +190,14 @@ export default function Mine() {
           ) : (
           // The tab keeps where it was scrolled to; bring a game just created into view.
           <View key={t.id} onLayout={t.id === newId ? (e) => scroll.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 16), animated: true }) : undefined}>
-            <TestCard test={t} score={scores[t.id]} isNew={t.id === newId} onPlay={() => router.push(`/play/${t.id}`)}>
+            <TestCard test={t} score={scores[t.id]} isNew={t.id === newId} onReport={() => router.push(`/report/${t.id}`)} onPlay={() => router.push(`/play/${t.id}`)}>
               <View style={styles.actions}>
-                <Button title="שליחה לילד" variant="create" style={styles.action} onPress={() => sendToKid(t)} />
+                <Button title="שליחה לילד" icon="share" variant="create" style={styles.action} onPress={() => run(() => sendToKid(t), 'השליחה נכשלה')} />
                 <Button title="לשחק כאן" variant="soft" style={styles.action} onPress={() => router.push(`/play/${t.id}`)} />
                 <Pressable accessibilityRole="button" accessibilityLabel="עוד פעולות" onPress={() => setMenuId(t.id)} style={({ pressed }) => [styles.more, pressed && pressedStyle]}>
                   <Icon name="dots" size={20} />
                 </Pressable>
               </View>
-              <Pressable accessibilityRole="button" onPress={() => router.push(`/report/${t.id}`)} style={({ pressed }) => [styles.reportLink, pressed && pressedStyle]}>
-                <Icon name="chart" size={18} color={colors.blue} />
-                <Text style={styles.reportText}>צפייה בדוח תוצאות</Text>
-              </Pressable>
             </TestCard>
           </View>
           ),
@@ -238,6 +213,8 @@ export default function Mine() {
         )}
           </>
         )}
+
+        {!askFeedback && <FeedbackGift look="card" />}
 
         <View style={[cardStyle, styles.codeCard]}>
           <Text style={[styles.codeTitle, rtl]}>קיבלתם קוד שיתוף מהורה אחר?</Text>
@@ -262,67 +239,62 @@ export default function Mine() {
               autoCorrect={false}
             />
           </View>
-          {message && <Text style={[styles.message, rtl]}>{message}</Text>}
+          {message && <Text style={[styles.message, rtl, { marginBottom: 0 }]}>{message}</Text>}
         </View>
 
         <View style={styles.userRow}>
           <Text style={[styles.small, rtl, { flex: 1 }]}>{user?.name}</Text>
           <Button title="התנתקות" variant="soft" onPress={signOut} />
         </View>
-        <Pressable accessibilityRole="button" onPress={() => setFeedbackOpen(true)} style={({ pressed }) => [styles.feedbackLink, pressed && pressedStyle]}>
-          <Text style={styles.reportText}>חוות דעת על האפליקציה</Text>
-        </Pressable>
+        <LinkButton title="חוות דעת על האפליקציה" onPress={() => setFeedbackOpen(true)} />
       </ScrollView>
 
       <FeedbackSheet visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
 
-      <Modal visible={!!menuTest} transparent animationType="fade" onRequestClose={closeMenu}>
-        <Pressable style={styles.sheetBackdrop} onPress={closeMenu}>
-          {menuTest && (
-            <Pressable style={styles.sheet} onPress={() => {}}>
-              <Text style={[styles.sheetTitle, rtl]} numberOfLines={1}>
-                {ltrMath(menuTest.title)}
-              </Text>
-              <MenuItem
-                icon="share"
-                label={`שיתוף קוד להורה אחר (${menuTest.shareCode})`}
-                onPress={() => {
-                  closeMenu();
-                  share(menuTest);
-                }}
+      <Sheet visible={!!menuTest} title={ltrMath(menuTest?.title ?? '')} onClose={closeMenu}>
+        {menuTest && (
+          <>
+            <MenuItem
+              icon="share"
+              label={`שיתוף קוד עם הורה אחר · ${menuTest.shareCode}`}
+              onPress={() => {
+                closeMenu();
+                share(menuTest);
+              }}
+            />
+            <MenuItem
+              icon="file"
+              label="שליחת קובץ"
+              onPress={() => {
+                closeMenu();
+                run(() => sendFile(menuTest), 'שליחת הקובץ נכשלה');
+              }}
+            />
+            <View style={styles.menuItem}>
+              <Icon name="globe" size={22} />
+              <Text style={[styles.menuText, rtl, { flex: 1 }]}>פרסום במאגר הכללי</Text>
+              <Switch
+                accessibilityLabel="פרסום במאגר הכללי"
+                trackColor={{ true: colors.blue, false: '#D7D1C8' }}
+                {...WHITE_THUMB}
+                value={menuTest.isPublic}
+                onValueChange={(v) => run(() => store.setPublic(menuTest.id, v), 'העדכון נכשל')}
               />
-              <MenuItem
-                icon="file"
-                label="שליחת קובץ"
-                onPress={() => {
-                  closeMenu();
-                  run(() => sendFile(menuTest), 'שליחת הקובץ נכשלה');
-                }}
-              />
-              <View style={styles.menuItem}>
-                <Icon name="globe" size={22} color={colors.blue} />
-                <Text style={[styles.menuText, rtl, { flex: 1 }]}>פרסום במאגר הכללי</Text>
-                <Switch
-                  trackColor={{ true: colors.green, false: colors.border }}
-                  value={menuTest.isPublic}
-                  onValueChange={(v) => run(() => store.setPublic(menuTest.id, v), 'העדכון נכשל')}
-                />
-              </View>
-              <MenuItem
-                danger
-                icon="trash"
-                label={confirmDelete ? 'ללחוץ שוב למחיקה סופית' : 'מחיקת משחק'}
-                onPress={() => {
-                  if (!confirmDelete) return setConfirmDelete(true);
-                  closeMenu();
-                  run(() => store.deleteTest(menuTest.id), 'המחיקה נכשלה');
-                }}
-              />
-              <Button title="סגירה" variant="soft" big style={{ marginTop: 8 }} onPress={closeMenu} />
-            </Pressable>
-          )}
-        </Pressable>
-      </Modal>
+            </View>
+            <MenuItem
+              danger
+              icon="trash"
+              label={confirmDelete ? 'ללחוץ שוב למחיקה סופית' : 'מחיקת המשחק'}
+              onPress={() => {
+                if (!confirmDelete) return setConfirmDelete(true);
+                closeMenu();
+                run(() => store.deleteTest(menuTest.id), 'המחיקה נכשלה');
+              }}
+            />
+            <Button title="סגירה" variant="soft" big onPress={closeMenu} />
+          </>
+        )}
+      </Sheet>
     </Background>
   );
 }
@@ -341,20 +313,19 @@ async function askOnce(games: Test[], sc: Scores): Promise<boolean> {
 
 /** One line for a game in the short list; tapping it shows the full card. */
 function CompactRow({ test, score, onPress }: { test: Test; score?: Score; onPress: () => void }) {
-  const meta = [SUBJECT_LABELS[test.subject] ?? SUBJECT_LABELS.other, test.grade ? `כיתה ${test.grade}` : '', score ? `ציון ${score.score}/${score.total}` : '']
-    .filter(Boolean)
-    .join(' · ');
   return (
-    <Pressable accessibilityRole="button" accessibilityHint="פתיחת המשחק" onPress={onPress} style={({ pressed }) => [cardStyle, styles.compactRow, pressed && pressedStyle]}>
-      <View style={{ flex: 1, gap: 2 }}>
+    <Pressable accessibilityRole="button" accessibilityHint="פתיחת המשחק" onPress={onPress} style={({ pressed }) => [styles.compactRow, pressed && pressedStyle]}>
+      <GameArt test={test} size={46} />
+      <View style={{ flex: 1 }}>
         <Text style={[styles.compactTitle, rtl]} numberOfLines={1}>
           {ltrMath(test.title)}
         </Text>
         <Text style={[styles.small, rtl]} numberOfLines={1}>
-          {meta}
+          {gameMeta(test)}
         </Text>
       </View>
-      <Icon name="back" size={16} color={colors.muted} />
+      {score && <ScoreBadge score={score} short />}
+      <Icon name="back" size={14} />
     </Pressable>
   );
 }
@@ -362,44 +333,35 @@ function CompactRow({ test, score, onPress }: { test: Test; score?: Score; onPre
 function MenuItem({ label, icon, onPress, danger }: { label: string; icon: IconName; onPress: () => void; danger?: boolean }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.menuItem, pressed && pressedStyle]}>
-      <Icon name={icon} size={22} color={danger ? colors.danger : colors.blue} />
+      <Icon name={icon} size={22} color={danger ? colors.danger : colors.text} />
       <Text style={[styles.menuText, rtl, { flex: 1 }, danger && { color: colors.danger }]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, paddingTop: 4, paddingBottom: 32, width: '100%', maxWidth: 600, alignSelf: 'center' },
+  content: { paddingHorizontal: 18, paddingTop: 4, paddingBottom: 32, width: '100%', maxWidth: 600, alignSelf: 'center' },
   emptyCard: { padding: 18, marginBottom: 16 },
   empty: { color: colors.muted, fontSize: 15, fontFamily: font.regular, textAlign: 'center', lineHeight: 22 },
   section: { fontSize: 18, fontFamily: font.bold, color: colors.text, marginTop: 6, marginBottom: 10 },
   actions: { flexDirection: 'row-reverse', gap: 8 },
   action: { flex: 1 },
-  more: { width: 46, height: 46, borderRadius: 14, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  reportLink: { flexDirection: 'row-reverse', gap: 6, paddingTop: 10, borderTopWidth: 1, borderColor: colors.bgTop, alignItems: 'center', justifyContent: 'center' },
-  reportText: { fontSize: 15, fontFamily: font.bold, color: colors.blue },
-  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(31,27,22,0.5)', justifyContent: 'flex-end' },
-  sheet: { width: '100%', maxWidth: 600, alignSelf: 'center', backgroundColor: colors.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: 26 },
-  sheetTitle: { fontSize: 18, fontFamily: font.bold, color: colors.text, marginBottom: 6 },
-  menuItem: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, minHeight: 56, borderBottomWidth: 1, borderColor: colors.bgTop },
+  more: { width: 44, height: 46, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  menuItem: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, minHeight: 54, marginTop: -8, borderBottomWidth: 1, borderColor: '#ECE8E2' },
   menuText: { fontSize: 16, fontFamily: font.bold, color: colors.text },
-  small: { fontSize: 13, fontFamily: font.regular, color: colors.muted },
+  small: { fontSize: 14, lineHeight: 21, fontFamily: font.regular, color: colors.muted },
   codeCard: { padding: 16, gap: 10, marginTop: 4 },
   codeTitle: { fontSize: 15, fontFamily: font.bold, color: colors.text },
   codeRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  codeInput: { flex: 1, borderWidth: 2, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 16, height: 46, fontSize: 16, fontFamily: font.regular, backgroundColor: colors.card, color: colors.text, marginBottom: 4 },
-  message: { color: colors.danger, fontSize: 14, fontFamily: font.regular },
+  codeInput: { flex: 1, borderWidth: 1.5, borderColor: '#D5CFC6', borderRadius: 15, paddingHorizontal: 14, height: 46, fontSize: 16, fontFamily: font.regular, backgroundColor: colors.card, color: colors.text, marginBottom: 3 },
+  message: { color: colors.danger, fontSize: 14, lineHeight: 21, fontFamily: font.regular, marginBottom: 10 },
   feedbackCard: { padding: 16, gap: 12, marginBottom: 16 },
   feedbackHead: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingLeft: 24 },
   installText: { fontSize: 15, lineHeight: 22, fontFamily: font.regular, color: colors.text },
-  giftLine: { fontSize: 14, fontFamily: font.bold, color: colors.yellowInk },
   feedbackTitle: { fontSize: 18, fontFamily: font.bold, color: colors.text },
   feedbackClose: { position: 'absolute', top: 12, left: 12, zIndex: 1 },
-  feedbackLink: { alignItems: 'center', paddingVertical: 14 },
-  listHead: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, marginBottom: 12 },
-  collapse: { flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 8, paddingVertical: 6 },
-  viewToggle: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, paddingVertical: 6 },
-  compactRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 16, marginBottom: 10 },
-  compactTitle: { fontSize: 16, fontFamily: font.bold, color: colors.text },
+  collapse: { alignSelf: 'flex-end', flexDirection: 'row-reverse', alignItems: 'center', gap: 7, minHeight: 36, marginBottom: 4 },
+  compactRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, padding: 10, marginBottom: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  compactTitle: { fontSize: 17, lineHeight: 25, fontFamily: font.bold, color: colors.text },
   userRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, marginTop: 18 },
 });

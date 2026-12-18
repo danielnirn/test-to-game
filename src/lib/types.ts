@@ -79,6 +79,17 @@ export function gameLook(test: Pick<Test, 'style' | 'theme'>): string {
   return [theme && theme.id !== 'surprise' ? theme.label : '', style].filter(Boolean).join(' · ');
 }
 
+/** "חשבון · כיתה ב׳": a game's subject and grade. */
+export function gameMeta(test: Pick<Test, 'subject' | 'grade'>): string {
+  const subject = SUBJECT_LABELS[test.subject] ?? SUBJECT_LABELS.other;
+  const grade = test.grade?.trim();
+  if (!grade) return subject;
+  // "א-ב" is a range of grades; anything that is not plain letters is shown as it is.
+  const letters = /^([א-ת])(?:\s*[-–]\s*([א-ת]))?$/.exec(grade);
+  if (!letters) return `${subject} · כיתה ${grade}`;
+  return letters[2] ? `${subject} · כיתות ${letters[1]}׳–${letters[2]}׳` : `${subject} · כיתה ${letters[1]}׳`;
+}
+
 export interface GenerateResult {
   /** A message from the assistant: a follow-up question, or a line introducing the preview. */
   reply?: string;

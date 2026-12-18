@@ -1,17 +1,17 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { GameInfoSheet } from '../../components/GameInfoSheet';
-import { Background, Button, colors, font, rtl, ScreenHeader, SearchBox, TestCard, pressedStyle } from '../../components/ui';
+import { Background, Button, colors, font, images, rtl, ScreenHeader, SearchBox, TestCard, pressedStyle } from '../../components/ui';
 import { BUILTIN_TESTS } from '../../lib/builtinGames';
 import { getScores, Scores } from '../../lib/scores';
 import { searchTests } from '../../lib/search';
 import { listLibraryWithBuiltins, store } from '../../lib/store';
 import { Subject, SUBJECT_LABELS, Test } from '../../lib/types';
 
-const FILTERS: (Subject | 'all')[] = ['all', 'language', 'math', 'english', 'reading', 'other'];
-/** Short names, so all the filters fit in one row. */
+const FILTERS: (Subject | 'all')[] = ['all', 'math', 'language', 'english', 'reading', 'other'];
+/** Short names for the filters. */
 const FILTER_LABELS: Partial<Record<Subject | 'all', string>> = { all: 'הכול', reading: 'קריאה' };
 
 export default function Library() {
@@ -44,7 +44,9 @@ export default function Library() {
 
   return (
     <Background>
-      <ScreenHeader title="מאגר מוכן" />
+      <ScreenHeader title="מאגר מוכן">
+        <Image source={images.books} style={{ width: 60, height: 60, marginVertical: -8 }} resizeMode="contain" />
+      </ScreenHeader>
       <View style={styles.filtersWrap}>
       <SearchBox value={query} onChange={setQuery} />
       <View style={styles.filters}>
@@ -54,7 +56,7 @@ export default function Library() {
             accessibilityRole="button"
             accessibilityState={{ selected: filter === f }}
             onPress={() => setFilter(f)}
-            style={({ pressed }) => [[styles.filter, filter === f && styles.filterOn], pressed && pressedStyle]}>
+            style={({ pressed }) => [styles.filter, filter === f && styles.filterOn, pressed && pressedStyle]}>
             <Text numberOfLines={1} style={[styles.filterText, filter === f && styles.filterTextOn]}>
               {FILTER_LABELS[f] ?? SUBJECT_LABELS[f as Subject]}
             </Text>
@@ -68,7 +70,7 @@ export default function Library() {
           <TestCard key={t.id} test={t} score={scores[t.id]} hideUnplayed onPlay={() => play(t)}>
             <View style={styles.actions}>
               <Button title="לשחק" icon="play" variant="create" style={{ flex: 1 }} onPress={() => play(t)} />
-              <Button title="מידע נוסף" variant="soft" onPress={() => setInfo(t)} />
+              <Button title="מידע נוסף" variant="soft" style={{ flex: 1 }} onPress={() => setInfo(t)} />
             </View>
           </TestCard>
         ))}
@@ -86,14 +88,13 @@ export default function Library() {
 }
 
 const styles = StyleSheet.create({
-  // One row of equal segments, like a switch between subjects.
-  filtersWrap: { gap: 10, paddingHorizontal: 16, paddingBottom: 12, width: '100%', maxWidth: 600, alignSelf: 'center' },
-  filters: { flexDirection: 'row-reverse', padding: 4, borderRadius: 14, backgroundColor: colors.raised },
-  filter: { flex: 1, paddingVertical: 8, borderRadius: 10, alignItems: 'center' },
-  filterOn: { backgroundColor: colors.card, shadowColor: colors.text, shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
-  filterText: { fontSize: 13, fontFamily: font.medium, color: colors.muted },
-  filterTextOn: { fontFamily: font.bold, color: colors.blue },
+  filtersWrap: { gap: 10, paddingHorizontal: 18, paddingBottom: 12, width: '100%', maxWidth: 600, alignSelf: 'center' },
+  filters: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 7 },
+  filter: { minHeight: 40, paddingHorizontal: 12, borderRadius: 24, backgroundColor: colors.blueSoft, justifyContent: 'center' },
+  filterOn: { backgroundColor: colors.blue },
+  filterText: { fontSize: 14, fontFamily: font.bold, color: colors.text },
+  filterTextOn: { color: '#fff' },
   actions: { flexDirection: 'row-reverse', gap: 8 },
-  content: { paddingHorizontal: 16, paddingBottom: 40, width: '100%', maxWidth: 600, alignSelf: 'center' },
+  content: { paddingHorizontal: 18, paddingBottom: 32, width: '100%', maxWidth: 600, alignSelf: 'center' },
   empty: { color: colors.muted, fontSize: 15, fontFamily: font.regular, marginTop: 20 },
 });

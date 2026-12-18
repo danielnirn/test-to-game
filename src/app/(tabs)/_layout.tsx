@@ -5,19 +5,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, font, Icon, IconName } from '../../components/ui';
 import { Welcome } from '../../components/Welcome';
 
-// The open tab's icon sits on a soft pill, so the bar reads as buttons.
+// A short line at the top of the bar marks the open tab.
 const icon = (name: IconName) =>
   function TabIcon({ color, focused }: { color: unknown; focused: boolean }) {
     return (
-      <View style={[styles.pill, focused && styles.pillOn]}>
+      <View style={styles.icon}>
+        {focused && <View style={styles.mark} />}
         <Icon name={name} size={24} color={String(color)} />
       </View>
     );
   };
 
 const styles = StyleSheet.create({
-  pill: { width: 60, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  pillOn: { backgroundColor: '#ECE8FF' },
+  icon: { width: 60, height: 32, alignItems: 'center', justifyContent: 'center' },
+  mark: { position: 'absolute', top: -9, width: 37, height: 3, backgroundColor: colors.blue },
 });
 
 export default function TabsLayout() {

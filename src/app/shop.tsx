@@ -1,10 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Linking, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { FeedbackGift } from '../components/FeedbackForm';
-import { Background, cardStyle, colors, edge, font, Icon, IconButton, Mascot, rtl, pressedStyle } from '../components/ui';
+import { Background, cardStyle, colors, edge, font, IconButton, images, rtl, pressedStyle, ScreenHeader } from '../components/ui';
 import { PACKS } from '../lib/packs';
 import { store } from '../lib/store';
 
@@ -15,8 +14,6 @@ function shopUrl(): string {
   // On the web, this screen's own address: it has the site's base path on GitHub Pages and none locally.
   return Platform.OS === 'web' ? window.location.origin + window.location.pathname : `${WEB_URL}/shop`;
 }
-
-const PERKS = ['כל העולמות וכל סוגי המשחק', 'דוח התקדמות אחרי כל משחק', 'שליחה לכמה ילדים בלי הגבלה'];
 
 /** Where a parent buys more games, paying on PayPal's page; PayPal sends them back here with the order. */
 export default function Shop() {
@@ -58,88 +55,63 @@ export default function Shop() {
 
   return (
     <Background>
-      <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-        <View style={[styles.header, styles.wide]}>
-          <IconButton icon="close" label="סגירה" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      <ScreenHeader title="עוד משחקים">
+        <IconButton icon="close" label="סגירה" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      </ScreenHeader>
+      <ScrollView contentContainerStyle={[styles.content, styles.wide]}>
+        <View style={styles.hero}>
+          <Image source={images.tickets} style={{ width: 96, height: 96 }} resizeMode="contain" />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.packTitle, rtl]}>בוחרים חבילה</Text>
+            <Text style={[styles.packMeta, rtl]}>תשלום חד־פעמי, בלי מנוי. המשחקים נשארים שלכם.</Text>
+          </View>
         </View>
-        <ScrollView contentContainerStyle={[styles.content, styles.wide]}>
-          <View style={styles.hero}>
-            <Mascot size={110} />
-            <Text style={styles.title}>עוד משחקים</Text>
-            <Text style={styles.subtitle}>בוחרים חבילה, וממשיכים ליצור משחקים לכל נושא שצריך לתרגל.</Text>
-          </View>
 
-          <FeedbackGift />
-          {busy === 'finish' && <ActivityIndicator color={colors.blue} />}
-          {notice && (
-            <View style={[cardStyle, styles.notice, notice.ok && { backgroundColor: '#E7F8EE' }]}>
-              <Text style={[rtl, styles.noticeText]}>{notice.text}</Text>
+        <FeedbackGift />
+        {busy === 'finish' && <ActivityIndicator color={colors.blue} />}
+        {notice && (
+          <View style={[cardStyle, styles.notice, notice.ok && { backgroundColor: '#E7F8EE' }]}>
+            <Text style={[rtl, styles.noticeText]}>{notice.text}</Text>
+          </View>
+        )}
+        {PACKS.map((p) => {
+          return (
+            <View key={p.id} style={[cardStyle, styles.pack, !!p.badge && styles.packBest]}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.packTitle, rtl]}>{p.tests} משחקים</Text>
+                <Text style={[styles.packMeta, rtl]}>
+                  {p.badge ? `${p.badge} · ` : ''}
+                  {(p.price / p.tests).toFixed(2)} ₪ למשחק
+                </Text>
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel={`קנייה של ${p.tests} משחקים ב-${p.price} ₪`} disabled={!!busy} onPress={() => buy(p.id)} style={({ pressed }) => [styles.price, edge(colors.yellowDark, 4), pressed && pressedStyle]}>
+                {busy === p.id ? <ActivityIndicator color={colors.yellowInk} /> : <Text style={styles.priceText}>{p.price} ₪</Text>}
+              </Pressable>
             </View>
-          )}
-          {PACKS.map((p) => {
-            const hot = !!p.badge;
-            return (
-              <View key={p.id} style={[styles.pack, hot ? [styles.packHot, edge(colors.blueDark, 6)] : [cardStyle, edge(colors.border, 5)]]}>
-                {p.badge && (
-                  <View style={[styles.badge, edge(colors.yellowDark, 3)]}>
-                    <Text style={styles.badgeText}>{p.badge}</Text>
-                  </View>
-                )}
-                <View style={[styles.tile, { backgroundColor: hot ? 'rgba(255,255,255,0.16)' : '#E0F2FE' }]}>
-                  <Icon name={p.icon} size={38} color={hot ? colors.yellow : '#0773A6'} />
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={[styles.packTitle, rtl, hot && { color: '#fff' }]}>{p.tests} משחקים</Text>
-                  <Text style={[styles.packMeta, rtl, hot && { color: 'rgba(255,255,255,0.92)' }]}>{Number((p.price / p.tests).toFixed(1))} ₪ למשחק</Text>
-                </View>
-                <Pressable accessibilityRole="button" accessibilityLabel={`קנייה של ${p.tests} משחקים ב-${p.price} ₪`} disabled={!!busy} onPress={() => buy(p.id)} style={({ pressed }) => [[styles.price, edge(colors.yellowDark, 5)], pressed && pressedStyle]}>
-                  {busy === p.id ? <ActivityIndicator color={colors.yellowInk} /> : <Text style={styles.priceText}>{p.price} ₪</Text>}
-                </Pressable>
-              </View>
-            );
-          })}
+          );
+        })}
 
-
-          <View style={styles.perks}>
-            <Text style={[styles.perksTitle, rtl]}>בכל חבילה</Text>
-            {PERKS.map((p) => (
-              <View key={p} style={styles.perk}>
-                <View style={styles.perkDot}>
-                  <Icon name="check" size={13} color="#fff" />
-                </View>
-                <Text style={[styles.perkText, rtl]}>{p}</Text>
-              </View>
-            ))}
-          </View>
-          <Text style={styles.small}>תשלום חד-פעמי ב-PayPal, בלי מנוי. המשחקים שקניתם נשארים שלכם.</Text>
-        </ScrollView>
-      </SafeAreaView>
+        <View style={{ gap: 8 }}>
+          <Text style={[styles.packTitle, rtl]}>בכל חבילה</Text>
+          <Text style={[styles.perks, rtl]}>כל העולמות וסוגי המשחקים, דוח אחרי כל משחק ושליחה לילדים ללא הגבלה.</Text>
+          <Text style={[styles.packMeta, rtl]}>תשלום חד־פעמי באמצעות PayPal</Text>
+        </View>
+      </ScrollView>
     </Background>
   );
 }
 
 const styles = StyleSheet.create({
   wide: { width: '100%', maxWidth: 600, alignSelf: 'center' },
-  header: { flexDirection: 'row', paddingHorizontal: 20, paddingTop: 14 },
-  content: { padding: 20, paddingTop: 0, gap: 16 },
-  hero: { alignItems: 'center', gap: 4 },
-  title: { fontSize: 28, fontFamily: font.extraBold, color: colors.text, marginTop: 4 },
-  subtitle: { fontSize: 16, lineHeight: 23, fontFamily: font.regular, color: colors.muted, textAlign: 'center' },
-  pack: { flexDirection: 'row-reverse', alignItems: 'center', gap: 14, padding: 16, borderRadius: 24, marginBottom: 6 },
-  packHot: { backgroundColor: colors.blue, paddingTop: 22, marginTop: 8 },
-  badge: { position: 'absolute', top: -12, right: 18, backgroundColor: colors.yellow, borderRadius: 9999, paddingHorizontal: 12, paddingVertical: 5 },
-  badgeText: { fontSize: 13, fontFamily: font.bold, color: colors.yellowInk },
-  tile: { width: 64, height: 64, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  packTitle: { fontSize: 20, fontFamily: font.bold, color: colors.text },
-  packMeta: { fontSize: 14, fontFamily: font.regular, color: colors.muted },
-  price: { height: 52, paddingHorizontal: 18, borderRadius: 16, backgroundColor: colors.yellow, alignItems: 'center', justifyContent: 'center' },
-  priceText: { fontSize: 18, fontFamily: font.bold, color: colors.yellowInk },
+  content: { paddingHorizontal: 18, paddingTop: 4, paddingBottom: 32, gap: 14 },
+  hero: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
+  pack: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, padding: 16 },
+  packBest: { borderWidth: 2, borderColor: colors.blue },
+  packTitle: { fontSize: 17, lineHeight: 25, fontFamily: font.bold, color: colors.text },
+  packMeta: { fontSize: 14, lineHeight: 21, fontFamily: font.regular, color: colors.muted },
+  price: { width: 92, minHeight: 46, borderRadius: 16, backgroundColor: colors.yellow, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  priceText: { fontSize: 16, fontFamily: font.bold, color: colors.yellowInk, writingDirection: 'rtl' },
   notice: { padding: 14 },
   noticeText: { fontSize: 15, fontFamily: font.medium, color: colors.text, textAlign: 'center' },
-  perks: { backgroundColor: colors.card, borderRadius: 22, padding: 16, gap: 12 },
-  perksTitle: { fontSize: 16, fontFamily: font.bold, color: colors.text },
-  perk: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
-  perkDot: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
-  perkText: { flex: 1, fontSize: 15, fontFamily: font.regular, color: colors.text },
-  small: { fontSize: 14, fontFamily: font.regular, color: colors.muted, textAlign: 'center' },
+  perks: { fontSize: 16, lineHeight: 24, fontFamily: font.regular, color: colors.muted },
 });
