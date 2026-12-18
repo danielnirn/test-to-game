@@ -1,3 +1,13 @@
+import { RUBIK_WOFF2 } from '../lib/gameFontData';
+
+/**
+ * The app's font, carried inside every game: a game runs in its own page, which cannot see the fonts the
+ * app loaded, and may be played offline.
+ */
+const FONT = `<style>${RUBIK_WOFF2.map(
+  ([weight, data]) => `@font-face{font-family:'Rubik';font-weight:${weight};src:url(data:font/woff2;base64,${data}) format('woff2')}`,
+).join('')}</style>`;
+
 /**
  * Script injected into every game. It gives games two functions that work everywhere:
  * - window.speak(text, lang): read-aloud. Inside the native app it is routed to the device
@@ -40,7 +50,7 @@ export function withSpeakBridge(html: string, playerName?: string): string {
     : '';
   // Inside <head> so the document still starts with its doctype (standards mode).
   const head = html.match(/<head[^>]*>/i);
-  if (!head) return BRIDGE + name + html;
+  if (!head) return FONT + BRIDGE + name + html;
   const at = head.index! + head[0].length;
-  return html.slice(0, at) + BRIDGE + name + html.slice(at);
+  return html.slice(0, at) + FONT + BRIDGE + name + html.slice(at);
 }

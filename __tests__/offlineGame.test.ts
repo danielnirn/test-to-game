@@ -14,6 +14,12 @@ describe('offline game file', () => {
     expect(html).not.toMatch(/(src|href)="https?:/);
   });
 
+  it('carries the Rubik font in every weight the games use', () => {
+    const html = offlineHtml(getBuiltinTest('builtin-math')!);
+    const weights = [...html.matchAll(/@font-face\{font-family:'Rubik';font-weight:(\d+);src:url\(data:font\/woff2;base64,/g)].map((m) => m[1]);
+    expect(weights).toEqual(['400', '700', '800', '900']);
+  });
+
   it('refuses a game that has no HTML loaded', () => {
     const { html: _html, ...meta } = getBuiltinTest('builtin-math')!;
     expect(() => offlineHtml(meta)).toThrow();
