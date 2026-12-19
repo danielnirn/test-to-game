@@ -522,6 +522,7 @@ function Ready({ test }: { test: Test }) {
           <Text style={[styles.sub, rtl]}>המשחק שמור רק בדפדפן הזה. הירשמו בחינם כדי לשמור אותו ולקבל עוד 4 משחקים.</Text>
           <Button title="הרשמה עם Google" icon="google" variant="primary" onPress={() => signIn().catch(() => setSignUpError('ההרשמה נכשלה, נסו שוב'))} />
           <LinkButton title="הרשמה עם מייל" onPress={() => router.push('/login')} />
+          <LinkButton title="כבר יש לכם חשבון? כניסה" onPress={() => router.push({ pathname: '/login', params: { mode: 'login' } })} />
           {signUpError && <Text style={[styles.error, rtl]}>{signUpError}</Text>}
         </View>
       )}
@@ -543,6 +544,7 @@ function OutOfGames({ limit, onGift, guest }: { limit: number; onGift: () => voi
           <Text style={styles.sub}>הרשמה בחינם שומרת את המשחק שיצרתם ונותנת עוד 4 משחקים.</Text>
         </View>
         <Button title="הרשמה בחינם" variant="create" big onPress={() => router.push('/login')} />
+        <LinkButton title="כבר יש לכם חשבון? כניסה" onPress={() => router.push({ pathname: '/login', params: { mode: 'login' } })} />
         <Button title="למאגר המוכן" icon="library" variant="soft" big onPress={() => router.navigate('/library')} />
       </View>
     );

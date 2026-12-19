@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { type ComponentRef, useRef, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -21,7 +21,9 @@ export default function Login() {
   /** The email form, for parents who would rather not use Google; `isNew` switches it to creating an account. */
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isNew, setIsNew] = useState(guest);
+  /** Guests start on creating an account, unless they tapped "already have an account". */
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const [isNew, setIsNew] = useState(guest && mode !== 'login');
   const noPassword = guest && isNew;
 
   /** The keyboard takes half the screen, so while typing the form moves up to the top of what is left. */
@@ -76,9 +78,9 @@ export default function Login() {
       </View>
 
       <View style={[styles.wide, styles.sheet]} onLayout={(e) => { sheetY.current = e.nativeEvent.layout.y; }}>
-        <Text style={styles.hello}>{guest ? 'הרשמה בחינם' : 'מדף עבודה למשחק'}</Text>
+        <Text style={styles.hello}>{guest ? (isNew ? 'הרשמה בחינם' : 'כניסה לחשבון') : 'מדף עבודה למשחק'}</Text>
         <Text style={styles.pitch}>
-          {guest ? 'המשחקים שיצרתם נשמרים בחשבון, ומקבלים עוד 4 משחקים בחינם.' : 'מצלמים דף או כותבים נושא, וחכמון מכין משחק תרגול עם דוח תוצאות להורים.'}
+          {guest ? (isNew ? 'המשחקים שיצרתם נשמרים בחשבון, ומקבלים עוד 4 משחקים בחינם. כבר יש לכם חשבון? אפשר להיכנס אליו כאן.' : 'נכנסים לחשבון שכבר יש לכם, עם Google או עם מייל וסיסמה.') : 'מצלמים דף או כותבים נושא, וחכמון מכין משחק תרגול עם דוח תוצאות להורים.'}
         </Text>
         <Button
           title={demoMode ? 'כניסה במצב דמו' : 'כניסה עם Google'}

@@ -230,6 +230,7 @@ export default function Mine() {
             <Text style={[styles.codeTitle, rtl]}>שמרו את המשחקים שלכם</Text>
             <Text style={[styles.small, rtl]}>הרשמה בחינם שומרת את המשחקים שיצרתם ונותנת עוד 4 משחקים.</Text>
             <Button title="הרשמה בחינם" variant="create" onPress={() => router.push('/login')} />
+            <LinkButton title="כבר יש לכם חשבון? כניסה" onPress={() => router.push({ pathname: '/login', params: { mode: 'login' } })} />
           </View>
         ) : (
           !askFeedback && <FeedbackGift look="card" />
