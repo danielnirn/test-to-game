@@ -521,6 +521,7 @@ function Ready({ test }: { test: Test }) {
           <Text style={[styles.gradeLabel, rtl]}>שמרו את המשחק</Text>
           <Text style={[styles.sub, rtl]}>המשחק שמור רק בדפדפן הזה. הירשמו בחינם כדי לשמור אותו ולקבל עוד 4 משחקים.</Text>
           <Button title="הרשמה עם Google" icon="google" variant="primary" onPress={() => signIn().catch(() => setSignUpError('ההרשמה נכשלה, נסו שוב'))} />
+          <Text style={styles.linkNote}>אם כבר יש חשבון עם ה-Google שלכם, תיכנסו אליו והמשחק שיצרתם לא יעבור.</Text>
           <LinkButton title="הרשמה עם מייל" onPress={() => router.push('/login')} />
           <LinkButton title="כבר יש לכם חשבון? כניסה" onPress={() => router.push({ pathname: '/login', params: { mode: 'login' } })} />
           {signUpError && <Text style={[styles.error, rtl]}>{signUpError}</Text>}
@@ -621,6 +622,7 @@ const styles = StyleSheet.create({
   stepText: { fontFamily: font.extraBold, fontSize: 14, color: colors.tagText },
   title: { fontSize: 28, lineHeight: 37, fontFamily: font.black, color: colors.title, textAlign: 'center' },
   sub: { fontSize: 16, lineHeight: 24, fontFamily: font.regular, color: colors.muted, textAlign: 'center', writingDirection: 'rtl' },
+  linkNote: { fontSize: 13, lineHeight: 19, fontFamily: font.regular, color: colors.muted, textAlign: 'center', writingDirection: 'rtl' },
   says: { flex: 1, fontSize: 17, lineHeight: 25, fontFamily: font.bold, color: colors.text },
   moreCard: { padding: 16, gap: 6, marginTop: 10 },
   moreRow: { flexDirection: 'row-reverse', justifyContent: 'space-between' },
