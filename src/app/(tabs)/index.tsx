@@ -500,7 +500,9 @@ function Says({ pose, waiting, children }: { pose: Pose; waiting?: boolean; chil
 /** The game was built: send it to the child, play it here, or find it later in "my games". */
 function Ready({ test }: { test: Test }) {
   const router = useRouter();
+  const { user, signIn } = useAuth();
   const [link, setLink] = useState<string | null>(null);
+  const [signUpError, setSignUpError] = useState<string | null>(null);
   const way = STYLE_INFO[test.style ?? '']?.title;
   return (
     <View style={{ gap: 14 }}>
@@ -513,6 +515,16 @@ function Ready({ test }: { test: Test }) {
       <Button title="שליחה לילד" icon="share" variant="create" big onPress={() => sendToKid(test).catch((e: Error) => setLink(e.message))} />
       {link && <Text selectable style={styles.sub}>{link}</Text>}
       <Button title="לשחק כאן" icon="play" variant="soft" big onPress={() => router.push(`/play/${test.id}`)} />
+      {user?.guest && (
+        // The happiest moment for a guest, and the honest one: without an account the game lives in this browser only.
+        <View style={[cardStyle, styles.moreCard]}>
+          <Text style={[styles.gradeLabel, rtl]}>שמרו את המשחק</Text>
+          <Text style={[styles.sub, rtl]}>המשחק שמור רק בדפדפן הזה. הירשמו בחינם כדי לשמור אותו ולקבל עוד 4 משחקים.</Text>
+          <Button title="הרשמה עם Google" icon="google" variant="primary" onPress={() => signIn().catch(() => setSignUpError('ההרשמה נכשלה, נסו שוב'))} />
+          <LinkButton title="הרשמה עם מייל" onPress={() => router.push('/login')} />
+          {signUpError && <Text style={[styles.error, rtl]}>{signUpError}</Text>}
+        </View>
+      )}
       <LinkButton title="למשחקים שלי" onPress={() => router.navigate({ pathname: '/mine', params: { new: test.id } })} />
     </View>
   );
