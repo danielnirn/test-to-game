@@ -89,8 +89,8 @@ export default function Library() {
 
 const styles = StyleSheet.create({
   filtersWrap: { gap: 10, paddingHorizontal: 18, paddingBottom: 12, width: '100%', maxWidth: 600, alignSelf: 'center' },
-  filters: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 7 },
-  filter: { minHeight: 40, paddingHorizontal: 12, borderRadius: 24, backgroundColor: colors.blueSoft, justifyContent: 'center' },
+  filters: { flexDirection: 'row-reverse', gap: 5 },
+  filter: { flexGrow: 1, flexShrink: 1, minHeight: 40, paddingHorizontal: 4, borderRadius: 24, backgroundColor: colors.blueSoft, alignItems: 'center', justifyContent: 'center' },
   filterOn: { backgroundColor: colors.blue },
   filterText: { fontSize: 14, fontFamily: font.bold, color: colors.text },
   filterTextOn: { color: '#fff' },

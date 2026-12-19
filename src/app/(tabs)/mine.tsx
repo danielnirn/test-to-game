@@ -192,7 +192,7 @@ export default function Mine() {
           <View key={t.id} onLayout={t.id === newId ? (e) => scroll.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 16), animated: true }) : undefined}>
             <TestCard test={t} score={scores[t.id]} isNew={t.id === newId} onReport={() => router.push(`/report/${t.id}`)} onPlay={() => router.push(`/play/${t.id}`)}>
               <View style={styles.actions}>
-                <Button title="שליחה לילד" icon="share" variant="create" style={styles.action} onPress={() => run(() => sendToKid(t), 'השליחה נכשלה')} />
+                <Button title="שליחה לילד" icon="share" variant="create" style={styles.sendAction} onPress={() => run(() => sendToKid(t), 'השליחה נכשלה')} />
                 <Button title="לשחק כאן" variant="soft" style={styles.action} onPress={() => router.push(`/play/${t.id}`)} />
                 <Pressable accessibilityRole="button" accessibilityLabel="עוד פעולות" onPress={() => setMenuId(t.id)} style={({ pressed }) => [styles.more, pressed && pressedStyle]}>
                   <Icon name="dots" size={20} />
@@ -346,6 +346,7 @@ const styles = StyleSheet.create({
   section: { fontSize: 18, fontFamily: font.bold, color: colors.text, marginTop: 6, marginBottom: 10 },
   actions: { flexDirection: 'row-reverse', gap: 8 },
   action: { flex: 1 },
+  sendAction: { flex: 1.3, paddingHorizontal: 8 },
   more: { width: 44, height: 46, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   menuItem: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, minHeight: 54, marginTop: -8, borderBottomWidth: 1, borderColor: '#ECE8E2' },
   menuText: { fontSize: 16, fontFamily: font.bold, color: colors.text },
