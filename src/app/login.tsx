@@ -1,11 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { type ComponentRef, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fieldStyle, Button, colors, font, Hero, LinkButton, rtl } from '../components/ui';
 import { useAuth } from '../lib/auth';
+import { store } from '../lib/store';
 import { useLogView } from '../lib/visits';
 
 export default function Login() {
@@ -25,6 +26,11 @@ export default function Login() {
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const [isNew, setIsNew] = useState(guest && mode !== 'login');
   const noPassword = guest && isNew;
+  /** A guest's games stay behind when they log in to an account they already have, so say so before they do. */
+  const [hasGames, setHasGames] = useState(false);
+  useEffect(() => {
+    if (guest) store.listMine().then((games) => setHasGames(games.length > 0), () => {});
+  }, [guest]);
 
   /** The keyboard takes half the screen, so while typing the form moves up to the top of what is left. */
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -82,6 +88,13 @@ export default function Login() {
         <Text style={styles.pitch}>
           {guest ? (isNew ? 'המשחקים שיצרתם נשמרים בחשבון, ומקבלים עוד 4 משחקים בחינם. כבר יש לכם חשבון? אפשר להיכנס אליו כאן.' : 'נכנסים לחשבון שכבר יש לכם, עם Google או עם מייל וסיסמה.') : 'מצלמים דף או כותבים נושא, וחכמון מכין משחק תרגול עם דוח תוצאות להורים.'}
         </Text>
+        {guest && hasGames && (
+          <Text style={isNew ? styles.note : styles.warning}>
+            {isNew
+              ? 'אם כבר יש חשבון עם ה-Google שלכם, תיכנסו אליו והמשחק שיצרתם לא יעבור.'
+              : 'שימו לב: המשחק שיצרתם כאורחים לא יעבור לחשבון הקיים. כדי לשמור אותו, הירשמו עם מייל חדש.'}
+          </Text>
+        )}
         <Button
           title={demoMode ? 'כניסה במצב דמו' : 'כניסה עם Google'}
           icon={demoMode ? undefined : 'google'}
@@ -149,9 +162,10 @@ const styles = StyleSheet.create({
   hello: { fontSize: 21, lineHeight: 28, fontFamily: font.bold, color: colors.text, textAlign: 'center', writingDirection: 'rtl' },
   pitch: { fontSize: 16, lineHeight: 24, fontFamily: font.regular, color: colors.muted, textAlign: 'center', writingDirection: 'rtl' },
   links: { flexDirection: 'row-reverse', justifyContent: 'center', gap: 18 },
-  note: { fontSize: 13, lineHeight: 19, fontFamily: font.regular, color: colors.muted, textAlign: 'center' },
+  note: { fontSize: 13, lineHeight: 19, fontFamily: font.regular, color: colors.muted, textAlign: 'center', writingDirection: 'rtl' },
   or: { fontSize: 14, fontFamily: font.regular, color: colors.muted, textAlign: 'center' },
   input: { ...fieldStyle, paddingHorizontal: 14, height: 52, fontSize: 16, fontFamily: font.medium },
   sent: { fontSize: 15, lineHeight: 22, fontFamily: font.medium, color: colors.text, textAlign: 'center', backgroundColor: colors.okSoft, borderWidth: 3, borderColor: colors.ink, borderRadius: 14, padding: 12 },
+  warning: { fontSize: 15, lineHeight: 22, fontFamily: font.medium, color: colors.ink, textAlign: 'center', writingDirection: 'rtl', backgroundColor: '#FFE9A8', borderWidth: 3, borderColor: colors.ink, borderRadius: 14, padding: 12 },
   error: { color: colors.danger, fontSize: 14, fontFamily: font.medium, textAlign: 'center' },
 });
