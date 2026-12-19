@@ -10,8 +10,11 @@ const TEST_LIMIT = 5;
 const DAILY_GAME_LIMIT = Number(Deno.env.get("DAILY_GAME_LIMIT")) || 100;
 const DAILY_CHAT_LIMIT = Number(Deno.env.get("DAILY_CHAT_LIMIT")) || 500;
 const MAX_MESSAGES = 20;
-// Chat turns a guest (anonymous sign-in) may use before signing up. Building the game is not counted.
+// Chat turns a guest (anonymous sign-in) may use before signing up.
 const GUEST_CHAT_LIMIT = 6;
+// All of a guest's calls to the model, building the game included. A build that yields no game uses no
+// quota, so without this a guest could repeat it endlessly. The extra calls leave room for a failed build.
+const GUEST_TOTAL_LIMIT = GUEST_CHAT_LIMIT + 3;
 const MAX_IMAGES_PER_MESSAGE = 4;
 const SUBJECTS = ["language", "math", "english", "reading", "other"];
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -223,9 +226,12 @@ Deno.serve(async (req) => {
     return json({ code: "quota", error: "הגעתם למכסת המשחקים שלכם" }, 403);
   }
 
-  if (user.is_anonymous && !confirm) {
-    const { data: tookChat } = await admin.rpc("take_chat", { p_user: user.id, p_limit: GUEST_CHAT_LIMIT });
-    if (!tookChat) return json({ code: "guest", error: "כדי להמשיך, התחברו בחינם" }, 403);
+  if (user.is_anonymous) {
+    const { data: tookTurn } = await admin.rpc("take_chat", {
+      p_user: user.id,
+      p_limit: confirm ? GUEST_TOTAL_LIMIT : GUEST_CHAT_LIMIT,
+    });
+    if (!tookTurn) return json({ code: "guest", error: "כדי להמשיך, התחברו בחינם" }, 403);
   }
 
   if (!Deno.env.get("ANTHROPIC_API_KEY")) {
