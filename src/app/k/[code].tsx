@@ -6,7 +6,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleShe
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GamePlayer } from '../../components/GamePlayer';
-import { Button, colors, font, Hero, rtl } from '../../components/ui';
+import { fieldStyle, Button, colors, font, Hero, rtl } from '../../components/ui';
 import { gameSky, journey, worldSurface } from '../../components/worlds';
 import { ltrMath } from '../../lib/bidi';
 import { Answer } from '../../lib/report';
@@ -83,7 +83,7 @@ export default function KidPlay() {
                 onChangeText={setName}
                 accessibilityLabel="השם שלי"
                 placeholder="השם שלי"
-                placeholderTextColor={colors.muted}
+                placeholderTextColor={colors.fieldMuted}
                 maxLength={40}
                 onSubmitEditing={() => name.trim() && start()}
               />
@@ -103,5 +103,5 @@ const styles = StyleSheet.create({
   where: { fontSize: 16, lineHeight: 24, fontFamily: font.bold, textAlign: 'center' },
   title: { fontSize: 28, lineHeight: 35, letterSpacing: -0.6, fontFamily: font.black, textAlign: 'center', writingDirection: 'rtl' },
   text: { fontSize: 16, lineHeight: 24, fontFamily: font.regular, textAlign: 'center' },
-  input: { borderWidth: 1.5, borderColor: '#D5CFC6', borderRadius: 15, paddingHorizontal: 14, height: 50, fontSize: 16, fontFamily: font.regular, backgroundColor: colors.card, color: colors.text },
+  input: { ...fieldStyle, paddingHorizontal: 14, height: 52, fontSize: 16, fontFamily: font.medium },
 });

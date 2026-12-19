@@ -4,7 +4,7 @@ import { type ComponentRef, useRef, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, colors, font, Hero, LinkButton, rtl } from '../components/ui';
+import { fieldStyle, Button, colors, font, Hero, LinkButton, rtl } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { useLogView } from '../lib/visits';
 
@@ -99,7 +99,7 @@ export default function Login() {
               value={email}
               onChangeText={setEmail}
               placeholder="מייל"
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={colors.fieldMuted}
               keyboardType="email-address"
               autoCapitalize="none"
               autoComplete="email"
@@ -110,7 +110,7 @@ export default function Login() {
               value={password}
               onChangeText={setPassword}
               placeholder={isNew ? 'סיסמה חדשה (לפחות 6 תווים)' : 'סיסמה'}
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={colors.fieldMuted}
               secureTextEntry
               autoComplete={isNew ? 'new-password' : 'current-password'}
               onSubmitEditing={() => run(() => signInWithEmail(email, password, isNew))}
@@ -140,7 +140,7 @@ export default function Login() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bgTop },
   wide: { width: '100%', maxWidth: 520, alignSelf: 'center' },
-  hero: { backgroundColor: '#211550', borderBottomLeftRadius: 32, borderBottomRightRadius: 32, paddingHorizontal: 16, paddingBottom: 18 },
+  hero: { backgroundColor: '#241063', borderBottomLeftRadius: 32, borderBottomRightRadius: 32, borderWidth: 3, borderTopWidth: 0, borderColor: colors.ink, paddingHorizontal: 16, paddingBottom: 18 },
   tagline: { fontSize: 14, fontFamily: font.regular, color: '#E5DCFF', textAlign: 'center' },
   logo: { fontSize: 39, lineHeight: 50, letterSpacing: -0.7, fontFamily: font.black, color: '#fff', textAlign: 'center', writingDirection: 'rtl', marginVertical: 14, transform: [{ rotate: '-3deg' }], textShadowColor: '#100B31', textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 1 },
   sheet: { paddingHorizontal: 18, paddingTop: 16, gap: 12 },
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
   links: { flexDirection: 'row-reverse', justifyContent: 'center', gap: 18 },
   note: { fontSize: 13, lineHeight: 19, fontFamily: font.regular, color: colors.muted, textAlign: 'center' },
   or: { fontSize: 14, fontFamily: font.regular, color: colors.muted, textAlign: 'center' },
-  input: { borderWidth: 1.5, borderColor: '#D5CFC6', borderRadius: 15, paddingHorizontal: 14, height: 50, fontSize: 16, fontFamily: font.regular, color: colors.text, backgroundColor: colors.card },
-  sent: { fontSize: 15, lineHeight: 22, fontFamily: font.medium, color: colors.text, textAlign: 'center', backgroundColor: '#E7F8EE', borderRadius: 14, padding: 12 },
+  input: { ...fieldStyle, paddingHorizontal: 14, height: 52, fontSize: 16, fontFamily: font.medium },
+  sent: { fontSize: 15, lineHeight: 22, fontFamily: font.medium, color: colors.text, textAlign: 'center', backgroundColor: colors.okSoft, borderWidth: 3, borderColor: colors.ink, borderRadius: 14, padding: 12 },
   error: { color: colors.danger, fontSize: 14, fontFamily: font.medium, textAlign: 'center' },
 });

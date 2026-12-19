@@ -1,3 +1,4 @@
+import { colors } from '../src/components/colors';
 import { gameSky } from '../src/components/worlds';
 import { buildGameHtml, WORLD_SKY } from '../src/lib/gameTemplate';
 
@@ -9,8 +10,8 @@ describe('gameSky', () => {
     expect(gameSky({ theme: null, html: html() }).bg).toBe(WORLD_SKY.surprise[0]);
   });
 
-  it('stays on paper for an old game with a page of its own, and while loading', () => {
-    expect(gameSky({ theme: null, html: '<!DOCTYPE html><html></html>' }).dark).toBe(false);
-    expect(gameSky(null).dark).toBe(false);
+  it("stays on the app's own night for an old game with a page of its own, and while loading", () => {
+    expect(gameSky({ theme: null, html: '<!DOCTYPE html><html></html>' })).toEqual({ bg: colors.bgTop, ink: colors.text, dark: true });
+    expect(gameSky(null).bg).toBe(colors.bgTop);
   });
 });

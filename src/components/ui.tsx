@@ -77,17 +77,57 @@ export const pressedStyle: ViewStyle = { transform: [{ scale: 0.97 }] };
 /** For a Switch: the web draws its knob green otherwise. */
 export const WHITE_THUMB = Platform.OS === 'web' ? ({ thumbColor: '#fff', activeThumbColor: '#fff' } as object) : null;
 
-/** White container used across the app: 22px corners and a solid lavender edge. */
+/** The games' outlined text: a thick dark outline on the web, a dark drop elsewhere. */
+export function chunky(stroke = 5): TextStyle {
+  const drop: TextStyle = { textShadowColor: colors.ink, textShadowOffset: { width: 0, height: stroke > 3 ? 3 : 2 }, textShadowRadius: 0.1 };
+  return Platform.OS === 'web' ? ({ ...drop, WebkitTextStroke: `${stroke}px ${colors.ink}`, paintOrder: 'stroke fill' } as TextStyle) : drop;
+}
+
+/** The light ring and top highlight inside a panel, as in the games. */
+const PANEL_SHADOW = `inset 0 0 0 2px ${colors.rim}, inset 0 4px 0 rgba(255,255,255,0.18)`;
+
+/** A purple panel with a dark outline, used across the app like the panels in the games. */
 export const cardStyle: ViewStyle = {
   backgroundColor: colors.card,
-  borderRadius: 22,
-  borderWidth: 1, borderColor: colors.border,
-  ...edge(colors.border, 2),
+  borderRadius: 20,
+  borderWidth: 3, borderColor: colors.ink,
+  boxShadow: `${PANEL_SHADOW}, 0 10px 24px rgba(10,5,45,0.4)`,
 };
 
-/** Page background: a calm lavender. */
+/** A light field the parent types into, like the question card in the games. */
+export const fieldStyle: TextStyle = {
+  backgroundColor: colors.field,
+  color: colors.fieldText,
+  borderWidth: 3, borderColor: colors.ink,
+  borderRadius: 16,
+  boxShadow: `inset 0 3px 0 rgba(255,255,255,0.6), 0 0 0 3px ${colors.rim}`,
+};
+
+/** Page background: the games' purple night with soft rays, or white paper with faint dots, as the parent chose. */
 export function Background({ children }: { children: ReactNode }) {
-  return <View style={{ flex: 1, backgroundColor: colors.bgTop }}>{children}</View>;
+  return <View style={[{ flex: 1, backgroundColor: colors.bgTop }, Platform.OS === 'web' && ({ backgroundImage: colors.pattern, backgroundSize: colors.patternSize } as ViewStyle)]}>{children}</View>;
+}
+
+/**
+ * On the web, the big call-to-action buttons breathe a soft glow and a shine passes over them now
+ * and then, as in the games. Only the glow and the shine move; the button and its text stay still.
+ */
+const CTA_CSS = `
+@property --glow-size{syntax:'<length>';inherits:false;initial-value:12px}
+[data-cta]{isolation:isolate;overflow:hidden;animation:cta-breathe 2.6s ease-in-out infinite;box-shadow:inset 0 -6px 0 var(--bev),0 0 var(--glow-size) 2px var(--glow)!important}
+[data-cta=create]{--bev:${colors.yellowDark};--glow:rgba(250,198,2,.55)}
+[data-cta=go]{--bev:${colors.greenDark};--glow:rgba(83,206,23,.55)}
+[data-cta=primary]{--bev:${colors.purpleDark};--glow:rgba(150,110,255,.55)}
+[data-cta]::before{content:"";position:absolute;z-index:-1;top:-20%;bottom:-20%;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);animation:cta-shine 3.6s ease-in-out infinite;pointer-events:none}
+@keyframes cta-breathe{0%,100%{--glow-size:10px}50%{--glow-size:24px}}
+@keyframes cta-shine{0%,55%{left:-60%}85%,100%{left:130%}}
+@media (prefers-reduced-motion:reduce){[data-cta],[data-cta]::before{animation:none}}
+`;
+if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getElementById('cta-css')) {
+  const tag = document.createElement('style');
+  tag.id = 'cta-css';
+  tag.textContent = CTA_CSS;
+  document.head.appendChild(tag);
 }
 
 export function Icon({ name, size = 22, color = colors.text }: { name: IconName; size?: number; color?: string }) {
@@ -103,7 +143,7 @@ export function IconButton({ icon, label, onPress, dark }: { icon: IconName; lab
       onPress={onPress}
       hitSlop={6}
       style={({ pressed }) => [styles.iconButton, dark && styles.iconButtonDark, pressed && pressedStyle]}>
-      <Icon name={icon} size={20} color={dark ? '#fff' : colors.text} />
+      <Icon name={icon} size={20} color="#fff" />
     </Pressable>
   );
 }
@@ -115,7 +155,7 @@ export function ScreenHeader({ title, back, children }: { title: string; back?: 
     <SafeAreaView edges={['top']}>
       <View style={styles.header}>
         {back}
-        <Text accessibilityRole="header" style={[styles.headerTitle, rtl, narrow && { fontSize: 24, lineHeight: 30 }]} numberOfLines={2}>
+        <Text accessibilityRole="header" style={[styles.headerTitle, chunky(), rtl, narrow && { fontSize: 24, lineHeight: 32 }]} numberOfLines={2}>
           {title}
         </Text>
         {children}
@@ -126,12 +166,13 @@ export function ScreenHeader({ title, back, children }: { title: string; back?: 
 
 type Variant = 'go' | 'primary' | 'create' | 'soft' | 'danger';
 
-const VARIANTS: Record<Variant, { bg: string; edge?: string; ink: string; border?: string }> = {
-  go: { bg: colors.green, edge: colors.greenDark, ink: '#fff' },
-  primary: { bg: colors.blue, edge: colors.blueDark, ink: '#fff' },
-  create: { bg: colors.yellow, edge: colors.yellowDark, ink: colors.yellowInk },
-  soft: { bg: colors.card, ink: colors.text, border: '#CEC8D6' },
-  danger: { bg: colors.dangerSoft, ink: colors.danger },
+/** The games' chunky buttons: a colour, a darker bevel at the bottom, and outlined white text, or dark text on the light one. */
+const VARIANTS: Record<Variant, { bg: string; bevel: string; outlined: boolean; ink: string }> = {
+  go: { bg: colors.green, bevel: colors.greenDark, outlined: true, ink: '#fff' },
+  primary: { bg: colors.purple, bevel: colors.purpleDark, outlined: true, ink: '#fff' },
+  create: { bg: colors.yellow, bevel: colors.yellowDark, outlined: true, ink: '#fff' },
+  soft: { bg: colors.field, bevel: colors.softBevel, outlined: false, ink: colors.ink },
+  danger: { bg: '#F2484B', bevel: '#B92226', outlined: true, ink: '#fff' },
 };
 
 export function Button({
@@ -152,21 +193,23 @@ export function Button({
   style?: ViewStyle;
 }) {
   const v = VARIANTS[variant];
+  // The big yellow, green and purple buttons are the screen's call to action: they glow on the web.
+  const cta = big && !disabled && variant !== 'soft' && variant !== 'danger' ? { dataSet: { cta: variant } } : null;
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       disabled={disabled}
+      {...(cta as object)}
       style={({ pressed }) => [
         styles.button,
         big && styles.buttonBig,
-        { backgroundColor: v.bg },
-        v.edge && edge(v.edge, big ? 4 : 3),
-        v.border && { borderWidth: 1.5, borderColor: v.border },
+        { backgroundColor: v.bg, boxShadow: `inset 0 -${big ? 6 : 5}px 0 ${v.bevel}` },
         pressed && { transform: [{ translateY: 2 }] },
         disabled && { opacity: 0.5 },
         style,
       ]}>
+      <View pointerEvents="none" style={[styles.gloss, !v.outlined && { opacity: 0.6 }]} />
       {icon === 'google' ? (
         <View style={styles.googleBadge}>
           <Icon name="google" size={big ? 22 : 18} />
@@ -174,7 +217,7 @@ export function Button({
       ) : (
         icon && <Icon name={icon} size={big ? 22 : 18} color={v.ink} />
       )}
-      <Text style={[styles.buttonText, big && styles.buttonTextBig, { color: v.ink }]}>{title}</Text>
+      <Text style={[styles.buttonText, big && styles.buttonTextBig, { color: v.ink }, v.outlined && chunky(big ? 5 : 4)]}>{title}</Text>
     </Pressable>
   );
 }
@@ -188,14 +231,14 @@ export function SearchBox({ value, onChange, placeholder = 'חיפוש לפי ש
         value={value}
         onChangeText={onChange}
         placeholder={placeholder}
-        placeholderTextColor={colors.muted}
+        placeholderTextColor={colors.fieldMuted}
         accessibilityLabel="חיפוש"
         autoCorrect={false}
         returnKeyType="search"
       />
       {!!value && (
         <Pressable accessibilityRole="button" accessibilityLabel="ניקוי החיפוש" hitSlop={8} onPress={() => onChange('')} style={({ pressed }) => pressed && pressedStyle}>
-          <Icon name="close" size={16} color={colors.muted} />
+          <Icon name="close" size={16} color={colors.fieldMuted} />
         </Pressable>
       )}
     </View>
@@ -240,7 +283,7 @@ export function Sheet({ visible, title, onClose, children, footer, modal }: { vi
           <View style={styles.sheetHandle} />
           {!!title && (
             <View style={styles.sheetHead}>
-              <Text accessibilityRole="header" style={[styles.sheetTitle, rtl]} numberOfLines={2}>
+              <Text accessibilityRole="header" style={[styles.sheetTitle, chunky(), rtl]} numberOfLines={2}>
                 {title}
               </Text>
               <IconButton icon="close" label="סגירה" onPress={onClose} />
@@ -298,7 +341,7 @@ export function GameArt({ test, size }: { test: Pick<Test, 'theme' | 'subject'>;
 export function ScoreBadge({ score, short }: { score?: Score; short?: boolean }) {
   return (
     <View style={[styles.badge, score ? styles.badgeScore : styles.badgeNew]}>
-      <Text style={[styles.badgeText, { color: score ? colors.green : '#774900' }]}>
+      <Text style={[styles.badgeText, { color: colors.ink }]}>
         {score ? `${short ? '' : 'ציון '}${score.score}/${score.total}` : 'עוד לא שיחקו'}
       </Text>
     </View>
@@ -366,38 +409,39 @@ export function TestCard({
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 44, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 10, width: '100%', maxWidth: 600, alignSelf: 'center' },
-  headerTitle: { flex: 1, fontFamily: font.black, fontSize: 28, lineHeight: 35, letterSpacing: -0.6, color: colors.text },
-  iconButton: { width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  iconButtonDark: { backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 0 },
-  button: { flexDirection: 'row-reverse', gap: 8, borderRadius: 14, minHeight: 46, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 3 },
-  buttonBig: { alignSelf: 'stretch', borderRadius: 16, minHeight: 54, marginBottom: 4 },
-  buttonText: { fontSize: 16, fontFamily: font.bold, flexShrink: 1, textAlign: 'center' },
+  headerTitle: { flex: 1, fontFamily: font.black, fontSize: 30, lineHeight: 38, color: colors.title },
+  iconButton: { width: 44, height: 44, borderRadius: 13, borderWidth: 3, borderColor: colors.ink, backgroundColor: colors.purple, alignItems: 'center', justifyContent: 'center', boxShadow: `inset 0 -4px 0 ${colors.purpleDark}, 0 0 0 2px ${colors.rim}` },
+  iconButtonDark: { backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 0, boxShadow: 'none' },
+  button: { flexDirection: 'row-reverse', gap: 8, borderRadius: 14, minHeight: 48, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 3, borderWidth: 3, borderColor: colors.ink, overflow: 'hidden' },
+  buttonBig: { alignSelf: 'stretch', borderRadius: 18, minHeight: 58, marginBottom: 4 },
+  gloss: { position: 'absolute', top: 3, left: 8, right: 8, height: '38%', borderTopLeftRadius: 11, borderTopRightRadius: 11, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, backgroundColor: 'rgba(255,255,255,0.28)' },
+  buttonText: { fontSize: 17, fontFamily: font.black, flexShrink: 1, textAlign: 'center' },
   googleBadge: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  buttonTextBig: { fontSize: 18 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 50, borderWidth: 1.5, borderColor: '#D5CFC6', borderRadius: 15, paddingHorizontal: 14, backgroundColor: colors.card },
-  searchInput: { flex: 1, height: '100%', fontSize: 16, fontFamily: font.regular, color: colors.text },
+  buttonTextBig: { fontSize: 21 },
+  search: { ...fieldStyle, flexDirection: 'row', alignItems: 'center', gap: 8, height: 52, paddingHorizontal: 14 },
+  searchInput: { flex: 1, height: '100%', fontSize: 16, fontFamily: font.medium, color: colors.fieldText },
   testCard: { padding: 14, gap: 12, marginBottom: 16 },
-  testNew: { borderWidth: 2, borderColor: colors.yellow, marginTop: 8 },
+  testNew: { borderColor: colors.yellow, marginTop: 8 },
   newStar: { position: 'absolute', top: -14, left: 12, zIndex: 1 },
   testTop: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
   testScore: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', minHeight: 30, marginVertical: -4 },
-  testTitle: { fontFamily: font.bold, fontSize: 17, color: colors.text },
+  testTitle: { fontFamily: font.extraBold, fontSize: 18, color: colors.text },
   testMeta: { fontFamily: font.regular, fontSize: 14, color: colors.muted },
-  badge: { alignSelf: 'center', borderRadius: 13, paddingHorizontal: 10, paddingVertical: 4 },
-  badgeNew: { backgroundColor: '#FFF0C8' },
-  badgeScore: { backgroundColor: '#E5F6ED' },
-  badgeText: { fontFamily: font.bold, fontSize: 14 },
+  badge: { alignSelf: 'center', borderRadius: 11, borderWidth: 3, borderColor: colors.ink, paddingHorizontal: 10, paddingVertical: 3 },
+  badgeNew: { backgroundColor: colors.yellow, boxShadow: `inset 0 -3px 0 ${colors.yellowDark}` },
+  badgeScore: { backgroundColor: colors.green, boxShadow: `inset 0 -3px 0 ${colors.greenDark}` },
+  badgeText: { fontFamily: font.extraBold, fontSize: 14 },
   hero: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   spark: { position: 'absolute' },
   link: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 44 },
   linkText: { fontSize: 15, fontFamily: font.bold, color: colors.blue },
-  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(23,18,55,0.47)', justifyContent: 'flex-end' },
-  sheet: { width: '100%', maxWidth: 600, maxHeight: '96%', alignSelf: 'center', backgroundColor: '#FFFDF9', borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 12, gap: 14 },
-  sheetHandle: { width: 38, height: 4, borderRadius: 5, backgroundColor: '#D5CFC6', alignSelf: 'center' },
+  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(10,5,40,0.6)', justifyContent: 'flex-end' },
+  sheet: { width: '100%', maxWidth: 600, maxHeight: '96%', alignSelf: 'center', backgroundColor: colors.sheet, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: 3, borderBottomWidth: 0, borderColor: colors.ink, boxShadow: PANEL_SHADOW, paddingTop: 12, gap: 14 },
+  sheetHandle: { width: 38, height: 5, borderRadius: 5, backgroundColor: colors.rim, alignSelf: 'center' },
   sheetHead: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingHorizontal: 20 },
-  sheetTitle: { flex: 1, fontFamily: font.black, fontSize: 26, lineHeight: 33, letterSpacing: -0.6, color: colors.text },
+  sheetTitle: { flex: 1, fontFamily: font.black, fontSize: 26, lineHeight: 34, color: colors.title },
   sheetBody: { paddingHorizontal: 20, paddingBottom: 4, gap: 14 },
-  feature: { backgroundColor: '#171145', borderRadius: 22, overflow: 'hidden' },
+  feature: { backgroundColor: '#171145', borderRadius: 20, borderWidth: 3, borderColor: colors.ink, overflow: 'hidden' },
   featureImage: { width: '100%', height: 158 },
   featureWorld: { alignItems: 'center', justifyContent: 'center' },
   featureMeta: { fontSize: 14, fontFamily: font.regular, color: '#E3DDFF' },

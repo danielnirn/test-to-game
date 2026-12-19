@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { FeedbackGift } from '../components/FeedbackForm';
-import { Background, cardStyle, colors, edge, font, IconButton, images, rtl, pressedStyle, ScreenHeader } from '../components/ui';
+import { Background, cardStyle, colors, font, IconButton, images, rtl, pressedStyle, ScreenHeader } from '../components/ui';
 import { PACKS } from '../lib/packs';
 import { store } from '../lib/store';
 import { useLogView } from '../lib/visits';
@@ -72,7 +72,7 @@ export default function Shop() {
         <FeedbackGift />
         {busy === 'finish' && <ActivityIndicator color={colors.blue} />}
         {notice && (
-          <View style={[cardStyle, styles.notice, notice.ok && { backgroundColor: '#E7F8EE' }]}>
+          <View style={[cardStyle, styles.notice, notice.ok && { backgroundColor: colors.okSoft }]}>
             <Text style={[rtl, styles.noticeText]}>{notice.text}</Text>
           </View>
         )}
@@ -86,7 +86,7 @@ export default function Shop() {
                   {(p.price / p.tests).toFixed(2)} ₪ למשחק
                 </Text>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel={`קנייה של ${p.tests} משחקים ב-${p.price} ₪`} disabled={!!busy} onPress={() => buy(p.id)} style={({ pressed }) => [styles.price, edge(colors.yellowDark, 4), pressed && pressedStyle]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`קנייה של ${p.tests} משחקים ב-${p.price} ₪`} disabled={!!busy} onPress={() => buy(p.id)} style={({ pressed }) => [styles.price, pressed && pressedStyle]}>
                 {busy === p.id ? <ActivityIndicator color={colors.yellowInk} /> : <Text style={styles.priceText}>{p.price} ₪</Text>}
               </Pressable>
             </View>
@@ -108,11 +108,11 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 18, paddingTop: 4, paddingBottom: 32, gap: 14 },
   hero: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
   pack: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, padding: 16 },
-  packBest: { borderWidth: 2, borderColor: colors.blue },
+  packBest: { borderColor: colors.yellow, boxShadow: '0 0 16px 2px rgba(250,198,2,0.5)' },
   packTitle: { fontSize: 17, lineHeight: 25, fontFamily: font.bold, color: colors.text },
   packMeta: { fontSize: 14, lineHeight: 21, fontFamily: font.regular, color: colors.muted },
-  price: { width: 92, minHeight: 46, borderRadius: 16, backgroundColor: colors.yellow, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  priceText: { fontSize: 16, fontFamily: font.bold, color: colors.yellowInk, writingDirection: 'rtl' },
+  price: { width: 92, minHeight: 48, borderRadius: 14, borderWidth: 3, borderColor: colors.ink, backgroundColor: colors.yellow, boxShadow: `inset 0 -5px 0 ${colors.yellowDark}`, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  priceText: { fontSize: 17, fontFamily: font.black, color: colors.yellowInk, writingDirection: 'rtl' },
   notice: { padding: 14 },
   noticeText: { fontSize: 15, fontFamily: font.medium, color: colors.text, textAlign: 'center' },
   perks: { fontSize: 16, lineHeight: 24, fontFamily: font.regular, color: colors.muted },

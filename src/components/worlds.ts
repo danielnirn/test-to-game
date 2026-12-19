@@ -38,9 +38,9 @@ export function journey(test: Look): string {
   return where ? `${test.style === 'quiz' ? 'משחק' : 'מסע'} ${where}` : '';
 }
 
-/** The top of the running game's sky, so the bar above it continues the game. Paper for old games with a page of their own. */
+/** The top of the running game's sky, so the bar above it continues the game. The app's own night for old games with a page of their own. */
 export function gameSky(test?: Pick<Test, 'theme' | 'html'> | null): { bg: string; ink: string; dark: boolean } {
-  if (!test?.html?.includes(',SKY=[')) return { bg: colors.bgTop, ink: colors.text, dark: false };
+  if (!test?.html?.includes(',SKY=[')) return { bg: colors.bgTop, ink: colors.text, dark: colors.dark };
   return { bg: WORLD_SKY[gameWorld(test.theme)][0], ink: '#FFFFFF', dark: true };
 }
 
@@ -48,5 +48,6 @@ export function gameSky(test?: Pick<Test, 'theme' | 'html'> | null): { bg: strin
 export function worldSurface(test?: Look | null): { bg: string; ink: string; soft: string; dark: boolean } {
   if (test?.theme === 'space') return { bg: '#171044', ink: '#FFFFFF', soft: '#E5DFFF', dark: true };
   const known = !!test?.theme && test.theme in WORLDS;
-  return { bg: known ? worldTint(test.theme) : colors.bgTop, ink: colors.text, soft: known ? colors.text : colors.muted, dark: false };
+  if (!known) return { bg: colors.bgTop, ink: colors.text, soft: colors.muted, dark: colors.dark };
+  return { bg: worldTint(test.theme), ink: colors.ink, soft: colors.ink, dark: false };
 }

@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { getFeedbackPrompt, setFeedbackPrompt } from '../lib/feedback';
 import { store } from '../lib/store';
 import { feedbackCharsMissing } from '../lib/types';
-import { Button, cardStyle, colors, font, Icon, LinkButton, Mascot, rtl, pressedStyle, Sheet } from './ui';
+import { fieldStyle, Button, cardStyle, colors, font, Icon, LinkButton, Mascot, rtl, pressedStyle, Sheet } from './ui';
 
 /**
  * 1-5 stars and at least a few words, sent to the app owner. Once sent, the thank-you (and the games the
@@ -73,7 +73,7 @@ export function FeedbackForm({ onSent, onDone }: { onSent?: (added: number) => v
       <View style={styles.stars}>
         {[1, 2, 3, 4, 5].map((n) => (
           <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} כוכבים`} hitSlop={6} onPress={() => setRating(n)} style={({ pressed }) => pressed && pressedStyle}>
-            <Icon name="starSolid" size={40} color={n <= rating ? '#D79100' : '#D6CFBF'} />
+            <Icon name="starSolid" size={40} color={n <= rating ? colors.yellow : colors.off} />
           </Pressable>
         ))}
       </View>
@@ -82,7 +82,7 @@ export function FeedbackForm({ onSent, onDone }: { onSent?: (added: number) => v
         value={text}
         onChangeText={setText}
         placeholder="מה אהבתם? מה היה חסר?"
-        placeholderTextColor={colors.muted}
+        placeholderTextColor={colors.fieldMuted}
         multiline
         maxLength={2000}
       />
@@ -186,19 +186,19 @@ export function FeedbackGift({ look = 'line', onSent, onDismiss }: { look?: 'lin
 const styles = StyleSheet.create({
   form: { gap: 14 },
   stars: { flexDirection: 'row-reverse', justifyContent: 'center', gap: 10 },
-  input: { minHeight: 96, borderWidth: 1.5, borderColor: '#D5CFC6', borderRadius: 15, padding: 13, fontSize: 16, fontFamily: font.regular, color: colors.text, backgroundColor: colors.card, textAlignVertical: 'top' },
+  input: { ...fieldStyle, minHeight: 96, padding: 13, fontSize: 16, fontFamily: font.medium, textAlignVertical: 'top' },
   error: { color: colors.danger, fontSize: 14, fontFamily: font.regular },
   done: { alignItems: 'center', gap: 12, paddingTop: 4 },
   doneTitle: { fontSize: 26, fontFamily: font.extraBold, color: colors.text },
   doneText: { fontSize: 16, fontFamily: font.regular, color: colors.muted, textAlign: 'center' },
-  giftBox: { alignSelf: 'stretch', alignItems: 'center', backgroundColor: '#E7F8EE', borderRadius: 20, paddingVertical: 14, gap: 2 },
-  giftBig: { fontSize: 24, fontFamily: font.extraBold, color: colors.greenDark },
-  giftSmall: { fontSize: 14, fontFamily: font.bold, color: colors.greenDark },
+  giftBox: { alignSelf: 'stretch', alignItems: 'center', backgroundColor: colors.okSoft, borderWidth: 3, borderColor: colors.ink, borderRadius: 20, paddingVertical: 14, gap: 2 },
+  giftBig: { fontSize: 24, fontFamily: font.extraBold, color: colors.green },
+  giftSmall: { fontSize: 14, fontFamily: font.bold, color: colors.text },
   text: { fontSize: 16, lineHeight: 24, fontFamily: font.regular, color: colors.muted },
   card: { padding: 16, gap: 12, marginBottom: 14 },
   cardHead: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
   cardTitle: { flex: 1, fontSize: 17, lineHeight: 25, fontFamily: font.bold, color: colors.text },
   dismiss: { position: 'absolute', top: 14, left: 14, zIndex: 1 },
-  line: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, borderRadius: 24, backgroundColor: colors.blueSoft, paddingHorizontal: 12 },
+  line: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, borderRadius: 14, borderWidth: 3, borderColor: colors.ink, backgroundColor: colors.blueSoft, paddingHorizontal: 12 },
   lineText: { flexShrink: 1, fontSize: 14, fontFamily: font.bold, color: colors.text },
 });

@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 
-import { Background, Button, colors, font, Hero, IconButton, rtl, ScreenHeader } from '../components/ui';
+import { fieldStyle, Background, Button, colors, font, Hero, IconButton, rtl, ScreenHeader } from '../components/ui';
 import { useAuth } from '../lib/auth';
 
 /** Where the "forgot password" email lands: the link has signed the parent in, and they choose a new password. */
@@ -46,7 +46,7 @@ export default function NewPassword() {
                 value={password}
                 onChangeText={setPassword}
                 placeholder="סיסמה חדשה"
-                placeholderTextColor={colors.muted}
+                placeholderTextColor={colors.fieldMuted}
                 secureTextEntry
                 autoComplete="new-password"
                 onSubmitEditing={save}
@@ -65,6 +65,6 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: 520, alignSelf: 'center', padding: 18, paddingBottom: 60, gap: 12 },
   title: { fontSize: 21, lineHeight: 28, fontFamily: font.bold, color: colors.text, textAlign: 'center' },
   text: { fontSize: 16, lineHeight: 24, fontFamily: font.regular, color: colors.muted, textAlign: 'center' },
-  input: { borderWidth: 1.5, borderColor: '#D5CFC6', borderRadius: 15, paddingHorizontal: 14, height: 50, fontSize: 16, fontFamily: font.regular, color: colors.text, backgroundColor: colors.card },
+  input: { ...fieldStyle, paddingHorizontal: 14, height: 52, fontSize: 16, fontFamily: font.medium },
   error: { color: colors.danger, fontSize: 14, fontFamily: font.medium, textAlign: 'center' },
 });

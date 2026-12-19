@@ -19,7 +19,7 @@ import {
 
 import { FeedbackGift, useFirstFeedback } from '../../components/FeedbackForm';
 import { useAuth } from '../../lib/auth';
-import { Background, Button, cardStyle, colors, edge, font, GameFeature, Hero, Icon, IconButton, LinkButton, Mascot, Pose, rtl, ScreenHeader, pressedStyle, WHITE_THUMB } from '../../components/ui';
+import { Background, Button, cardStyle, chunky, colors, edge, fieldStyle, font, GameFeature, Hero, Icon, IconButton, LinkButton, Mascot, Pose, rtl, ScreenHeader, pressedStyle, WHITE_THUMB } from '../../components/ui';
 import { worldArt, worldName, worldTint } from '../../components/worlds';
 import { useKeyboardOpen } from '../../lib/useKeyboardOpen';
 import { ltrMath } from '../../lib/bidi';
@@ -224,9 +224,9 @@ export default function Create() {
         {remaining !== null && (
           // Reads as a button to buy more, not only as a count.
           <Pressable accessibilityRole="button" accessibilityLabel={`נשארו ${remaining} משחקים. ${guest ? 'להרשמה' : 'לקנות עוד'}`} onPress={moreGames} style={({ pressed }) => [styles.quotaPill, pressed && pressedStyle]}>
-            <Icon name="file" size={20} color={colors.blue} />
+            <Icon name="file" size={20} color={colors.ink} />
             <Text style={styles.quota} numberOfLines={1}>נשארו {remaining}</Text>
-            <Icon name="plus" size={16} color={colors.blue} />
+            <Icon name="plus" size={16} color={colors.ink} />
           </Pressable>
         )}
       </ScreenHeader>
@@ -264,18 +264,18 @@ export default function Create() {
             )}
 
               {!typing && <Hero image="writing" size={150} />}
-              {!typing && <Text style={styles.prompt}>מה נתרגל היום?</Text>}
+              {!typing && <Text style={[styles.prompt, chunky()]}>מה נתרגל היום?</Text>}
               <View style={styles.paper}>
                 <TextInput style={[styles.topic, rtl, NO_OUTLINE]} value={text} onChangeText={setText}
-                  accessibilityLabel="נושא המשחק" placeholder="למשל, חיבור וחיסור עד 20" placeholderTextColor={colors.muted} multiline editable={!busy} />
+                  accessibilityLabel="נושא המשחק" placeholder="למשל, חיבור וחיסור עד 20" placeholderTextColor={colors.fieldMuted} multiline editable={!busy} />
                 <View style={styles.photoRow}>
                   <Pressable onPress={() => pick(Platform.OS !== 'web')} disabled={!!busy} accessibilityRole="button" style={({ pressed }) => [styles.photo, pressed && pressedStyle]}>
-                    <Icon name="camera" color={colors.blue} />
+                    <Icon name="camera" color={colors.purpleDark} />
                     <Text style={styles.photoText}>{Platform.OS === 'web' ? 'העלאת דף עבודה' : 'צילום דף עבודה'}</Text>
                   </Pressable>
                   {Platform.OS !== 'web' && (
                     <Pressable accessibilityRole="button" accessibilityLabel="צירוף תמונה" onPress={() => pick(false)} disabled={!!busy} style={({ pressed }) => [styles.clip, pressed && pressedStyle]}>
-                      <Icon name="clip" color={colors.blue} />
+                      <Icon name="clip" color={colors.purpleDark} />
                     </Pressable>
                   )}
                 </View>
@@ -297,7 +297,7 @@ export default function Create() {
                 <Text style={[styles.gradeLabel, rtl]}>כיתה</Text>
                 <View style={styles.vowels}>
                   <Text style={[styles.vowelLabel, rtl]}>עם ניקוד</Text>
-                  <Switch accessibilityLabel="משחק מנוקד" trackColor={{ true: colors.blue, false: '#D7D1C8' }} {...WHITE_THUMB} value={vowels} onValueChange={setVowels} />
+                  <Switch accessibilityLabel="משחק מנוקד" trackColor={{ true: colors.blue, false: colors.off }} {...WHITE_THUMB} value={vowels} onValueChange={setVowels} />
                 </View>
               </View>
               <View style={styles.grades}>
@@ -309,7 +309,7 @@ export default function Create() {
                     accessibilityState={{ selected: grade === g }}
                     onPress={() => setGrade(grade === g ? null : g)}
                     style={({ pressed }) => [[styles.grade, grade === g && styles.gradeOn], pressed && pressedStyle]}>
-                    <Text style={[styles.gradeText, grade === g && { color: colors.card, fontFamily: font.bold }]}>{g}׳</Text>
+                    <Text style={[styles.gradeText, grade === g && { color: colors.ink, fontFamily: font.extraBold }]}>{g}׳</Text>
                   </Pressable>
                 ))}
               </View>
@@ -394,7 +394,7 @@ export default function Create() {
             )}
             <View style={styles.inputRow}>
               <Pressable accessibilityRole="button" accessibilityLabel="שליחה" onPress={() => send()} disabled={!!busy} style={({ pressed }) => [[styles.send, edge(colors.blueDark), busy && { opacity: 0.5 }], pressed && pressedStyle]}>
-                <Icon name="send" size={24} color="#fff" />
+                <Icon name="send" size={24} color={colors.ink} />
               </Pressable>
               <View style={styles.inputPill}>
                 <TextInput
@@ -402,7 +402,7 @@ export default function Create() {
                   value={text}
                   onChangeText={setText}
                   placeholder={canConfirm ? 'כתבו כאן לשינויים' : 'כתבו כאן לחכמון'}
-                  placeholderTextColor={colors.muted}
+                  placeholderTextColor={colors.fieldMuted}
                   multiline
                   rows={1}
                   editable={!busy}
@@ -508,7 +508,7 @@ function Ready({ test }: { test: Test }) {
     <View style={{ gap: 14 }}>
       <Hero image="winning" size={128} />
       <View style={{ gap: 4 }}>
-        <Text style={styles.title}>המשחק מוכן!</Text>
+        <Text style={[styles.title, chunky()]}>המשחק מוכן!</Text>
         <Text style={styles.sub}>המשחק פרטי ונשמר במשחקים שלי.</Text>
       </View>
       <GameFeature test={test} meta={[test.theme !== 'surprise' && worldName(test.theme), way].filter(Boolean).join(' · ')} />
@@ -539,7 +539,7 @@ function OutOfGames({ limit, onGift, guest }: { limit: number; onGift: () => voi
       <View style={{ gap: 14 }}>
         <Hero image="tickets" size={136} />
         <View style={{ gap: 4 }}>
-          <Text style={styles.title}>רוצים עוד משחקים?</Text>
+          <Text style={[styles.title, chunky()]}>רוצים עוד משחקים?</Text>
           <Text style={styles.sub}>הרשמה בחינם שומרת את המשחק שיצרתם ונותנת עוד 4 משחקים.</Text>
         </View>
         <Button title="הרשמה בחינם" variant="create" big onPress={() => router.push('/login')} />
@@ -551,7 +551,7 @@ function OutOfGames({ limit, onGift, guest }: { limit: number; onGift: () => voi
     <View style={{ gap: 14 }}>
       <Hero image="tickets" size={136} />
       <View style={{ gap: 4 }}>
-        <Text style={styles.title}>ניצלתם את כל {limit} המשחקים</Text>
+        <Text style={[styles.title, chunky()]}>ניצלתם את כל {limit} המשחקים</Text>
         <Text style={styles.sub}>אפשר להמשיך לשחק במשחקים שיצרתם ולבחור משחקים מהמאגר ללא תשלום.</Text>
       </View>
       <Button title="למאגר המוכן" icon="library" variant="create" big onPress={() => router.navigate('/library')} />
@@ -615,36 +615,36 @@ const STYLE_INFO: Record<string, { title: string; sub: string; icon: 'map' | 'li
 
 const styles = StyleSheet.create({
   topBar: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, ...WIDE },
-  step: { backgroundColor: colors.blueSoft, borderRadius: 13, paddingHorizontal: 10, paddingVertical: 4 },
-  stepText: { fontFamily: font.bold, fontSize: 14, color: colors.blue },
-  title: { fontSize: 28, lineHeight: 35, letterSpacing: -0.6, fontFamily: font.black, color: colors.text, textAlign: 'center' },
+  step: { backgroundColor: colors.tag, borderRadius: 11, borderWidth: 3, borderColor: colors.ink, paddingHorizontal: 10, paddingVertical: 3 },
+  stepText: { fontFamily: font.extraBold, fontSize: 14, color: colors.tagText },
+  title: { fontSize: 28, lineHeight: 37, fontFamily: font.black, color: colors.title, textAlign: 'center' },
   sub: { fontSize: 16, lineHeight: 24, fontFamily: font.regular, color: colors.muted, textAlign: 'center', writingDirection: 'rtl' },
   says: { flex: 1, fontSize: 17, lineHeight: 25, fontFamily: font.bold, color: colors.text },
   moreCard: { padding: 16, gap: 6, marginTop: 10 },
   moreRow: { flexDirection: 'row-reverse', justifyContent: 'space-between' },
-  quotaPill: { flexShrink: 0, flexDirection: 'row-reverse', alignItems: 'center', gap: 8, minHeight: 44, padding: 4 },
-  quota: { color: colors.blue, fontSize: 14, fontFamily: font.bold },
+  quotaPill: { flexShrink: 0, flexDirection: 'row-reverse', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 10, borderRadius: 12, borderWidth: 3, borderColor: colors.ink, backgroundColor: colors.yellow, boxShadow: `inset 0 -3px 0 ${colors.yellowDark}` },
+  quota: { color: colors.ink, fontSize: 14, fontFamily: font.extraBold },
   low: { alignSelf: 'center' },
   lowText: { fontSize: 14, fontFamily: font.medium, color: colors.muted },
   lowLink: { fontFamily: font.bold, color: colors.blue, textDecorationLine: 'underline' },
   messages: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 4, paddingBottom: 18, gap: 16, ...WIDE },
   // The writing box takes the spare height, so a tall phone has no empty band above the button.
   examples: { flexGrow: 1, gap: 12 },
-  prompt: { fontSize: 33, lineHeight: 42, letterSpacing: -0.7, fontFamily: font.black, color: colors.text, textAlign: 'center' },
-  paper: { flexGrow: 1, maxHeight: 220, backgroundColor: colors.card, borderWidth: 1.5, borderColor: '#D5CFC6', borderRadius: 15, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 },
+  prompt: { fontSize: 33, lineHeight: 44, fontFamily: font.black, color: colors.yellow, textAlign: 'center' },
+  paper: { ...fieldStyle, flexGrow: 1, maxHeight: 220, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 },
   clip: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  topic: { flexGrow: 1, minHeight: 56, textAlignVertical: 'top', fontFamily: font.regular, fontSize: 17, color: colors.text },
+  topic: { flexGrow: 1, minHeight: 56, textAlignVertical: 'top', fontFamily: font.medium, fontSize: 17, color: colors.fieldText },
   photoRow: { flexDirection: 'row-reverse', justifyContent: 'space-between' },
   photo: { flexDirection: 'row-reverse', gap: 8, alignItems: 'center', minHeight: 44 },
-  photoText: { fontFamily: font.bold, fontSize: 16, color: colors.blue },
+  photoText: { fontFamily: font.bold, fontSize: 16, color: colors.purpleDark },
   gradeHead: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, marginBottom: -6 },
   vowels: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
   vowelLabel: { fontFamily: font.medium, fontSize: 15, color: colors.text },
   exampleRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-  example: { borderRadius: 24, minHeight: 40, justifyContent: 'center', backgroundColor: colors.blueSoft, paddingHorizontal: 12 },
-  exampleText: { fontFamily: font.bold, fontSize: 14, color: colors.text },
+  example: { borderRadius: 12, borderWidth: 3, borderColor: colors.ink, minHeight: 40, justifyContent: 'center', backgroundColor: colors.tag, boxShadow: `inset 0 -3px 0 ${colors.tagBevel}, 0 0 0 2px ${colors.rim}`, paddingHorizontal: 12 },
+  exampleText: { fontFamily: font.extraBold, fontSize: 14, color: colors.tagText },
   assistantRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
-  bubble: { borderRadius: 17, paddingVertical: 13, paddingHorizontal: 16, gap: 8 },
+  bubble: { borderRadius: 18, borderWidth: 3, borderColor: colors.ink, paddingVertical: 12, paddingHorizontal: 15, gap: 8 },
   user: { alignSelf: 'flex-start', maxWidth: '82%', backgroundColor: colors.parentBubble, borderBottomLeftRadius: 3 },
   bubbleText: { fontSize: 16, lineHeight: 23, fontFamily: font.regular, color: colors.text },
   userText: { color: '#fff' },
@@ -652,30 +652,30 @@ const styles = StyleSheet.create({
   previewTitle: { fontFamily: font.bold, fontSize: 21, lineHeight: 28, color: colors.text, marginBottom: 4 },
   more: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', minHeight: 44 },
   moreText: { fontFamily: font.bold, fontSize: 15, color: colors.blue },
-  question: { paddingVertical: 11, gap: 3, borderBottomWidth: 1, borderColor: '#ECE8E2' },
+  question: { paddingVertical: 11, gap: 3, borderBottomWidth: 1, borderColor: colors.rim },
   questionText: { fontFamily: font.regular, fontSize: 16, lineHeight: 23, color: colors.text },
   option: { fontFamily: font.regular, fontSize: 14, lineHeight: 21, color: colors.muted, paddingRight: 12 },
-  similar: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, borderRadius: 14, backgroundColor: colors.blueSoft, paddingVertical: 10, paddingHorizontal: 12 },
+  similar: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, borderRadius: 14, borderWidth: 3, borderColor: colors.ink, backgroundColor: colors.blueSoft, paddingVertical: 10, paddingHorizontal: 12 },
   similarText: { flex: 1, fontFamily: font.bold, fontSize: 15, color: colors.text },
   choose: { paddingHorizontal: 18, paddingTop: 4, paddingBottom: 16, gap: 12, ...WIDE },
   worlds: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
-  world: { width: '47%', flexGrow: 1, height: 96, borderRadius: 18, borderWidth: 3, borderColor: 'transparent' },
-  worldOn: { borderColor: colors.blue },
+  world: { width: '47%', flexGrow: 1, height: 96, borderRadius: 18, borderWidth: 3, borderColor: colors.ink },
+  worldOn: { borderColor: colors.yellow, boxShadow: '0 0 14px 2px rgba(250,198,2,0.6)' },
   worldIllustration: { position: 'absolute', left: 2, top: 1, width: 80, height: 80 },
-  worldName: { position: 'absolute', bottom: 8, right: 8, backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 4 },
-  worldNameText: { fontFamily: font.bold, fontSize: 15, color: colors.text },
-  worldCheck: { position: 'absolute', top: 5, right: 5, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
+  worldName: { position: 'absolute', bottom: 8, right: 8, backgroundColor: '#fff', borderRadius: 10, borderWidth: 2, borderColor: colors.ink, paddingHorizontal: 9, paddingVertical: 3 },
+  worldNameText: { fontFamily: font.extraBold, fontSize: 15, color: colors.ink },
+  worldCheck: { position: 'absolute', top: 5, right: 5, width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   chooseTitle: { fontFamily: font.bold, fontSize: 17, color: colors.text, marginTop: 4 },
-  way: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, minHeight: 64, paddingHorizontal: 12, borderRadius: 14, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.card },
-  wayOn: { borderColor: colors.blue, backgroundColor: '#F3EFFF' },
+  way: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, minHeight: 64, paddingHorizontal: 12, borderRadius: 16, borderWidth: 3, borderColor: colors.ink, backgroundColor: colors.card, boxShadow: `inset 0 0 0 2px ${colors.rim}` },
+  wayOn: { borderColor: colors.yellow, backgroundColor: colors.blueSoft, boxShadow: '0 0 14px 2px rgba(250,198,2,0.5)' },
   wayTitle: { fontFamily: font.bold, fontSize: 17, color: colors.text },
   waySub: { fontFamily: font.regular, fontSize: 14, color: colors.muted },
   chooseBottom: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 24, ...WIDE },
   grades: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
   gradeLabel: { fontFamily: font.bold, fontSize: 16, color: colors.text },
-  grade: { flex: 1, height: 46, borderRadius: 13, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  gradeOn: { backgroundColor: colors.blue, borderColor: colors.blue },
-  gradeText: { fontFamily: font.bold, fontSize: 18, color: colors.text },
+  grade: { flex: 1, height: 46, borderRadius: 13, borderWidth: 3, borderColor: colors.ink, backgroundColor: colors.tag, boxShadow: `inset 0 -4px 0 ${colors.tagBevel}`, alignItems: 'center', justifyContent: 'center' },
+  gradeOn: { backgroundColor: colors.yellow, boxShadow: `inset 0 -4px 0 ${colors.yellowDark}` },
+  gradeText: { fontFamily: font.extraBold, fontSize: 18, color: colors.tagText },
   thumbRow: { flexDirection: 'row-reverse', gap: 8, flexWrap: 'wrap' },
   pending: { paddingHorizontal: 16, paddingBottom: 6, ...WIDE },
   thumb: { width: 64, height: 64, borderRadius: 14, backgroundColor: colors.border },
@@ -683,8 +683,8 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, fontSize: 14, fontFamily: font.medium, paddingHorizontal: 4 },
   bottom: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 12, gap: 12, ...WIDE },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  inputPill: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', backgroundColor: colors.card, borderRadius: 15, borderWidth: 1.5, borderColor: '#D5CFC6', paddingHorizontal: 10, minHeight: 52, marginBottom: 4 },
-  input: { flex: 1, minHeight: 48, maxHeight: 120, paddingHorizontal: 6, paddingVertical: 12, fontSize: 17, lineHeight: 23, fontFamily: font.regular, color: colors.text },
-  iconBtn: { width: 48, height: 52, borderRadius: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  send: { width: 48, height: 52, borderRadius: 14, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  inputPill: { ...fieldStyle, flex: 1, flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 10, minHeight: 52, marginBottom: 4 },
+  input: { flex: 1, minHeight: 46, maxHeight: 120, paddingHorizontal: 6, paddingVertical: 11, fontSize: 17, lineHeight: 23, fontFamily: font.medium, color: colors.fieldText },
+  iconBtn: { width: 48, height: 52, borderRadius: 14, backgroundColor: colors.purple, borderWidth: 3, borderColor: colors.ink, boxShadow: `inset 0 -4px 0 ${colors.purpleDark}`, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  send: { width: 48, height: 52, borderRadius: 14, borderWidth: 3, borderColor: colors.ink, backgroundColor: colors.yellow, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
 });

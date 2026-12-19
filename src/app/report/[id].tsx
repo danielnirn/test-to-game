@@ -61,7 +61,7 @@ export default function ReportScreen() {
             {!detailed ? (
               <Text style={[styles.note, rtl]}>המשחק הזה נוצר לפני שנוסף הדוח המפורט, ולכן מוצגים רק הציונים.</Text>
             ) : weak.length === 0 ? (
-              <View style={[styles.wash, { backgroundColor: '#E5F6ED' }]}>
+              <View style={[styles.wash, { backgroundColor: colors.okSoft }]}>
                 <Text style={[styles.washText, rtl, { color: colors.green }]}>כל הכבוד! אין נושא שדורש חיזוק מיוחד.</Text>
               </View>
             ) : (
@@ -174,6 +174,6 @@ const styles = StyleSheet.create({
   topicRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
   topicName: { flex: 1, fontSize: 16, lineHeight: 23, fontFamily: font.regular, color: colors.text },
   topicCount: { fontSize: 16, fontFamily: font.regular, color: colors.text },
-  track: { height: 9, borderRadius: 10, backgroundColor: '#EEEAF4', flexDirection: 'row-reverse', overflow: 'hidden' },
-  fill: { height: 9, borderRadius: 10 },
+  track: { height: 12, borderRadius: 10, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.off, flexDirection: 'row-reverse', overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: 8 },
 });

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, ScrollViewInstance, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { FeedbackGift, FeedbackSheet } from '../../components/FeedbackForm';
-import { APP_NAME, Background, Button, cardStyle, colors, font, GameArt, Icon, IconName, LinkButton, rtl, ScoreBadge, ScreenHeader, SearchBox, Sheet, TestCard, pressedStyle, WHITE_THUMB } from '../../components/ui';
+import { AppTheme, appTheme, setAppTheme } from '../../components/colors';
+import { APP_NAME, Background, Button, cardStyle, colors, fieldStyle, font, GameArt, Icon, IconName, LinkButton, rtl, ScoreBadge, ScreenHeader, SearchBox, Sheet, TestCard, pressedStyle, WHITE_THUMB } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { getFeedbackPrompt, setFeedbackPrompt, shouldAskFeedback } from '../../lib/feedback';
 import { ltrMath } from '../../lib/bidi';
@@ -26,6 +27,12 @@ const COLLAPSED_KEY = 'ttg.mineCollapsed';
 /** From this many games, a search field helps. */
 const SEARCH_FROM = 4;
 
+
+/** The two looks a parent can pick for the app's own screens. The games keep their worlds either way. */
+const THEME_CHOICES: [AppTheme, string][] = [
+  ['purple', 'סגול'],
+  ['white', 'לבן'],
+];
 export default function Mine() {
   useLogView('mine');
   const router = useRouter();
@@ -199,7 +206,7 @@ export default function Mine() {
                 <Button title="שליחה לילד" icon="share" variant="create" style={styles.sendAction} onPress={() => run(() => sendToKid(t), 'השליחה נכשלה')} />
                 <Button title="לשחק כאן" variant="soft" style={styles.action} onPress={() => router.push(`/play/${t.id}`)} />
                 <Pressable accessibilityRole="button" accessibilityLabel="עוד פעולות" onPress={() => setMenuId(t.id)} style={({ pressed }) => [styles.more, pressed && pressedStyle]}>
-                  <Icon name="dots" size={20} />
+                  <Icon name="dots" size={20} color={colors.ink} />
                 </Pressable>
               </View>
             </TestCard>
@@ -246,13 +253,22 @@ export default function Mine() {
               value={code}
               onChangeText={setCode}
               placeholder="קוד שיתוף"
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={colors.fieldMuted}
               autoCapitalize="characters"
               autoCorrect={false}
             />
           </View>
           {message && <Text style={[styles.message, rtl, { marginBottom: 0 }]}>{message}</Text>}
         </View>
+
+        {Platform.OS === 'web' && (
+          <View style={styles.themeRow}>
+            <Text style={[styles.codeTitle, rtl, { flex: 1 }]}>מראה האפליקציה</Text>
+            {THEME_CHOICES.map(([theme, label]) => (
+              <Button key={theme} title={label} variant={appTheme === theme ? 'primary' : 'soft'} style={styles.themeButton} onPress={() => setAppTheme(theme)} />
+            ))}
+          </View>
+        )}
 
         {!guest && (
           <>
@@ -291,7 +307,7 @@ export default function Mine() {
               <Text style={[styles.menuText, rtl, { flex: 1 }]}>פרסום במאגר הכללי</Text>
               <Switch
                 accessibilityLabel="פרסום במאגר הכללי"
-                trackColor={{ true: colors.blue, false: '#D7D1C8' }}
+                trackColor={{ true: colors.yellow, false: colors.off }}
                 {...WHITE_THUMB}
                 value={menuTest.isPublic}
                 onValueChange={(v) => run(() => store.setPublic(menuTest.id, v), 'העדכון נכשל')}
@@ -364,14 +380,14 @@ const styles = StyleSheet.create({
   action: { flex: 1 },
   sendAction: { flex: 1.3, paddingHorizontal: 8 },
   guestCard: { padding: 16, gap: 10, marginBottom: 16 },
-  more: { width: 44, height: 46, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  menuItem: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, minHeight: 54, marginTop: -8, borderBottomWidth: 1, borderColor: '#ECE8E2' },
+  more: { width: 44, height: 48, borderRadius: 14, borderWidth: 3, borderColor: colors.ink, backgroundColor: colors.field, boxShadow: `inset 0 -5px 0 ${colors.softBevel}`, alignItems: 'center', justifyContent: 'center' },
+  menuItem: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, minHeight: 54, marginTop: -8, borderBottomWidth: 1, borderColor: colors.rim },
   menuText: { fontSize: 16, fontFamily: font.bold, color: colors.text },
   small: { fontSize: 14, lineHeight: 21, fontFamily: font.regular, color: colors.muted },
   codeCard: { padding: 16, gap: 10, marginTop: 4 },
   codeTitle: { fontSize: 15, fontFamily: font.bold, color: colors.text },
   codeRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  codeInput: { flex: 1, borderWidth: 1.5, borderColor: '#D5CFC6', borderRadius: 15, paddingHorizontal: 14, height: 46, fontSize: 16, fontFamily: font.regular, backgroundColor: colors.card, color: colors.text, marginBottom: 3 },
+  codeInput: { ...fieldStyle, flex: 1, paddingHorizontal: 14, height: 48, fontSize: 16, fontFamily: font.medium, marginBottom: 3 },
   message: { color: colors.danger, fontSize: 14, lineHeight: 21, fontFamily: font.regular, marginBottom: 10 },
   feedbackCard: { padding: 16, gap: 12, marginBottom: 16 },
   feedbackHead: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingLeft: 24 },
@@ -379,7 +395,9 @@ const styles = StyleSheet.create({
   feedbackTitle: { fontSize: 18, fontFamily: font.bold, color: colors.text },
   feedbackClose: { position: 'absolute', top: 12, left: 12, zIndex: 1 },
   collapse: { alignSelf: 'flex-end', flexDirection: 'row-reverse', alignItems: 'center', gap: 7, minHeight: 36, marginBottom: 4 },
-  compactRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, padding: 10, marginBottom: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  compactRow: { ...cardStyle, flexDirection: 'row-reverse', alignItems: 'center', gap: 10, padding: 10, marginBottom: 12, borderRadius: 16 },
   compactTitle: { fontSize: 17, lineHeight: 25, fontFamily: font.bold, color: colors.text },
   userRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, marginTop: 18 },
+  themeRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, marginTop: 18 },
+  themeButton: { minWidth: 76 },
 });

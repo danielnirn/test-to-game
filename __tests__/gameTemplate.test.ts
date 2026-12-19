@@ -1,5 +1,5 @@
 import { ltrMath } from '../src/lib/bidi';
-import { buildGameHtml, GameContent, storedGameHtml } from '../src/lib/gameTemplate';
+import { buildGameHtml, GameContent, storedGameHtml, WORLD_LOOK, WORLD_SKY } from '../src/lib/gameTemplate';
 
 const content: GameContent = {
   title: 'לוח הכפל',
@@ -28,6 +28,14 @@ describe('game template', () => {
     expect(world('sea')).toBe('sea');
     expect(world(undefined)).toBe('surprise');
     expect(world('constructor')).toBe('surprise');
+  });
+
+  it("paints every game in its world's own colours", () => {
+    expect(Object.keys(WORLD_LOOK).sort()).toEqual(Object.keys(WORLD_SKY).sort());
+    const look = (theme?: string) => JSON.parse(buildGameHtml({ ...content, theme }).match(/LOOK=(\{.*?\});var D=/)![1]);
+    expect(look('sea')).toEqual(WORLD_LOOK.sea);
+    expect(look(undefined)).toEqual(WORLD_LOOK.surprise);
+    expect(WORLD_SKY.football).toEqual([WORLD_LOOK.football.bg[2], WORLD_LOOK.football.bg[1]]);
   });
 
   it('carries only the drawings the game shows', () => {

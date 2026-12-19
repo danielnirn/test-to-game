@@ -57,8 +57,8 @@ export function GameInfoSheet({ test, onClose, onPlay }: { test: Test | null; on
           <Text style={[styles.sampleQ, rtl]}>{ltrMath(info.sample.q)}</Text>
           {info.sample.options.map((o, i) => (
             <View key={i} style={[styles.option, i === info.sample!.answer && styles.optionRight]}>
-              {i === info.sample!.answer && <Icon name="check" size={16} color={colors.greenDark} />}
-              <Text style={[styles.optionText, rtl, i === info.sample!.answer && { color: colors.greenDark, fontFamily: font.bold }]}>{ltrMath(o)}</Text>
+              {i === info.sample!.answer && <Icon name="check" size={16} color={colors.green} />}
+              <Text style={[styles.optionText, rtl, i === info.sample!.answer && { color: colors.green, fontFamily: font.bold }]}>{ltrMath(o)}</Text>
             </View>
           ))}
         </View>
@@ -70,12 +70,12 @@ export function GameInfoSheet({ test, onClose, onPlay }: { test: Test | null; on
 const styles = StyleSheet.create({
   meta: { fontSize: 16, lineHeight: 24, fontFamily: font.regular, color: colors.muted },
   topics: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 6 },
-  topic: { backgroundColor: colors.blueSoft, borderRadius: 13, paddingVertical: 4, paddingHorizontal: 10 },
-  topicText: { fontSize: 14, fontFamily: font.bold, color: colors.blue },
+  topic: { backgroundColor: colors.tag, borderRadius: 11, borderWidth: 3, borderColor: colors.ink, paddingVertical: 3, paddingHorizontal: 10 },
+  topicText: { fontSize: 14, fontFamily: font.extraBold, color: colors.tagText },
   sample: { padding: 16, gap: 12 },
   sampleLabel: { fontSize: 14, fontFamily: font.regular, color: colors.muted },
   sampleQ: { fontSize: 21, lineHeight: 28, fontFamily: font.bold, color: colors.text },
-  option: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, backgroundColor: colors.blueSoft, borderRadius: 14, padding: 13 },
-  optionRight: { backgroundColor: '#E5F6ED' },
+  option: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, backgroundColor: colors.blueSoft, borderRadius: 14, borderWidth: 3, borderColor: colors.ink, padding: 12 },
+  optionRight: { backgroundColor: colors.okSoft, borderColor: colors.green },
   optionText: { flex: 1, fontSize: 16, fontFamily: font.regular, color: colors.text },
 });

@@ -104,7 +104,7 @@ export default function RootLayout() {
   useFitVisibleArea();
   return (
     <AuthProvider>
-      <StatusBar style="dark" />
+      <StatusBar style={colors.dark ? 'light' : 'dark'} />
       <Gate />
     </AuthProvider>
   );

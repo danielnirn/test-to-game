@@ -6,20 +6,19 @@ import { colors, font, Icon, IconName } from '../../components/ui';
 import { Welcome } from '../../components/Welcome';
 import { useKeyboardOpen } from '../../lib/useKeyboardOpen';
 
-// A short line at the top of the bar marks the open tab.
+// The open tab sits on a purple chunky tile, like a button in the games.
 const icon = (name: IconName) =>
   function TabIcon({ color, focused }: { color: unknown; focused: boolean }) {
     return (
-      <View style={styles.icon}>
-        {focused && <View style={styles.mark} />}
-        <Icon name={name} size={24} color={String(color)} />
+      <View style={[styles.icon, focused && styles.on]}>
+        <Icon name={name} size={22} color={focused ? '#fff' : String(color)} />
       </View>
     );
   };
 
 const styles = StyleSheet.create({
-  icon: { width: 60, height: 32, alignItems: 'center', justifyContent: 'center' },
-  mark: { position: 'absolute', top: -9, width: 37, height: 3, backgroundColor: colors.blue },
+  icon: { width: 60, height: 34, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  on: { backgroundColor: colors.purple, borderWidth: 3, borderColor: colors.ink, boxShadow: `inset 0 -3px 0 ${colors.purpleDark}` },
 });
 
 export default function TabsLayout() {
@@ -36,7 +35,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.blue,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: { fontSize: 12, fontFamily: font.bold },
-        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border, height: 76 + bottom, paddingTop: 8, paddingBottom: 8 + bottom, ...(covered && { display: 'none' }) },
+        tabBarStyle: { backgroundColor: colors.bar, borderTopColor: colors.ink, borderTopWidth: 3, height: 76 + bottom, paddingTop: 8, paddingBottom: 8 + bottom, ...(covered && { display: 'none' }) },
       }}>
       <Tabs.Screen name="library" options={{ title: 'מאגר מוכן', tabBarIcon: icon('library') }} />
       <Tabs.Screen name="index" options={{ title: 'משחק חדש', tabBarIcon: icon('plus') }} />
