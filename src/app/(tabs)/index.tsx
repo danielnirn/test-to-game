@@ -271,7 +271,7 @@ export default function Create() {
                 <View style={styles.photoRow}>
                   <Pressable onPress={() => pick(Platform.OS !== 'web')} disabled={!!busy} accessibilityRole="button" style={({ pressed }) => [styles.photo, pressed && pressedStyle]}>
                     <Icon name="camera" color={colors.purpleDark} />
-                    <Text style={styles.photoText}>{Platform.OS === 'web' ? 'העלאת דף עבודה' : 'צילום דף עבודה'}</Text>
+                    <Text style={styles.photoText} numberOfLines={1}>{Platform.OS === 'web' ? 'העלאת דף עבודה' : 'צילום דף עבודה'}</Text>
                   </Pressable>
                   {Platform.OS !== 'web' && (
                     <Pressable accessibilityRole="button" accessibilityLabel="צירוף תמונה" onPress={() => pick(false)} disabled={!!busy} style={({ pressed }) => [styles.clip, pressed && pressedStyle]}>
@@ -635,7 +635,7 @@ const styles = StyleSheet.create({
   clip: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   topic: { flexGrow: 1, minHeight: 56, textAlignVertical: 'top', fontFamily: font.medium, fontSize: 17, color: colors.fieldText },
   photoRow: { flexDirection: 'row-reverse', justifyContent: 'space-between' },
-  photo: { flexDirection: 'row-reverse', gap: 8, alignItems: 'center', minHeight: 44 },
+  photo: { flexDirection: 'row-reverse', gap: 8, alignItems: 'center', minHeight: 44, flexShrink: 0 },
   photoText: { fontFamily: font.bold, fontSize: 16, color: colors.purpleDark },
   gradeHead: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, marginBottom: -6 },
   vowels: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },

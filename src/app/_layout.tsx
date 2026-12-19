@@ -7,6 +7,13 @@ import { ActivityIndicator, I18nManager, Platform, View } from 'react-native';
 import { colors } from '../components/ui';
 import { AuthProvider, useAuth } from '../lib/auth';
 
+// Paint the page behind the app in the theme's colour, so nothing white shows when the keyboard opens on a phone.
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  document.documentElement.style.backgroundColor = colors.bgTop;
+  document.body.style.backgroundColor = colors.bgTop;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors.bgTop);
+}
+
 // Layout direction is set explicitly in styles, so keep the engine itself LTR on every device.
 I18nManager.allowRTL(false);
 
