@@ -2,7 +2,7 @@ import { FunctionsHttpError, SupabaseClient } from '@supabase/supabase-js';
 
 import { storedGameHtml } from './gameTemplate';
 import { Attempt, parseAnswers } from './report';
-import { ChatMessage, ConnectionError, DataStore, GameOptions, GenerateResult, QuotaError, Subject, Test, TEST_LIMIT } from './types';
+import { ChatMessage, ConnectionError, DataStore, GameOptions, GenerateResult, GuestLimitError, QuotaError, Subject, Test, TEST_LIMIT } from './types';
 
 const LIST_COLUMNS = 'id, owner_id, title, subject, grade, style, theme, is_public, share_code, created_at';
 
@@ -98,6 +98,7 @@ export function createSupabaseStore(client: SupabaseClient): DataStore {
         if (error instanceof FunctionsHttpError) {
           const body = await error.context.json().catch(() => null);
           if (error.context.status === 403 && body?.code === 'quota') throw new QuotaError();
+          if (error.context.status === 403 && body?.code === 'guest') throw new GuestLimitError();
           throw new Error(body?.error ?? 'יצירת המשחקון נכשלה, נסו שוב');
         }
         throw new ConnectionError();

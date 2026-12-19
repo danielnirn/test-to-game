@@ -105,9 +105,17 @@ export interface Quota {
 }
 
 export class QuotaError extends Error {
-  constructor() {
-    super('הגעתם למכסת המשחקים שלכם');
+  constructor(message = 'הגעתם למכסת המשחקים שלכם') {
+    super(message);
     this.name = 'QuotaError';
+  }
+}
+
+/** A guest used up the chat turns of a trial; signing up (free) lets them go on. */
+export class GuestLimitError extends QuotaError {
+  constructor() {
+    super('כדי להמשיך, הירשמו בחינם. המשחקים שיצרתם יישמרו.');
+    this.name = 'GuestLimitError';
   }
 }
 

@@ -1,7 +1,7 @@
 import { Rubik_400Regular, Rubik_500Medium, Rubik_700Bold, Rubik_800ExtraBold, Rubik_900Black, useFonts } from '@expo-google-fonts/rubik';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, I18nManager, Platform, View } from 'react-native';
 
 import { colors } from '../components/ui';
@@ -11,7 +11,7 @@ import { AuthProvider, useAuth } from '../lib/auth';
 I18nManager.allowRTL(false);
 
 function Gate() {
-  const { user, loading } = useAuth();
+  const { user, loading, demoMode, startGuest } = useAuth();
   const [fontsLoaded] = useFonts({ Rubik_400Regular, Rubik_500Medium, Rubik_700Bold, Rubik_800ExtraBold, Rubik_900Black });
   const segments = useSegments();
   const router = useRouter();
@@ -19,13 +19,29 @@ function Gate() {
   // A child opens a game from a link, without an account.
   const isPublic = segments[0] === 'k';
 
+  // A visitor tries the app as a guest; the login page is shown only if that fails.
+  const starting = useRef(false);
+  const [guestFailed, setGuestFailed] = useState(false);
+  const needsUser = !user && !onLogin && !isPublic;
+  const becomingGuest = needsUser && !demoMode && !guestFailed;
   useEffect(() => {
     if (loading) return;
-    if (!user && !onLogin && !isPublic) router.replace('/login');
-    if (user && onLogin) router.replace('/');
-  }, [user, loading, onLogin, isPublic, router]);
+    if (needsUser) {
+      if (!becomingGuest) return router.replace('/login');
+      if (!starting.current) {
+        starting.current = true;
+        startGuest()
+          .catch(() => setGuestFailed(true))
+          // Ready again once done, so signing out later starts a new guest.
+          .finally(() => (starting.current = false));
+      }
+    }
+    // A guest may open the login page to sign up.
+    if (user && !user.guest && onLogin) router.replace('/');
+  }, [user, loading, onLogin, needsUser, becomingGuest, router, startGuest]);
 
-  if (loading || !fontsLoaded) {
+  // The screens load their data for the user, so they wait until the guest is in.
+  if (loading || !fontsLoaded || becomingGuest) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgTop }}>
         <ActivityIndicator size="large" color={colors.blue} />

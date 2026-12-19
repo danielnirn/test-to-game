@@ -30,6 +30,8 @@ export default function Mine() {
   /** A game the parent has just created, marked on its card until they leave the screen. */
   const { new: newId } = useLocalSearchParams<{ new?: string }>();
   const { user, signOut } = useAuth();
+  /** Guests sign up here instead of signing out, and give feedback once they have an account. */
+  const guest = !!user?.guest;
   const scroll = useRef<ScrollViewInstance>(null);
   const [mine, setMine] = useState<Test[]>([]);
   const [shared, setShared] = useState<Test[]>([]);
@@ -98,10 +100,10 @@ export default function Mine() {
         setMine(m);
         setShared(s);
         setScores(sc);
-        askOnce(m, sc).then(setAskFeedback, () => setAskFeedback(false));
+        if (!guest) askOnce(m, sc).then(setAskFeedback, () => setAskFeedback(false));
       })
       .catch(() => setMessage('טעינת המשחקים נכשלה'));
-  }, []);
+  }, [guest]);
   useFocusEffect(load);
 
   function dismissFeedback() {
@@ -214,7 +216,15 @@ export default function Mine() {
           </>
         )}
 
-        {!askFeedback && <FeedbackGift look="card" />}
+        {guest ? (
+          <View style={[cardStyle, styles.guestCard]}>
+            <Text style={[styles.codeTitle, rtl]}>שמרו את המשחקים שלכם</Text>
+            <Text style={[styles.small, rtl]}>הרשמה בחינם שומרת את המשחקים שיצרתם ונותנת עוד 4 משחקים.</Text>
+            <Button title="הרשמה בחינם" variant="create" onPress={() => router.push('/login')} />
+          </View>
+        ) : (
+          !askFeedback && <FeedbackGift look="card" />
+        )}
 
         <View style={[cardStyle, styles.codeCard]}>
           <Text style={[styles.codeTitle, rtl]}>קיבלתם קוד שיתוף מהורה אחר?</Text>
@@ -242,11 +252,15 @@ export default function Mine() {
           {message && <Text style={[styles.message, rtl, { marginBottom: 0 }]}>{message}</Text>}
         </View>
 
-        <View style={styles.userRow}>
-          <Text style={[styles.small, rtl, { flex: 1 }]}>{user?.name}</Text>
-          <Button title="התנתקות" variant="soft" onPress={signOut} />
-        </View>
-        <LinkButton title="חוות דעת על האפליקציה" onPress={() => setFeedbackOpen(true)} />
+        {!guest && (
+          <>
+            <View style={styles.userRow}>
+              <Text style={[styles.small, rtl, { flex: 1 }]}>{user?.name}</Text>
+              <Button title="התנתקות" variant="soft" onPress={signOut} />
+            </View>
+            <LinkButton title="חוות דעת על האפליקציה" onPress={() => setFeedbackOpen(true)} />
+          </>
+        )}
       </ScrollView>
 
       <FeedbackSheet visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
@@ -270,7 +284,7 @@ export default function Mine() {
                 run(() => sendFile(menuTest), 'שליחת הקובץ נכשלה');
               }}
             />
-            <View style={styles.menuItem}>
+            {!guest && <View style={styles.menuItem}>
               <Icon name="globe" size={22} />
               <Text style={[styles.menuText, rtl, { flex: 1 }]}>פרסום במאגר הכללי</Text>
               <Switch
@@ -280,7 +294,7 @@ export default function Mine() {
                 value={menuTest.isPublic}
                 onValueChange={(v) => run(() => store.setPublic(menuTest.id, v), 'העדכון נכשל')}
               />
-            </View>
+            </View>}
             <MenuItem
               danger
               icon="trash"
@@ -347,6 +361,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row-reverse', gap: 8 },
   action: { flex: 1 },
   sendAction: { flex: 1.3, paddingHorizontal: 8 },
+  guestCard: { padding: 16, gap: 10, marginBottom: 16 },
   more: { width: 44, height: 46, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   menuItem: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, minHeight: 54, marginTop: -8, borderBottomWidth: 1, borderColor: '#ECE8E2' },
   menuText: { fontSize: 16, fontFamily: font.bold, color: colors.text },

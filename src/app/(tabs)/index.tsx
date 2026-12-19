@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 
 import { FeedbackGift, useFirstFeedback } from '../../components/FeedbackForm';
+import { useAuth } from '../../lib/auth';
 import { Background, Button, cardStyle, colors, edge, font, GameFeature, Hero, Icon, IconButton, LinkButton, Mascot, Pose, rtl, ScreenHeader, pressedStyle, WHITE_THUMB } from '../../components/ui';
 import { worldArt, worldName, worldTint } from '../../components/worlds';
 import { useKeyboardOpen } from '../../lib/useKeyboardOpen';
@@ -26,7 +27,7 @@ import { findSimilar } from '../../lib/similar';
 import { firstRequest } from '../../lib/request';
 import { sendToKid } from '../../lib/sendToKid';
 import { listLibraryWithBuiltins, store } from '../../lib/store';
-import { ChatImage, ChatMessage, CONFIRM_TEXT, ConnectionError, GAME_STYLES, GAME_THEMES, gameMeta, GamePreview, Quota, QuotaError, Test } from '../../lib/types';
+import { ChatImage, ChatMessage, CONFIRM_TEXT, ConnectionError, GAME_STYLES, GAME_THEMES, gameMeta, GamePreview, GuestLimitError, Quota, QuotaError, Test } from '../../lib/types';
 
 interface Bubble extends ChatMessage {
   /** Proposed questions, waiting for the parent's approval. */
@@ -57,6 +58,11 @@ function previewAsText(reply: string | undefined, preview: GamePreview): string 
 
 export default function Create() {
   const router = useRouter();
+  /** A guest gets more games by signing up (free), not by buying. */
+  const guest = !!useAuth().user?.guest;
+  const moreGames = () => router.push(guest ? '/login' : '/shop');
+  /** A guest ran out of chat turns: signing up lets them go on. */
+  const [signUpToGoOn, setSignUpToGoOn] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
   /** While typing, only the writing box and the grade stay, so both fit above the keyboard. */
   const typing = useKeyboardOpen();
@@ -162,6 +168,7 @@ export default function Create() {
         }
       }
       setError(e instanceof Error ? e.message : 'משהו השתבש, נסו שוב');
+      if (e instanceof GuestLimitError) setSignUpToGoOn(true);
       if (!(e instanceof QuotaError)) setFailed({ next, confirm });
     } finally {
       lock?.release().catch(() => {});
@@ -214,7 +221,7 @@ export default function Create() {
       <ScreenHeader title="משחק חדש">
         {remaining !== null && (
           // Reads as a button to buy more, not only as a count.
-          <Pressable accessibilityRole="button" accessibilityLabel={`נשארו ${remaining} משחקים. לקנות עוד`} onPress={() => router.push('/shop')} style={({ pressed }) => [styles.quotaPill, pressed && pressedStyle]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`נשארו ${remaining} משחקים. ${guest ? 'להרשמה' : 'לקנות עוד'}`} onPress={moreGames} style={({ pressed }) => [styles.quotaPill, pressed && pressedStyle]}>
             <Icon name="file" size={20} color={colors.blue} />
             <Text style={styles.quota} numberOfLines={1}>נשארו {remaining}</Text>
             <Icon name="plus" size={16} color={colors.blue} />
@@ -247,9 +254,9 @@ export default function Create() {
           {bubbles.length === 0 && !outOfQuota && (
             <View style={styles.examples}>
             {!typing && remaining !== null && remaining > 0 && remaining <= 2 && (
-              <Pressable accessibilityRole="button" onPress={() => router.push('/shop')} style={({ pressed }) => [styles.low, pressed && pressedStyle]}>
+              <Pressable accessibilityRole="button" onPress={moreGames} style={({ pressed }) => [styles.low, pressed && pressedStyle]}>
                 <Text style={[styles.lowText, rtl]}>
-                  {remaining === 1 ? 'נשאר לכם משחק אחד' : `נשארו לכם ${remaining} משחקים`} · <Text style={styles.lowLink}>לקבלת עוד</Text>
+                  {remaining === 1 ? 'נשאר לכם משחק אחד' : `נשארו לכם ${remaining} משחקים`} · <Text style={styles.lowLink}>{guest ? 'הרשמה לעוד 4 בחינם' : 'לקבלת עוד'}</Text>
                 </Text>
               </Pressable>
             )}
@@ -358,8 +365,9 @@ export default function Create() {
             </Says>
           )}
           {error && <Text style={[styles.error, rtl]}>{error}</Text>}
+          {signUpToGoOn && guest && !!error && <Button title="הרשמה בחינם" variant="create" onPress={() => router.push('/login')} />}
           {failed && !busy && <Button title="נסו שוב" icon="refresh" variant="primary" onPress={() => ask(failed.next, failed.confirm)} />}
-          {outOfQuota && !ready && !busy && <OutOfGames limit={quota!.limit} onGift={refreshQuota} />}
+          {outOfQuota && !ready && !busy && <OutOfGames limit={quota!.limit} onGift={refreshQuota} guest={guest} />}
         </ScrollView>
 
         {attached.length > 0 && (
@@ -509,9 +517,22 @@ function Ready({ test }: { test: Test }) {
 }
 
 /** No games left to create: what is still free comes first, then how to get more. */
-function OutOfGames({ limit, onGift }: { limit: number; onGift: () => void }) {
+function OutOfGames({ limit, onGift, guest }: { limit: number; onGift: () => void; guest: boolean }) {
   const router = useRouter();
   const gift = useFirstFeedback();
+  if (guest) {
+    return (
+      <View style={{ gap: 14 }}>
+        <Hero image="tickets" size={136} />
+        <View style={{ gap: 4 }}>
+          <Text style={styles.title}>רוצים עוד משחקים?</Text>
+          <Text style={styles.sub}>הרשמה בחינם שומרת את המשחק שיצרתם ונותנת עוד 4 משחקים.</Text>
+        </View>
+        <Button title="הרשמה בחינם" variant="create" big onPress={() => router.push('/login')} />
+        <Button title="למאגר המוכן" icon="library" variant="soft" big onPress={() => router.navigate('/library')} />
+      </View>
+    );
+  }
   return (
     <View style={{ gap: 14 }}>
       <Hero image="tickets" size={136} />

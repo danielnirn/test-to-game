@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { type ComponentRef, useRef, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -7,14 +8,19 @@ import { Button, colors, font, Hero, LinkButton, rtl } from '../components/ui';
 import { useAuth } from '../lib/auth';
 
 export default function Login() {
-  const { signIn, signInWithEmail, resetPassword, demoMode } = useAuth();
+  const { user, signIn, signInWithEmail, resetPassword, demoMode } = useAuth();
+  const router = useRouter();
+  /** A guest signing up keeps their games, and chooses a password only after confirming the address. */
+  const guest = !!user?.guest;
+
   const { top, bottom } = useSafeAreaInsets();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   /** The email form, for parents who would rather not use Google; `isNew` switches it to creating an account. */
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isNew, setIsNew] = useState(false);
+  const [isNew, setIsNew] = useState(guest);
+  const noPassword = guest && isNew;
 
   /** The keyboard takes half the screen, so while typing the form moves up to the top of what is left. */
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -32,7 +38,11 @@ export default function Login() {
     setError(null);
     setSent(null);
     try {
-      if ((await action()) === 'check-email') setSent(`שלחנו מייל ל-${email.trim()}. לחצו על הקישור שבו כדי להפעיל את החשבון, ואז תיכנסו אוטומטית.`);
+      if ((await action()) === 'check-email') {
+        setSent(noPassword
+          ? `שלחנו מייל ל-${email.trim()}. לחצו על הקישור שבו ובחרו סיסמה. המשחקים שלכם יישמרו בחשבון.`
+          : `שלחנו מייל ל-${email.trim()}. לחצו על הקישור שבו כדי להפעיל את החשבון, ואז תיכנסו אוטומטית.`);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'ההתחברות נכשלה');
     } finally {
@@ -64,8 +74,10 @@ export default function Login() {
       </View>
 
       <View style={[styles.wide, styles.sheet]} onLayout={(e) => { sheetY.current = e.nativeEvent.layout.y; }}>
-        <Text style={styles.hello}>מדף עבודה למשחק</Text>
-        <Text style={styles.pitch}>מצלמים דף או כותבים נושא, וחכמון מכין משחק תרגול עם דוח תוצאות להורים.</Text>
+        <Text style={styles.hello}>{guest ? 'הרשמה בחינם' : 'מדף עבודה למשחק'}</Text>
+        <Text style={styles.pitch}>
+          {guest ? 'המשחקים שיצרתם נשמרים בחשבון, ומקבלים עוד 4 משחקים בחינם.' : 'מצלמים דף או כותבים נושא, וחכמון מכין משחק תרגול עם דוח תוצאות להורים.'}
+        </Text>
         <Button
           title={demoMode ? 'כניסה במצב דמו' : 'כניסה עם Google'}
           icon={demoMode ? undefined : 'google'}
@@ -90,7 +102,7 @@ export default function Login() {
               autoCapitalize="none"
               autoComplete="email"
             />
-            <TextInput
+            {!noPassword && <TextInput
               style={[styles.input, rtl]}
               {...typingProps}
               value={password}
@@ -100,13 +112,13 @@ export default function Login() {
               secureTextEntry
               autoComplete={isNew ? 'new-password' : 'current-password'}
               onSubmitEditing={() => run(() => signInWithEmail(email, password, isNew))}
-            />
+            />}
             <Button
               title={isNew ? 'יצירת חשבון' : 'כניסה'}
               variant="primary"
               big
               onPress={() => run(() => signInWithEmail(email, password, isNew))}
-              disabled={busy || !email.trim() || !password}
+              disabled={busy || !email.trim() || (!password && !noPassword)}
             />
             <View style={styles.links}>
               {!isNew && <LinkButton title="שכחתי סיסמה" onPress={() => !busy && forgot()} />}
@@ -116,6 +128,7 @@ export default function Login() {
         )}
         {sent && <Text style={styles.sent}>{sent}</Text>}
         {error && <Text style={styles.error}>{error}</Text>}
+        {guest && <LinkButton title="חזרה לאפליקציה" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />}
       </View>
     </ScrollView>
     </KeyboardAvoidingView>
