@@ -6,6 +6,7 @@ import { FeedbackGift } from '../components/FeedbackForm';
 import { Background, cardStyle, colors, edge, font, IconButton, images, rtl, pressedStyle, ScreenHeader } from '../components/ui';
 import { PACKS } from '../lib/packs';
 import { store } from '../lib/store';
+import { useLogView } from '../lib/visits';
 
 /** Where the web version of the app lives, for PayPal's return link from the native app. */
 const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://hatzilu.app';
@@ -17,6 +18,7 @@ function shopUrl(): string {
 
 /** Where a parent buys more games, paying on PayPal's page; PayPal sends them back here with the order. */
 export default function Shop() {
+  useLogView('shop');
   const router = useRouter();
   const { token, cancelled } = useLocalSearchParams<{ token?: string; cancelled?: string }>();
   const [notice, setNotice] = useState<{ text: string; ok?: boolean } | null>(null);

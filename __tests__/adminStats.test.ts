@@ -1,4 +1,4 @@
-import { demoExtras, demoStats, parseExtras, parseStats, shortDate, summarize } from '../src/lib/adminStats';
+import { demoExtras, demoStats, demoVisits, parseExtras, parseStats, parseVisits, shortDate, summarize, summarizeVisits } from '../src/lib/adminStats';
 
 const { readFileSync } = require('fs') as { readFileSync(path: string, encoding: 'utf8'): string };
 
@@ -85,5 +85,43 @@ describe('admin extras', () => {
     expect(sql).toMatch(/t\.owner_id = auth\.uid\(\)/);
     expect(sql).toMatch(/if not exists \(select 1 from public\.admins a where a\.user_id = auth\.uid\(\)\)/);
     expect(sql).toMatch(/revoke execute on function public\.admin_extras\(int\) from public, anon/);
+  });
+});
+
+describe('admin visits', () => {
+  it('reads the JSON from admin_visits', () => {
+    const v = parseVisits({
+      daily: [{ day: '2026-12-20', guests: 10, guests_made_game: '4', guests_signed_up: 2, visitors: 12, views: 50 }],
+      pages: [{ page: 'kid', views: 7, visitors: 0 }],
+    });
+    expect(v.daily[0]).toEqual({ day: '2026-12-20', guests: 10, guestsMadeGame: 4, guestsSignedUp: 2, visitors: 12, views: 50 });
+    expect(v.pages).toEqual([{ page: 'kid', views: 7, visitors: 0 }]);
+  });
+
+  it('copes with nothing at all', () => {
+    expect(parseVisits(null)).toEqual({ daily: [], pages: [] });
+    expect(summarizeVisits(parseVisits(null))).toMatchObject({ guests: 0, madeGamePct: null, signedUpPct: null, avgVisitors: 0 });
+  });
+
+  it('adds up guests and rates, and averages visitors per day', () => {
+    const v = parseVisits({
+      daily: [
+        { day: '2026-12-19', guests: 6, guests_made_game: 3, guests_signed_up: 1, visitors: 10, views: 30 },
+        { day: '2026-12-20', guests: 4, guests_made_game: 1, guests_signed_up: 1, visitors: 20, views: 40 },
+      ],
+    });
+    expect(summarizeVisits(v)).toEqual({ guests: 10, guestsMadeGame: 4, madeGamePct: 40, guestsSignedUp: 2, signedUpPct: 20, views: 70, avgVisitors: 15 });
+  });
+
+  it('has demo visits for every demo day', () => {
+    const days = demoStats(7, new Date(2026, 11, 20));
+    expect(demoVisits(days).daily.map((d) => d.day)).toEqual(days.map((d) => d.day));
+  });
+
+  it('counts only known screens and lets only admins read them', () => {
+    const sql = readFileSync('supabase/migrations/0015_visits.sql', 'utf8');
+    expect(sql).toMatch(/p_page not in \('new', 'library', 'mine', 'login', 'shop', 'play', 'kid'\)/);
+    expect(sql).toMatch(/if not exists \(select 1 from public\.admins a where a\.user_id = auth\.uid\(\)\)/);
+    expect(sql).toMatch(/revoke execute on function public\.admin_visits\(int\) from public, anon/);
   });
 });

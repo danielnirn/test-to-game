@@ -13,8 +13,10 @@ import { Answer } from '../../lib/report';
 import { saveScore, Score } from '../../lib/scores';
 import { loadTest, store } from '../../lib/store';
 import { Test } from '../../lib/types';
+import { useLogView } from '../../lib/visits';
 
 export default function Play() {
+  useLogView('play');
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { user } = useAuth();

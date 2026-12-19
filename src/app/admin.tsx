@@ -3,22 +3,35 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Background, Button, cardStyle, colors, font, Icon, IconButton, pressedStyle, rtl, ScreenHeader } from '../components/ui';
-import { DayStats, demoExtras, demoStats, Extras, parseExtras, parseStats, PERIODS, shortDate, summarize } from '../lib/adminStats';
+import { DayStats, demoExtras, demoStats, demoVisits, Extras, PAGE_LABELS, parseExtras, parseStats, parseVisits, PERIODS, shortDate, summarize, summarizeVisits, Visits } from '../lib/adminStats';
 import { ltrMath } from '../lib/bidi';
 import { getBuiltinTest } from '../lib/builtinGames';
 import { supabase } from '../lib/supabase';
 
-/** `extras` is null when admin_extras could not be read; the rest of the page still shows. */
-type Load = { state: 'loading' } | { state: 'denied' } | { state: 'failed' } | { state: 'ready'; days: DayStats[]; extras: Extras | null };
+/** `extras` and `visits` are null when they could not be read; the rest of the page still shows. */
+type Load =
+  | { state: 'loading' }
+  | { state: 'denied' }
+  | { state: 'failed' }
+  | { state: 'ready'; days: DayStats[]; extras: Extras | null; visits: Visits | null };
 
 async function fetchStats(days: number): Promise<Load> {
   if (!supabase) {
     const demo = demoStats(days);
-    return { state: 'ready', days: demo, extras: demoExtras(demo) };
+    return { state: 'ready', days: demo, extras: demoExtras(demo), visits: demoVisits(demo) };
   }
-  const [stats, extras] = await Promise.all([supabase.rpc('admin_stats', { p_days: days }), supabase.rpc('admin_extras', { p_days: days })]);
+  const [stats, extras, visits] = await Promise.all([
+    supabase.rpc('admin_stats', { p_days: days }),
+    supabase.rpc('admin_extras', { p_days: days }),
+    supabase.rpc('admin_visits', { p_days: days }),
+  ]);
   if (stats.error) return { state: stats.error.code === '42501' ? 'denied' : 'failed' };
-  return { state: 'ready', days: parseStats(stats.data), extras: extras.error ? null : parseExtras(extras.data) };
+  return {
+    state: 'ready',
+    days: parseStats(stats.data),
+    extras: extras.error ? null : parseExtras(extras.data),
+    visits: visits.error ? null : parseVisits(visits.data),
+  };
 }
 
 /** "8.12.2026" in Israel time. */
@@ -64,6 +77,9 @@ function Admin() {
   const t = summarize(days);
   const extras = load.state === 'ready' ? load.extras : null;
   const opens = extras ? extras.daily.reduce((s, d) => s + d.opens, 0) : 0;
+  const visits = load.state === 'ready' ? load.visits : null;
+  const v = visits && summarizeVisits(visits);
+  const pct = (n: number | null) => (n === null ? '' : ` (${n}%)`);
 
   return (
     <Background>
@@ -132,6 +148,49 @@ function Admin() {
             <Chart title="משחקים חדשים" days={days} value={(d) => d.tests} picked={day?.day} onPick={setPicked} />
             <Chart title="שיחות" days={days} value={(d) => d.chats} picked={day?.day} onPick={setPicked} />
             <Chart title="ילדים שסיימו משחק" days={days} value={(d) => d.attempts} picked={day?.day} onPick={setPicked} />
+
+            {visits && v && (
+              <>
+                <Text style={[rtl, styles.section]}>אורחים</Text>
+                <View style={styles.tiles}>
+                  <Tile label="אורחים חדשים" value={v.guests} sub={`${v.guestsMadeGame} יצרו משחק${pct(v.madeGamePct)}`} />
+                  <Tile label="מהם נרשמו" value={v.guestsSignedUp} sub={`מתוך האורחים${pct(v.signedUpPct)}`} />
+                </View>
+                <Chart
+                  title="אורחים חדשים, ומתוכם נרשמו"
+                  legend="החלק הכהה: מי שנרשמו"
+                  days={visits.daily}
+                  value={(d) => d.guests}
+                  inner={(d) => d.guestsSignedUp}
+                  picked={day?.day}
+                  onPick={setPicked}
+                />
+
+                <Text style={[rtl, styles.section]}>ביקורים</Text>
+                <View style={styles.tiles}>
+                  <Tile label="מבקרים ביום" value={v.avgVisitors} sub="בממוצע, בלי ילדים מקישור" />
+                  <Tile label="מסכים שנפתחו" value={v.views} />
+                </View>
+                <Chart title="מבקרים ביום" days={visits.daily} value={(d) => d.visitors} picked={day?.day} onPick={setPicked} />
+                {visits.pages.length > 0 && (
+                  <View style={[cardStyle, styles.card]}>
+                    <Text style={[rtl, styles.cardTitle]}>לפי מסך</Text>
+                    <Text style={[rtl, styles.note]}>פתיחות, ובסוגריים מבקרים. ילדים מקישור נספרים רק בפתיחות.</Text>
+                    {visits.pages.map((p) => (
+                      <View key={p.page} style={styles.row}>
+                        <Text style={[rtl, styles.rowText]} numberOfLines={1}>
+                          {PAGE_LABELS[p.page] ?? p.page}
+                        </Text>
+                        <Text style={styles.rowCount}>
+                          {p.views}
+                          {p.page === 'kid' ? '' : ` (${p.visitors})`}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </>
+            )}
 
             {extras && (
               <>

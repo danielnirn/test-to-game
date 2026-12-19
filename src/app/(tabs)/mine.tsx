@@ -15,6 +15,7 @@ import { sendToKid } from '../../lib/sendToKid';
 import { shareOffline } from '../../lib/shareOffline';
 import { loadTest, store } from '../../lib/store';
 import { gameMeta, Test } from '../../lib/types';
+import { useLogView } from '../../lib/visits';
 
 /** Set once the parent closes the home-screen tip. */
 const INSTALL_KEY = 'ttg.installTip';
@@ -26,6 +27,7 @@ const COLLAPSED_KEY = 'ttg.mineCollapsed';
 const SEARCH_FROM = 4;
 
 export default function Mine() {
+  useLogView('mine');
   const router = useRouter();
   /** A game the parent has just created, marked on its card until they leave the screen. */
   const { new: newId } = useLocalSearchParams<{ new?: string }>();

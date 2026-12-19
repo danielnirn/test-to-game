@@ -28,6 +28,7 @@ import { firstRequest } from '../../lib/request';
 import { sendToKid } from '../../lib/sendToKid';
 import { listLibraryWithBuiltins, store } from '../../lib/store';
 import { ChatImage, ChatMessage, CONFIRM_TEXT, ConnectionError, GAME_STYLES, GAME_THEMES, gameMeta, GamePreview, GuestLimitError, Quota, QuotaError, Test } from '../../lib/types';
+import { useLogView } from '../../lib/visits';
 
 interface Bubble extends ChatMessage {
   /** Proposed questions, waiting for the parent's approval. */
@@ -57,6 +58,7 @@ function previewAsText(reply: string | undefined, preview: GamePreview): string 
 }
 
 export default function Create() {
+  useLogView('new');
   const router = useRouter();
   /** A guest gets more games by signing up (free), not by buying. */
   const guest = !!useAuth().user?.guest;

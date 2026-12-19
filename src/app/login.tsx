@@ -6,8 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, colors, font, Hero, LinkButton, rtl } from '../components/ui';
 import { useAuth } from '../lib/auth';
+import { useLogView } from '../lib/visits';
 
 export default function Login() {
+  useLogView('login');
   const { user, signIn, signInWithEmail, resetPassword, demoMode } = useAuth();
   const router = useRouter();
   /** A guest signing up keeps their games, and chooses a password only after confirming the address. */

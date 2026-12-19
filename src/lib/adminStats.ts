@@ -153,3 +153,69 @@ export function demoExtras(days: DayStats[]): Extras {
       .map((d, i) => ({ rating: Math.round(d.ratingSum / d.feedback), text: texts[i % texts.length], createdAt: `${d.day}T09:30:00Z` })),
   };
 }
+
+/** What `admin_visits` adds: how new guests move on, and screen visits. */
+export interface Visits {
+  daily: { day: string; guests: number; guestsMadeGame: number; guestsSignedUp: number; visitors: number; views: number }[];
+  pages: { page: string; views: number; visitors: number }[];
+}
+
+/** How each screen is named on the dashboard. */
+export const PAGE_LABELS: Record<string, string> = {
+  new: 'משחק חדש',
+  library: 'מאגר מוכן',
+  mine: 'המשחקים שלי',
+  login: 'התחברות',
+  shop: 'חבילות',
+  play: 'משחק (הורה)',
+  kid: 'קישור לילד',
+};
+
+export function parseVisits(raw: unknown): Visits {
+  const r = (raw ?? {}) as Json;
+  return {
+    daily: list(r.daily).map((d) => ({
+      day: String(d.day),
+      guests: num(d.guests),
+      guestsMadeGame: num(d.guests_made_game),
+      guestsSignedUp: num(d.guests_signed_up),
+      visitors: num(d.visitors),
+      views: num(d.views),
+    })),
+    pages: list(r.pages).map((p) => ({ page: String(p.page), views: num(p.views), visitors: num(p.visitors) })),
+  };
+}
+
+/** Guest and visit totals for the period, with rates as 0-100 or null when there is nothing to divide. */
+export function summarizeVisits(v: Visits) {
+  const sum = (k: Exclude<keyof Visits['daily'][number], 'day'>) => v.daily.reduce((s, d) => s + d[k], 0);
+  const guests = sum('guests');
+  const pct = (n: number) => (guests ? Math.round((n / guests) * 100) : null);
+  const views = sum('views');
+  const visitors = sum('visitors');
+  return {
+    guests,
+    guestsMadeGame: sum('guestsMadeGame'),
+    madeGamePct: pct(sum('guestsMadeGame')),
+    guestsSignedUp: sum('guestsSignedUp'),
+    signedUpPct: pct(sum('guestsSignedUp')),
+    views,
+    /** Visitors per day, on average over the days of the period. */
+    avgVisitors: v.daily.length ? Math.round(visitors / v.daily.length) : 0,
+  };
+}
+
+/** Demo-mode visits that line up with `demoStats` for the same days. */
+export function demoVisits(days: DayStats[]): Visits {
+  const daily = days.map((d) => {
+    const guests = d.signups * 3;
+    return { day: d.day, guests, guestsMadeGame: Math.round(guests / 3), guestsSignedUp: d.signups, visitors: guests + d.signups * 2, views: guests * 4 };
+  });
+  const views = daily.reduce((s, d) => s + d.views, 0);
+  const pages = (['new', 'library', 'mine', 'play', 'kid', 'login', 'shop'] as const).map((page, i) => ({
+    page,
+    views: Math.round(views / (i + 2)),
+    visitors: page === 'kid' ? 0 : Math.round(views / (i + 2) / 3),
+  }));
+  return { daily, pages };
+}

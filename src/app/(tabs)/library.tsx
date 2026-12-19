@@ -9,12 +9,14 @@ import { getScores, Scores } from '../../lib/scores';
 import { searchTests } from '../../lib/search';
 import { listLibraryWithBuiltins, store } from '../../lib/store';
 import { Subject, SUBJECT_LABELS, Test } from '../../lib/types';
+import { useLogView } from '../../lib/visits';
 
 const FILTERS: (Subject | 'all')[] = ['all', 'math', 'language', 'english', 'reading', 'other'];
 /** Short names for the filters. */
 const FILTER_LABELS: Partial<Record<Subject | 'all', string>> = { all: 'הכול', reading: 'קריאה' };
 
 export default function Library() {
+  useLogView('library');
   const router = useRouter();
   /** Opens a game, and counts it for the dashboard (the server skips my own games). */
   const play = (t: Test) => {

@@ -13,11 +13,13 @@ import { Answer } from '../../lib/report';
 import { Score } from '../../lib/scores';
 import { store } from '../../lib/store';
 import { Test } from '../../lib/types';
+import { useLogView } from '../../lib/visits';
 
 const NAME_KEY = 'ttg.player';
 
 /** The child's screen, opened from a link the parent sent: type a name and play. No sign-in. */
 export default function KidPlay() {
+  useLogView('kid');
   const { code } = useLocalSearchParams<{ code: string }>();
   const [test, setTest] = useState<Test | null>(null);
   const [failed, setFailed] = useState(false);
