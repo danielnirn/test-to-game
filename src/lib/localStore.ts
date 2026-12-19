@@ -15,6 +15,9 @@ const ATTEMPTS_KEY = 'ttg.attempts';
 const FEEDBACK_KEY = 'ttg.feedback';
 /** Games added on top of the free ones, like the 2 for the first feedback. */
 const BONUS_KEY = 'ttg.bonus';
+/** Library games this parent reported, and parents whose games they hid. */
+const REPORTED_KEY = 'ttg.reported';
+const BLOCKED_KEY = 'ttg.blocked';
 /** Games the first feedback adds. */
 export const FEEDBACK_REWARD = 2;
 const LOCAL_USER = 'local';
@@ -53,7 +56,10 @@ export function createLocalStore(kv: KV): DataStore {
     },
 
     async listLibrary() {
-      return (await readTests()).filter((t) => t.isPublic).map(withoutHtml);
+      const [reported, blocked] = await Promise.all([read<string[]>(REPORTED_KEY, []), read<string[]>(BLOCKED_KEY, [])]);
+      return (await readTests())
+        .filter((t) => t.isPublic && !reported.includes(t.id) && !blocked.includes(t.ownerId))
+        .map(withoutHtml);
     },
 
     async getTest(id) {
@@ -89,6 +95,16 @@ export function createLocalStore(kv: KV): DataStore {
     async setPublic(id, isPublic) {
       const tests = (await readTests()).map((t) => (t.id === id ? { ...t, isPublic } : t));
       await kv.setItem(TESTS_KEY, JSON.stringify(tests));
+    },
+
+    async reportTest(testId) {
+      const reported = await read<string[]>(REPORTED_KEY, []);
+      if (!reported.includes(testId)) await kv.setItem(REPORTED_KEY, JSON.stringify([...reported, testId]));
+    },
+
+    async blockOwner(ownerId) {
+      const blocked = await read<string[]>(BLOCKED_KEY, []);
+      if (!blocked.includes(ownerId)) await kv.setItem(BLOCKED_KEY, JSON.stringify([...blocked, ownerId]));
     },
 
     async redeemShare(code) {

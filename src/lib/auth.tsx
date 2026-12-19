@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { FunctionsHttpError } from '@supabase/supabase-js';
 import * as WebBrowser from 'expo-web-browser';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
@@ -35,6 +36,11 @@ interface AuthState {
   /** Sets a new password for the signed-in parent (after following the reset link). */
   setNewPassword(password: string): Promise<void>;
   signOut(): Promise<void>;
+  /**
+   * Deletes the parent's account (or the guest's) and everything saved with it, then signs out. In demo mode it
+   * clears the data kept on this device. Throws a message for the parent.
+   */
+  deleteAccount(): Promise<void>;
 }
 
 const DEMO_KEY = 'ttg.demoUser';
@@ -164,9 +170,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
+  const deleteAccount = useCallback(async () => {
+    if (supabase) {
+      const { error } = await supabase.functions.invoke('delete-account', { body: {} });
+      if (error) {
+        const body = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+        throw new Error(body?.error ?? 'המחיקה נכשלה. בדקו את החיבור ונסו שוב.');
+      }
+    }
+    // What this device keeps under the app's own keys goes too: all of it in demo mode, and scores,
+    // the player's name and other small things with an account.
+    const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith('ttg.'));
+    await AsyncStorage.multiRemove(keys);
+    // The account is gone on the server, so only the session on this device is left to clear.
+    if (supabase) await supabase.auth.signOut({ scope: 'local' });
+    else setUser(null);
+  }, []);
+
   const value = useMemo(
-    () => ({ user, loading, demoMode: !supabase, signIn, startGuest, signInWithEmail, resetPassword, setNewPassword, signOut }),
-    [user, loading, signIn, startGuest, signInWithEmail, resetPassword, setNewPassword, signOut],
+    () => ({ user, loading, demoMode: !supabase, signIn, startGuest, signInWithEmail, resetPassword, setNewPassword, signOut, deleteAccount }),
+    [user, loading, signIn, startGuest, signInWithEmail, resetPassword, setNewPassword, signOut, deleteAccount],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

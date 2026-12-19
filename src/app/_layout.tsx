@@ -23,8 +23,8 @@ function Gate() {
   const segments = useSegments();
   const router = useRouter();
   const onLogin = segments[0] === 'login';
-  // A child opens a game from a link, without an account.
-  const isPublic = segments[0] === 'k';
+  // A child opens a game from a link, without an account; the privacy policy and help are open to everyone too.
+  const isPublic = segments[0] === 'k' || segments[0] === 'privacy' || segments[0] === 'support';
 
   // A visitor tries the app as a guest; the login page is shown only if that fails.
   const starting = useRef(false);
@@ -65,6 +65,8 @@ function Gate() {
       <Stack.Screen name="shop" />
       <Stack.Screen name="new-password" />
       <Stack.Screen name="admin" />
+      <Stack.Screen name="privacy" />
+      <Stack.Screen name="support" />
     </Stack>
   );
 }

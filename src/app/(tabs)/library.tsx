@@ -30,14 +30,13 @@ export default function Library() {
   /** The game whose details are open. */
   const [info, setInfo] = useState<Test | null>(null);
 
-  useFocusEffect(
-    useCallback(() => {
-      listLibraryWithBuiltins()
-        .then(setTests)
-        .catch(() => setTests(BUILTIN_TESTS));
-      getScores().then(setScores).catch(() => setScores({}));
-    }, []),
-  );
+  const load = useCallback(() => {
+    listLibraryWithBuiltins()
+      .then(setTests)
+      .catch(() => setTests(BUILTIN_TESTS));
+    getScores().then(setScores).catch(() => setScores({}));
+  }, []);
+  useFocusEffect(load);
 
   const visible = searchTests(
     tests.filter((t) => filter === 'all' || t.subject === filter),
@@ -80,6 +79,10 @@ export default function Library() {
       <GameInfoSheet
         test={info}
         onClose={() => setInfo(null)}
+        onHidden={() => {
+          setInfo(null);
+          load();
+        }}
         onPlay={(t) => {
           setInfo(null);
           play(t);

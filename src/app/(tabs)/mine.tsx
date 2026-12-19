@@ -6,6 +6,7 @@ import { Platform, Pressable, ScrollView, ScrollViewInstance, Share, StyleSheet,
 import { FeedbackGift, FeedbackSheet } from '../../components/FeedbackForm';
 import { AppTheme, appTheme, setAppTheme } from '../../components/colors';
 import { APP_NAME, Background, Button, cardStyle, colors, fieldStyle, font, GameArt, Icon, IconName, LinkButton, rtl, ScoreBadge, ScreenHeader, SearchBox, Sheet, TestCard, pressedStyle, WHITE_THUMB } from '../../components/ui';
+import { aiConsent } from '../../lib/aiConsent';
 import { useAuth } from '../../lib/auth';
 import { getFeedbackPrompt, setFeedbackPrompt, shouldAskFeedback } from '../../lib/feedback';
 import { ltrMath } from '../../lib/bidi';
@@ -38,9 +39,38 @@ export default function Mine() {
   const router = useRouter();
   /** A game the parent has just created, marked on its card until they leave the screen. */
   const { new: newId } = useLocalSearchParams<{ new?: string }>();
-  const { user, signOut } = useAuth();
+  const { user, signOut, deleteAccount } = useAuth();
   /** Guests sign up here instead of signing out, and give feedback once they have an account. */
   const guest = !!user?.guest;
+  /** The "delete my account" confirmation, its progress and any failure. */
+  const [deleting, setDeleting] = useState<'ask' | 'busy' | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  /** Whether the parent agreed to send their words and photos to the AI; they can take it back here. */
+  const [aiAllowed, setAiAllowed] = useState(false);
+  const [aiWithdrawn, setAiWithdrawn] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      aiConsent.granted().then(setAiAllowed, () => setAiAllowed(false));
+    }, []),
+  );
+
+  /** Closes the confirmation, unless the deletion is already under way. */
+  function closeDeleting() {
+    if (deleting !== 'busy') setDeleting(null);
+  }
+
+  async function confirmDeleteAccount() {
+    setDeleting('busy');
+    setDeleteError(null);
+    try {
+      await deleteAccount();
+      // Signed out now: the app's layout starts a new guest, or shows the login screen.
+    } catch (e) {
+      setDeleteError(e instanceof Error ? e.message : 'המחיקה נכשלה');
+      setDeleting('ask');
+    }
+  }
+
   const scroll = useRef<ScrollViewInstance>(null);
   const [mine, setMine] = useState<Test[]>([]);
   const [shared, setShared] = useState<Test[]>([]);
@@ -280,9 +310,42 @@ export default function Mine() {
             <LinkButton title="חוות דעת על האפליקציה" onPress={() => setFeedbackOpen(true)} />
           </>
         )}
+
+        <View style={styles.legal}>
+          <LinkButton title="מדיניות פרטיות" onPress={() => router.push('/privacy')} />
+          <LinkButton title="עזרה ויצירת קשר" onPress={() => router.push('/support')} />
+        </View>
+        {aiAllowed && (
+          <LinkButton
+            title="ביטול ההסכמה לשליחה לבינה מלאכותית"
+            onPress={() => aiConsent.withdraw().then(() => (setAiAllowed(false), setAiWithdrawn(true)), () => {})}
+          />
+        )}
+        {aiWithdrawn && !aiAllowed && <Text style={[styles.small, { textAlign: 'center' }]}>ההסכמה בוטלה. לפני המשחק הבא נבקש אותה שוב.</Text>}
+        <Pressable accessibilityRole="button" onPress={() => (setDeleting('ask'), setDeleteError(null))} style={({ pressed }) => [styles.deleteLink, pressed && pressedStyle]}>
+          <Text style={styles.deleteText}>{guest ? 'מחיקת המשחקים והמידע שלי' : 'מחיקת החשבון'}</Text>
+        </Pressable>
       </ScrollView>
 
       <FeedbackSheet visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
+
+      <Sheet
+        visible={!!deleting}
+        title={guest ? 'למחוק את המידע?' : 'למחוק את החשבון?'}
+        onClose={closeDeleting}
+        footer={
+          <View style={styles.deleteFooter}>
+            <Button title={deleting === 'busy' ? 'מוחקים…' : guest ? 'כן, למחוק הכול' : 'כן, למחוק את החשבון'} variant="danger" big disabled={deleting === 'busy'} onPress={confirmDeleteAccount} />
+            <Button title="ביטול" variant="soft" big disabled={deleting === 'busy'} onPress={closeDeleting} />
+          </View>
+        }>
+        <Text style={[styles.installText, rtl]}>
+          {guest
+            ? 'המשחק שיצרתם, דוחות התוצאות וכל המידע שלכם יימחקו לצמיתות. אי אפשר לבטל את המחיקה.'
+            : 'החשבון יימחק לצמיתות, יחד עם כל המשחקים שיצרתם, דוחות התוצאות והמשחקים שנשארו לכם במכסה, גם אם קניתם אותם. משחקים שפרסמתם במאגר הכללי יוסרו ממנו. אי אפשר לבטל את המחיקה.'}
+        </Text>
+        {deleteError && <Text style={[styles.message, rtl]}>{deleteError}</Text>}
+      </Sheet>
 
       <Sheet visible={!!menuTest} title={ltrMath(menuTest?.title ?? '')} onClose={closeMenu}>
         {menuTest && (
@@ -388,7 +451,7 @@ const styles = StyleSheet.create({
   codeCard: { padding: 16, gap: 10, marginTop: 4 },
   codeTitle: { fontSize: 15, fontFamily: font.bold, color: colors.text },
   codeRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  codeInput: { ...fieldStyle, flex: 1, paddingHorizontal: 14, height: 48, fontSize: 16, fontFamily: font.medium, marginBottom: 3 },
+  codeInput: { ...fieldStyle, flex: 1, minWidth: 0, paddingHorizontal: 14, height: 48, fontSize: 16, fontFamily: font.medium, marginBottom: 3 },
   message: { color: colors.danger, fontSize: 14, lineHeight: 21, fontFamily: font.regular, marginBottom: 10 },
   feedbackCard: { padding: 16, gap: 12, marginBottom: 16 },
   feedbackHead: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingLeft: 24 },
@@ -401,4 +464,8 @@ const styles = StyleSheet.create({
   userRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, marginTop: 18 },
   themeRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, marginTop: 18 },
   themeButton: { minWidth: 76 },
+  legal: { flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', columnGap: 18, marginTop: 14 },
+  deleteLink: { alignSelf: 'center', minHeight: 44, justifyContent: 'center' },
+  deleteText: { fontSize: 15, fontFamily: font.bold, color: colors.danger },
+  deleteFooter: { paddingHorizontal: 20, gap: 8 },
 });

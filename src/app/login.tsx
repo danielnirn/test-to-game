@@ -145,6 +145,10 @@ export default function Login() {
         )}
         {sent && <Text style={styles.sent}>{sent}</Text>}
         {error && <Text style={styles.error}>{error}</Text>}
+        <View style={styles.links}>
+          <LinkButton title="מדיניות פרטיות" onPress={() => router.push('/privacy')} />
+          <LinkButton title="עזרה ויצירת קשר" onPress={() => router.push('/support')} />
+        </View>
         {guest && <LinkButton title="חזרה לאפליקציה" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />}
       </View>
     </ScrollView>

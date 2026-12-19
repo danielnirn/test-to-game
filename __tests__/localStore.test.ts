@@ -55,6 +55,21 @@ describe('local store', () => {
     expect(await store.listLibrary()).toHaveLength(0);
   });
 
+  it('hides a reported game, and every game of a hidden parent, from the library', async () => {
+    const store = createLocalStore(memoryKV());
+    const { test: first } = await store.generate(ask, true);
+    const { test: second } = await store.generate(ask, true);
+    await store.setPublic(first!.id, true);
+    await store.setPublic(second!.id, true);
+    expect(await store.listLibrary()).toHaveLength(2);
+
+    await store.reportTest(first!.id, 'אחר');
+    expect((await store.listLibrary()).map((t) => t.id)).toEqual([second!.id]);
+
+    await store.blockOwner(second!.ownerId);
+    expect(await store.listLibrary()).toHaveLength(0);
+  });
+
   it('adds a game by share code and rejects unknown codes', async () => {
     const store = createLocalStore(memoryKV());
     const { test } = await store.generate(ask, true);

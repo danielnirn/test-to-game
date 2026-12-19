@@ -17,7 +17,9 @@ import {
   View,
 } from 'react-native';
 
+import { AiConsentSheet } from '../../components/AiConsentSheet';
 import { FeedbackGift, useFirstFeedback } from '../../components/FeedbackForm';
+import { aiConsent } from '../../lib/aiConsent';
 import { useAuth } from '../../lib/auth';
 import { Background, Button, cardStyle, chunky, colors, edge, fieldStyle, font, GameFeature, Hero, Icon, IconButton, LinkButton, Mascot, Pose, rtl, ScreenHeader, pressedStyle, WHITE_THUMB } from '../../components/ui';
 import { worldArt, worldName, worldTint } from '../../components/worlds';
@@ -61,7 +63,8 @@ export default function Create() {
   useLogView('new');
   const router = useRouter();
   /** A guest gets more games by signing up (free), not by buying. */
-  const guest = !!useAuth().user?.guest;
+  const { user, demoMode } = useAuth();
+  const guest = !!user?.guest;
   const moreGames = () => router.push(guest ? '/login' : '/shop');
   /** A guest ran out of chat turns: signing up lets them go on. */
   const [signUpToGoOn, setSignUpToGoOn] = useState(false);
@@ -91,6 +94,30 @@ export default function Create() {
     store.quota().then(setQuota).catch(() => setQuota(null));
   }, []);
   useFocusEffect(refreshQuota);
+
+  /**
+   * Permission to send the parent's words and photos to the AI, asked before the first request (App Store
+   * guideline 5.1.2(i)). Demo mode sends nothing anywhere, so it never asks. `waiting` is what the parent
+   * wanted to do when we asked, done once they agree.
+   */
+  const [consented, setConsented] = useState(false);
+  const [waiting, setWaiting] = useState<(() => void) | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      aiConsent.granted().then(setConsented, () => setConsented(false));
+    }, []),
+  );
+  /** Every request to the AI goes through here: nothing is sent before the parent agrees. */
+  function withConsent(action: () => void) {
+    if (demoMode || consented) action();
+    else setWaiting(() => action);
+  }
+  function agreeToAi() {
+    setWaiting(null);
+    setConsented(true);
+    aiConsent.grant().catch(() => {});
+    waiting?.();
+  }
 
   const remaining = quota ? Math.max(0, quota.limit - quota.used) : null;
   const outOfQuota = remaining === 0;
@@ -179,11 +206,10 @@ export default function Create() {
     }
   }
 
-  /** Sends what the parent typed, or `example` when they tapped a ready request. */
-  function send(example?: string) {
-    const typed = example ?? text;
-    if (busy || (!typed.trim() && attached.length === 0)) return;
-    const request = bubbles.length === 0 ? firstRequest(typed, grade, vowels) : typed.trim();
+  /** Sends what the parent typed. */
+  function send() {
+    if (busy || (!text.trim() && attached.length === 0)) return;
+    const request = bubbles.length === 0 ? firstRequest(text, grade, vowels) : text.trim();
     const mine: Bubble = { role: 'user', text: request, images: attached.length ? attached : undefined };
     setText('');
     setAttached([]);
@@ -347,7 +373,7 @@ export default function Create() {
                         <Text style={[styles.similarText, rtl]}>{ltrMath(g.title)}</Text>
                       </Pressable>
                     ))}
-                    {!b.similar.answered && <Button title="להכנת משחק חדש בכל זאת" variant="soft" big disabled={!!busy} onPress={createAnyway} />}
+                    {!b.similar.answered && <Button title="להכנת משחק חדש בכל זאת" variant="soft" big disabled={!!busy} onPress={() => withConsent(createAnyway)} />}
                   </>
                 )}
                 {b.preview && (
@@ -368,7 +394,7 @@ export default function Create() {
           )}
           {error && <Text style={[styles.error, rtl]}>{error}</Text>}
           {signUpToGoOn && guest && !!error && <Button title="הרשמה בחינם" variant="create" onPress={() => router.push('/login')} />}
-          {failed && !busy && <Button title="נסו שוב" icon="refresh" variant="primary" onPress={() => ask(failed.next, failed.confirm)} />}
+          {failed && !busy && <Button title="נסו שוב" icon="refresh" variant="primary" onPress={() => withConsent(() => ask(failed.next, failed.confirm))} />}
           {outOfQuota && !ready && !busy && <OutOfGames limit={quota!.limit} onGift={refreshQuota} guest={guest} />}
         </ScrollView>
 
@@ -385,7 +411,7 @@ export default function Create() {
 
         {ready || outOfQuota ? null : bubbles.length === 0 ? (
           <View style={styles.bottom}>
-            <Button title="להכנת השאלות" icon="send" variant="create" big onPress={() => send()} disabled={!!busy || (!text.trim() && !attached.length)} />
+            <Button title="להכנת השאלות" icon="send" variant="create" big onPress={() => withConsent(send)} disabled={!!busy || (!text.trim() && !attached.length)} />
           </View>
         ) : (
           <View style={styles.bottom}>
@@ -393,7 +419,7 @@ export default function Create() {
               <Button title="אישור ובחירת עולם" variant="create" big onPress={() => setChoosing(true)} />
             )}
             <View style={styles.inputRow}>
-              <Pressable accessibilityRole="button" accessibilityLabel="שליחה" onPress={() => send()} disabled={!!busy} style={({ pressed }) => [[styles.send, edge(colors.blueDark), busy && { opacity: 0.5 }], pressed && pressedStyle]}>
+              <Pressable accessibilityRole="button" accessibilityLabel="שליחה" onPress={() => (text.trim() || attached.length) && withConsent(send)} disabled={!!busy} style={({ pressed }) => [[styles.send, edge(colors.blueDark), busy && { opacity: 0.5 }], pressed && pressedStyle]}>
                 <Icon name="send" size={24} color={colors.ink} />
               </Pressable>
               <View style={styles.inputPill}>
@@ -420,6 +446,8 @@ export default function Create() {
           </View>
         )}
       </KeyboardAvoidingView>
+
+      <AiConsentSheet visible={!!waiting} onAgree={agreeToAi} onDecline={() => setWaiting(null)} />
 
       <Modal visible={choosing} animationType="slide" onRequestClose={() => setChoosing(false)}>
         <Background>
@@ -476,7 +504,7 @@ export default function Create() {
               big
               onPress={() => {
                 setChoosing(false);
-                ask([...bubbles, { role: 'user', text: CONFIRM_TEXT }], true);
+                withConsent(() => ask([...bubbles, { role: 'user', text: CONFIRM_TEXT }], true));
               }}
             />
           </View>

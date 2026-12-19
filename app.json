@@ -33,7 +33,8 @@
         "expo-image-picker",
         {
           "photosPermission": "האפליקציה צריכה גישה לתמונות כדי לצרף דף עבודה או הנחיות למבחן.",
-          "cameraPermission": "האפליקציה צריכה גישה למצלמה כדי לצלם דף עבודה או הנחיות למבחן."
+          "cameraPermission": "האפליקציה צריכה גישה למצלמה כדי לצלם דף עבודה או הנחיות למבחן.",
+          "microphonePermission": false
         }
       ],
       "expo-sharing"
