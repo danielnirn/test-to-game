@@ -204,7 +204,8 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         big && styles.buttonBig,
-        { backgroundColor: v.bg, boxShadow: `inset 0 -${big ? 6 : 5}px 0 ${v.bevel}` },
+        // The bevel is drawn inside the button, so the padding keeps the icon and label centred on the coloured face above it.
+        { backgroundColor: v.bg, boxShadow: `inset 0 -${big ? 6 : 5}px 0 ${v.bevel}`, paddingBottom: big ? 6 : 5 },
         pressed && { transform: [{ translateY: 2 }] },
         disabled && { opacity: 0.5 },
         style,
