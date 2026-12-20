@@ -291,6 +291,8 @@ export default function Create() {
 
               {!typing && <Hero image="writing" size={150} />}
               {!typing && <Text style={[styles.prompt, chunky()]}>מה נתרגל היום?</Text>}
+              {!typing && <Text style={[styles.pitch, rtl]}>כותבים מה הילד לומד, ומקבלים משחק תוך דקה.</Text>}
+              {!typing && <LinkButton title="לראות משחק לדוגמה" icon="play" onPress={() => router.push('/play/builtin-math')} />}
               <View style={styles.paper}>
                 <TextInput style={[styles.topic, rtl, NO_OUTLINE]} value={text} onChangeText={setText}
                   accessibilityLabel="נושא המשחק" placeholder="למשל, חיבור וחיסור עד 20" placeholderTextColor={colors.fieldMuted} multiline editable={!busy} />
@@ -663,6 +665,7 @@ const styles = StyleSheet.create({
   // The writing box takes the spare height, so a tall phone has no empty band above the button.
   examples: { flexGrow: 1, gap: 12 },
   prompt: { fontSize: 33, lineHeight: 44, fontFamily: font.black, color: colors.yellow, textAlign: 'center' },
+  pitch: { fontSize: 17, lineHeight: 24, fontFamily: font.bold, color: colors.text, textAlign: 'center', marginTop: -4 },
   paper: { ...fieldStyle, flexGrow: 1, maxHeight: 220, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 },
   clip: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   topic: { flexGrow: 1, minHeight: 56, textAlignVertical: 'top', fontFamily: font.medium, fontSize: 17, color: colors.fieldText },
